@@ -68,15 +68,17 @@ body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radi
       <h2>声</h2>
       <div class="grid">
         <div class="f"><label for="voice">声の種類</label><select id="voice"></select></div>
+        <div class="f"><label for="chara">声のキャラ</label><select id="chara"><option value="normal">ふつう</option><option value="cute">かわいい（高め・速め）</option><option value="kid">こども</option><option value="cool">クール（低め・ゆっくり）</option><option value="deep">低い声</option><option value="oji">おじいちゃん</option><option value="fast">早口</option><option value="robot">ロボット</option><option value="random">毎回ランダム</option></select></div>
         <div class="f"><label for="rate">速さ <b id="rateV"></b></label><input id="rate" type="range" min="0.5" max="2.5" step="0.1" style="accent-color:var(--gold)"></div>
         <div class="f"><label for="pitch">高さ <b id="pitchV"></b></label><input id="pitch" type="range" min="0" max="2" step="0.1" style="accent-color:var(--gold)"></div>
         <div class="f"><label for="vol">音量 <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
       </div>
+      <p class="hint">声の種類は、パソコンに入っている声から選べます。もっと増やしたいときは、Windowsの「設定」→「時刻と言語」→「音声」→「音声を追加」で日本語の声を追加すると、ここに出てきます。</p>
     </section>
     <section class="card">
       <h2>読み方</h2>
       <div class="grid">
-        <div class="f"><label for="name">名前も読む</label><select id="name"><option value="1">読む（〇〇さん、…）</option><option value="0">コメントだけ</option></select></div>
+        <div class="f"><label for="name">名前も読む</label><select id="name"><option value="0">コメントだけ</option><option value="1">読む（〇〇さん、…）</option></select></div>
         <div class="f"><label for="who">読む人</label><select id="who"><option value="all">全員</option><option value="gift">ギフトを送ってくれた人だけ</option><option value="word">決めた言葉で始まるコメントだけ</option></select></div>
         <div class="f"><label for="word">始まりの言葉（「読む人」で選んだとき）</label><input id="word" placeholder="例：！"></div>
         <div class="f"><label for="maxLen">長いコメントは何文字まで読む</label><input id="maxLen" type="number" min="5" max="200" step="1"></div>
@@ -112,8 +114,9 @@ body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radi
 {
 const $=i=>document.getElementById(i);
 const KEY="commentRead.v1";
-const DEF={voice:"",rate:1.1,pitch:1,vol:90,name:"1",who:"all",word:"",maxLen:60,cool:0,maxQ:8,gifts:"1",follow:"0",ng:"",show:"1",fs:100,keep:5,ws:"ws://localhost:21213/",auto:true};
+const DEF={voice:"",chara:"normal",rate:1.1,pitch:1,vol:90,name:"0",who:"all",word:"",maxLen:60,cool:0,maxQ:8,gifts:"1",follow:"0",ng:"",show:"1",fs:100,keep:5,ws:"ws://localhost:21213/",auto:true};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+if(!S.nameOff1){S.name="0";S.nameOff1=1}   // names are not read unless turned on
 const SHARE=["show","fs","keep"];
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c)}}
 const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
@@ -127,8 +130,9 @@ $("auto").onchange=e=>{S.auto=e.target.checked;save()};
 
 /* voices */
 const tts=window.speechSynthesis;let voices=[];
-function loadVoices(){if(!tts)return;voices=tts.getVoices();const ja=voices.filter(v=>/^ja/i.test(v.lang)),list=ja.length?ja:voices;
-  $("voice").innerHTML=list.map(v=>`<option value="${v.name.replace(/"/g,"&quot;")}">${v.name.replace(/</g,"&lt;")}</option>`).join("")||'<option value="">（声が見つかりません）</option>';
+function loadVoices(){if(!tts)return;voices=tts.getVoices();const ja=voices.filter(v=>/^ja/i.test(v.lang)),other=voices.filter(v=>!/^ja/i.test(v.lang)),list=[...ja,...other];
+  const opt=v=>`<option value="${v.name.replace(/"/g,"&quot;")}">${v.name.replace(/</g,"&lt;")}</option>`;
+  $("voice").innerHTML=(ja.length?`<optgroup label="日本語の声">${ja.map(opt).join("")}</optgroup>`:"")+(other.length?`<optgroup label="ほかの言葉の声（日本語はうまく読めないことがあります）">${other.map(opt).join("")}</optgroup>`:"")||'<option value="">（声が見つかりません）</option>';
   if(S.voice&&list.some(v=>v.name===S.voice))$("voice").value=S.voice;else if(list[0]){S.voice=list[0].name}}
 if(tts){loadVoices();tts.onvoiceschanged=loadVoices}
 $("voice").onchange=e=>{S.voice=e.target.value;save()};
@@ -140,7 +144,10 @@ function clean(t){t=String(t||"").replace(/https?:\/\/\S+/g,"").replace(/[wｗ]{
 function ngHit(t){const ws=String(S.ng||"").split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean);return ws.some(w=>t.includes(w))}
 function say(text,id){if(!text.trim())return;Q.push({text,id});while(Q.length>Math.max(1,S.maxQ))Q.shift();info();next()}
 function next(){if(!tts||speaking||!Q.length)return;const it=Q.shift();info();const u=new SpeechSynthesisUtterance(it.text);u.lang="ja-JP";
-  const v=voices.find(x=>x.name===S.voice);if(v)u.voice=v;u.rate=+S.rate||1;u.pitch=+S.pitch;u.volume=(+S.vol||0)/100;
+  const v=voices.find(x=>x.name===S.voice);if(v)u.voice=v;
+  const C={normal:[1,1],cute:[1.15,1.7],kid:[1.1,2],cool:[.85,.7],deep:[.95,.3],oji:[.75,.55],fast:[1.7,1.05],robot:[1,0]};
+  let ch=S.chara||"normal";if(ch==="random"){const ks=Object.keys(C);ch=ks[Math.floor(Math.random()*ks.length)]}const [rm,pm]=C[ch]||[1,1];
+  u.rate=Math.min(10,(+S.rate||1)*rm);u.pitch=Math.max(0,Math.min(2,(+S.pitch)*pm));u.volume=(+S.vol||0)/100;
   speaking=true;mark(it.id,true);u.onend=u.onerror=()=>{speaking=false;mark(it.id,false);setTimeout(next,120)};tts.speak(u)}
 function info(){$("qInfo").textContent=Q.length?`読み上げ待ち：${Q.length}件`:""}
 let cid=0;
