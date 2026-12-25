@@ -273,7 +273,8 @@ async function getClip(id){const d=await db();return new Promise((res,rej)=>{con
 async function delClip(id){const d=await db();return new Promise(res=>{const t=d.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res})}
 
 /* ---------- audio ---------- */
-let AC=null;const masterGain=()=>{if(!AC){AC=new AudioContext();AC.mg=AC.createGain();AC.mg.connect(AC.destination)}AC.mg.gain.value=S.master/100;return AC};
+const vg=v=>Math.pow(Math.max(0,+v||0)/100,2);   // loudness curve: 50% sounds about half as loud
+let AC=null;const masterGain=()=>{if(!AC){AC=new AudioContext();AC.mg=AC.createGain();AC.mg.connect(AC.destination)}AC.mg.gain.value=vg(S.master);return AC};
 const cache=new Map();   // key -> AudioBuffer
 async function bufferFor(p){
   const k=p.src==="sfx"?"sfx:"+p.sfx:"clip:"+p.id+":"+(p.ver||0);
@@ -291,7 +292,7 @@ async function play(p,why,fromGift){
   const buf=await bufferFor(p).catch(()=>null);
   if(!buf){if(!(p.vis&&p.vis.ext))note(`「${p.name}」の音がありません`);else log(`${p.name}${why?"（"+why+"）":""}`);return}
   if(p.mode==="restart")stopPad(p.id);
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;g.gain.value=(p.vol??100)/100;s.connect(g);g.connect(ac.mg);
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;g.gain.value=vg(p.vol??100);s.g=g;s.connect(g);g.connect(ac.mg);
   const t0=p.src==="sfx"?0:Math.max(0,p.trimS||0),t1=p.src==="sfx"?buf.duration:Math.min(buf.duration,p.trimE||buf.duration);
   s.start(0,t0,Math.max(.02,t1-t0));
   const list=playing.get(p.id)||[];list.push(s);playing.set(p.id,list);
@@ -352,7 +353,7 @@ function renderEditor(){
   renderSrc(p);renderVis(p);
   E.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const t=b.dataset.vt;if(!t)p.vis=null;else if(!p.vis||p.vis.type!==t)p.vis={type:t,pos:"c",size:70,dur:3,anim:"pop",ver:0,ext:""};save();E.querySelectorAll("[data-vt]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderVis(p);renderPads()});
   $("eName").oninput=e=>{p.name=e.target.value;save();renderPads()};
-  $("eVol").oninput=e=>{p.vol=+e.target.value;$("eVolV").textContent=p.vol+"%";save()};
+  $("eVol").oninput=e=>{p.vol=+e.target.value;$("eVolV").textContent=p.vol+"%";for(const src of playing.get(p.id)||[])if(src.g)src.g.gain.value=vg(p.vol);save()};
   E.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{p.src=b.dataset.src;if(p.src==="sfx"&&!p.sfx)p.sfx="coin";save();E.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderSrc(p);renderPads()});
   E.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{p.mode=b.dataset.mode;save();E.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   $("eGift").addEventListener("input",e=>{p.gift=e.target.value.trim();save();renderPads()});
@@ -433,7 +434,7 @@ function showWave(p,buf,isNew){
   $("hL").onkeydown=ev=>keyMove("L",ev);$("hR").onkeydown=ev=>keyMove("R",ev);
   let prev=null;
   $("wPlay").onclick=async()=>{const ac=masterGain();if(ac.state==="suspended")await ac.resume();try{prev&&prev.stop()}catch(_){}
-    prev=ac.createBufferSource();prev.buffer=buf;const gg=ac.createGain();gg.gain.value=(p.vol??100)/100;prev.connect(gg);gg.connect(ac.mg);prev.start(0,s,e-s)};
+    prev=ac.createBufferSource();prev.buffer=buf;const gg=ac.createGain();gg.gain.value=vg(p.vol??100);prev.connect(gg);gg.connect(ac.mg);prev.start(0,s,e-s)};
   $("wSave").onclick=async()=>{const m=$("srcMsg");
     if(isNew){if(e-s>60){m.className="msg ng";m.textContent="長すぎます。60秒以内にしてください";return}
       const wav=toWav(buf,s,e);if(clipUsedBySet(p.id)){const old=p.id;p.id=uid();if(selId===old)selId=p.id}await putClip(p.id,wav);p.trimS=0;p.trimE=0;p.ver=(p.ver||0)+1;save();m.className="msg ok";m.textContent=`保存しました（${(e-s).toFixed(1)}秒）`;renderPads();showWave(p,await masterGain().decodeAudioData(await wav.arrayBuffer()),false)}
@@ -448,7 +449,7 @@ function toWav(buf,s,e){const sr=buf.sampleRate,a=Math.floor(s*sr),b=Math.floor(
 
 /* ---------- master volume ---------- */
 $("master").value=S.master;$("masterV").textContent=S.master+"%";
-$("master").oninput=e=>{S.master=+e.target.value;$("masterV").textContent=S.master+"%";if(AC)AC.mg.gain.value=S.master/100;save()};
+$("master").oninput=e=>{S.master=+e.target.value;$("masterV").textContent=S.master+"%";if(AC)AC.mg.gain.value=vg(S.master);save()};
 
 /* ---------- shortcuts: in this page always; everywhere when installed as an app ---------- */
 let desktop=null,globalOn=false;
@@ -522,7 +523,7 @@ function clipUsedBySet(id){return Object.values(SETS).some(s=>(s.pads||[]).some(
 function setMsg(t,c){$("setMsg").textContent=t;$("setMsg").className="msg "+(c||"")}
 let setDelArm=false;
 function renderSets(){$("setSel").innerHTML=`<option value="">（保存していない設定）</option>`+Object.keys(SETS).map(n=>`<option value="${esc(n)}"${n===S.set?" selected":""}>${esc(n)}</option>`).join("");$("setName").value=S.set||"";setDelArm=false;$("setDel").textContent="削除"}
-function applySet(pads,master){stopAll();S.pads=structuredClone(pads);if(master!=null){S.master=master;$("master").value=master;$("masterV").textContent=master+"%";if(AC)AC.mg.gain.value=master/100}selId=null;save();renderPads();renderEditor();syncShortcuts()}
+function applySet(pads,master){stopAll();S.pads=structuredClone(pads);if(master!=null){S.master=master;$("master").value=master;$("masterV").textContent=master+"%";if(AC)AC.mg.gain.value=vg(master)}selId=null;save();renderPads();renderEditor();syncShortcuts()}
 $("setSel").onchange=e=>{const n=e.target.value;if(!n){S.set="";save();renderSets();return}const o=SETS[n];if(!o)return;applySet(o.pads,o.master);S.set=n;save();renderSets();setMsg(`「${n}」に切り替えました`,"ok")};
 $("setNew").onclick=()=>{applySet(DEF.pads.map(p=>({...p,id:uid()})),DEF.master);S.set="";save();renderSets();$("setName").focus();setMsg("初期の設定に戻しました。音を設定したら、名前を入れて「この名前で保存」を押すとセットになります","ok")};
 $("setSave").onclick=()=>{const n=$("setName").value.trim();if(!n){setMsg("名前を入れてください","ng");$("setName").focus();return}
@@ -558,7 +559,7 @@ async function renderLib(p){const lb=$("libBox");if(!lb)return;
   $("libQ").oninput=e=>{const q=e.target.value.trim().toLowerCase();lb.querySelectorAll(".librow").forEach(r=>{const f=list[+r.dataset.i];r.hidden=q&&!(f.path+f.name).toLowerCase().includes(q)})};
   let pv=null;
   $("libList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const f=list[+b.closest(".librow").dataset.i];const file=await f.h.getFile();
-    if(b.dataset.a==="pv"){try{pv&&pv.pause()}catch(_){}pv=new Audio(URL.createObjectURL(file));pv.volume=Math.min(1,(p.vol??100)/100*S.master/100);pv.play().catch(()=>{});return}
+    if(b.dataset.a==="pv"){try{pv&&pv.pause()}catch(_){}pv=new Audio(URL.createObjectURL(file));pv.volume=Math.min(1,vg(p.vol??100)*vg(S.master));pv.play().catch(()=>{});return}
     try{if(/^新しい音$/.test(p.name)){p.name=f.name.slice(0,20);$("eName").value=p.name}const buf=await useAudioFile(p,file);renderPads();
       const m=$("srcMsg");m.className="msg ok";m.textContent=`「${f.name}」にしました`;showWave(p,buf,false);play(p,"試聴")}
     catch(err){const m=$("srcMsg");m.className="msg ng";m.textContent="この音は読み込めませんでした"}}}

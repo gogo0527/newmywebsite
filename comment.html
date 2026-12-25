@@ -73,7 +73,7 @@ body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radi
         <div class="f"><label for="pitch">高さ <b id="pitchV"></b></label><input id="pitch" type="range" min="0" max="2" step="0.1" style="accent-color:var(--gold)"></div>
         <div class="f"><label for="vol">音量 <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
       </div>
-      <p class="hint">声の種類は、パソコンに入っている声から選べます。もっと増やしたいときは、Windowsの「設定」→「時刻と言語」→「音声」→「音声を追加」で日本語の声を追加すると、ここに出てきます。</p>
+      <p class="hint">声の種類は、パソコンに入っている声から選べます。「Google」と付く声は音量が変わらないことがあります。音量を細かく変えたいときは「Microsoft」の声を選んでください。もっと増やしたいときは、Windowsの「設定」→「時刻と言語」→「音声」→「音声を追加」で日本語の声を追加すると、ここに出てきます。</p>
     </section>
     <section class="card">
       <h2>読み方</h2>
@@ -147,7 +147,7 @@ function next(){if(!tts||speaking||!Q.length)return;const it=Q.shift();info();co
   const v=voices.find(x=>x.name===S.voice);if(v)u.voice=v;
   const C={normal:[1,1],cute:[1.15,1.7],kid:[1.1,2],cool:[.85,.7],deep:[.95,.3],oji:[.75,.55],fast:[1.7,1.05],robot:[1,0]};
   let ch=S.chara||"normal";if(ch==="random"){const ks=Object.keys(C);ch=ks[Math.floor(Math.random()*ks.length)]}const [rm,pm]=C[ch]||[1,1];
-  u.rate=Math.min(10,(+S.rate||1)*rm);u.pitch=Math.max(0,Math.min(2,(+S.pitch)*pm));u.volume=(+S.vol||0)/100;
+  u.rate=Math.min(10,(+S.rate||1)*rm);u.pitch=Math.max(0,Math.min(2,(+S.pitch)*pm));u.volume=Math.pow((+S.vol||0)/100,2);
   speaking=true;mark(it.id,true);u.onend=u.onerror=()=>{speaking=false;mark(it.id,false);setTimeout(next,120)};tts.speak(u)}
 function info(){$("qInfo").textContent=Q.length?`読み上げ待ち：${Q.length}件`:""}
 let cid=0;

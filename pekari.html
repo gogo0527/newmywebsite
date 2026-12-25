@@ -168,6 +168,7 @@ if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("psave").parent
 addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();ui()});
 // a test from the control page (relayed through the live file)
 addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.pekari)lightUp("テスト","テスト")});
+addEventListener("message",e=>{if(e.data&&e.data.pekari==="test"){actx();lightUp("テスト","テスト")}});   // test button of the full-screen page
 
 /* TikTok LIVE (TikFinity) */
 let ws=null,want=false,retry=0;const combo=new Map();
