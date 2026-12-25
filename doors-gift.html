@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運命の扉（ギフト）</title>
+<meta name="claude:search" content="TikTok LIVEで特定のギフトを送った人だけが「左」か「右」の扉を選べる配信ゲーム。奥行きのある3Dのダンジョンの部屋に厚みのある扉が並び、当たりならカメラが扉に飛び込んで次の部屋へ、ハズレなら最初から。挑戦者の順番待ち、ギフトの種類で左右を選ぶモード、扉の数、当たり確率、セット保存。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--panel:#0f0d16;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050407;color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+body.stream .top,body.stream .below{display:none}
+body.stream{background:#000}
+body.bg-clear,body.stream.bg-clear{background:transparent}body.bg-green,body.stream.bg-green{background:#00ff00}
+body.bg-clear .view,body.bg-green .view{background:transparent}
+body.bg-clear #wrap,body.bg-green #wrap{background:transparent}body.bg-clear .vig,body.bg-green .vig,body.bg-clear .spill,body.bg-green .spill{display:none}
+body.bg-clear .wallB,body.bg-clear .wallS,body.bg-clear .floorF,body.bg-clear .ceil,body.bg-green .wallB,body.bg-green .wallS,body.bg-green .floorF,body.bg-green .ceil{visibility:hidden}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← ツール一覧</a>
+  <h1 class="dg">運命の扉（ギフト）<small>ギフトを送った人だけが扉を選べる</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn" id="streamBtn" type="button">配信モード</button>
+  <button class="btn gold" id="openSet" type="button">設定</button>
+</header>
+
+<style>
+.stage{max-width:600px;margin:0 auto;padding:10px}
+body.stream .stage{padding:0;max-width:none}
+.wrap{position:relative;width:100%;overflow:hidden;border-radius:18px;background:#000}
+body.stream .wrap{border-radius:0;margin:0 auto}
+.view{position:absolute;left:0;top:0;width:600px;height:960px;transform-origin:0 0;perspective:700px;perspective-origin:50% 38%;overflow:hidden;background:#000}
+.cam,.room,.g{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.room{will-change:transform}
+.f{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+/* surfaces */
+.wallB{background:var(--stone) 0 0/240px 120px,#2c262e}
+.wallB::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 72%,rgba(255,170,70,.16),transparent 70%),linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.15) 40%,rgba(0,0,0,.25))}
+.wallS{background:var(--stone) 0 0/240px 120px,#2c262e}
+.wallS::after{content:"";position:absolute;inset:0;background:radial-gradient(260px 300px at var(--tx) 560px,rgba(255,150,50,.38),transparent 70%),linear-gradient(var(--dir),rgba(0,0,0,.92),rgba(0,0,0,.35) 60%,rgba(0,0,0,.5)),linear-gradient(180deg,rgba(0,0,0,.6),transparent 40%)}
+.floorF{background:var(--tile) 0 0/200px 200px,#1c1714}
+.floorF::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,.1) 55%,rgba(0,0,0,.4))}
+.ceil{background:repeating-linear-gradient(90deg,#120e0c 0 120px,#1e1712 120px 150px);}
+.ceil::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.95),rgba(0,0,0,.6))}
+.crest{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 30%,#4a3a26,#1a120a 70%);box-shadow:0 0 0 8px #8a6424,0 0 0 12px #2a1a08,0 0 0 18px #c99a3c,0 0 0 22px #1a1006,0 0 50px rgba(0,0,0,.9)}
+.crest b{font:900 76px/1 "Cinzel",serif;background:linear-gradient(180deg,#fff4c8,#e2b04a 55%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000)}
+.banner3{display:grid;place-items:center;border-radius:6px;background:linear-gradient(180deg,#6a1010,#2a0404);box-shadow:inset 0 0 0 3px #c99a3c,0 6px 20px rgba(0,0,0,.8);font:900 26px/1.1 "Dela Gothic One",sans-serif;color:#ffe7a0;letter-spacing:.1em}
+/* door parts */
+.behind{border-radius:130px 130px 0 0;background:#000;overflow:hidden;display:grid;place-items:center}
+.behind::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 26px 0 26px -10px rgba(0,0,0,.95),inset -26px 0 26px -10px rgba(0,0,0,.95),inset 0 24px 30px -8px rgba(0,0,0,.95),inset 0 -10px 20px -6px rgba(0,0,0,.8);pointer-events:none}
+.behind.win{background:radial-gradient(circle at 50% 58%,#fffbe6 0 10%,#ffd25a 30%,#b8741a 60%,#2a1504 95%)}
+.behind.win::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(255,245,200,.45) 0 6deg,transparent 6deg 18deg);animation:spin 7s linear infinite}
+.behind.lose{background:radial-gradient(circle at 50% 50%,#4a0608 0 10%,#160204 55%,#000 90%)}
+.behind .eyes{position:absolute;top:40%;left:50%;translate:-50% 0;width:56%;display:flex;justify-content:space-between}
+.behind .eyes i{width:24%;aspect-ratio:1.6;border-radius:50%;background:radial-gradient(#fff 0 10%,#ff2a2a 35%,transparent 70%);animation:blink 2.4s infinite}
+.behind b{position:relative;font:900 44px/1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 0 16px #000,0 3px 0 #000;margin-top:40px}
+.behind.lose b{color:#ff9a9a}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.jamb{background:var(--stone) 0 0/240px 120px,#2c262e}
+.jamb::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.jamb.lit::after{background:rgba(255,190,80,.15)}
+.jamb.red::after{background:rgba(120,0,0,.4)}
+.frameO{border:34px solid #5a4e56;border-bottom:0;border-radius:200px 200px 0 0;box-shadow:inset 0 0 0 3px #15100f,0 0 0 3px #15100f,0 20px 50px rgba(0,0,0,.9)}
+
+.frameI{border:14px solid #c4923a;border-bottom:0;border-radius:150px 150px 0 0;box-shadow:inset 0 0 0 2px #fff0b0,inset 0 0 0 5px #5a3a10,0 0 0 2px #fff0b0,0 0 0 5px #3a2408,0 0 20px rgba(255,190,80,.3)}
+.keystone{clip-path:polygon(15% 0,85% 0,100% 100%,0 100%);background:linear-gradient(180deg,#fff0b0,#c99a3c 45%,#6a4410);display:grid;place-items:center}
+.keystone i{width:18px;height:18px;transform:rotate(45deg);background:radial-gradient(circle at 35% 35%,#ffb0c0,#d0103a 55%,#4a0010);box-shadow:0 0 10px #ff2050}
+.sign{display:grid;place-items:center;border-radius:8px;background:linear-gradient(180deg,#f6d98a,#b8822a);box-shadow:inset 0 0 0 2px #fff4c8,0 5px 0 #4a2e0a,0 10px 20px rgba(0,0,0,.8);color:#2a1700;font:900 30px/1 "Dela Gothic One",sans-serif;text-align:center}
+.sign small{display:block;font:900 13px/1.2 "Noto Sans JP",sans-serif;margin-top:2px}
+.hinge{transition:transform 2.1s cubic-bezier(.55,0,.25,1)}
+.lw.shake{animation:shk .1s linear infinite}
+@keyframes shk{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.leaf{border-radius:130px 130px 0 0;background-size:100% 100%;box-shadow:inset 0 0 50px rgba(0,0,0,.6)}
+.leaf::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,200,120,.08),transparent 40%,rgba(0,0,0,.45));pointer-events:none}
+.leafb{border-radius:130px 130px 0 0;background:linear-gradient(90deg,#2a160a,#4a2a12,#2a160a)}
+.edge{background:linear-gradient(90deg,#1c0e06,#5a3418,#1c0e06)}
+.spill{border-radius:50%;opacity:0;transition:opacity .8s;background:radial-gradient(closest-side,var(--sc,#ffcf6a),transparent)}
+.spill.on{opacity:.75}
+.flame{border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 72%,#fff6c0 0 14%,#ffb43a 34%,#ff5a1a 58%,transparent 70%);animation:flick 1s ease-in-out infinite alternate;filter:blur(.6px)}
+.flame::after{content:"";position:absolute;left:50%;top:50%;width:520%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(rgba(255,150,50,.32),transparent 62%);animation:flick 1.5s ease-in-out infinite alternate-reverse}
+.bracket{background:linear-gradient(90deg,#2a1c10,#6a4a26,#2a1c10);border-radius:3px}
+@keyframes flick{0%{transform:scale(1) rotate(-3deg)}100%{transform:scale(1.08,1.18) rotate(3deg)}}
+/* 2D HUD */
+.hud{position:absolute;inset:0;pointer-events:none}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 55%,transparent 55%,rgba(0,0,0,.75))}
+.dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffd9a0;opacity:0;animation:dust linear infinite}
+@keyframes dust{0%{opacity:0;transform:translate(0,0)}15%{opacity:.7}100%{opacity:0;transform:translate(30px,-220px)}}
+.lvl{position:absolute;top:18px;left:0;right:0;text-align:center}
+.lvl .t{font:900 40px/1 "Cinzel","Noto Sans JP",serif;background:linear-gradient(180deg,#fff6d2,#f0c050 55%,#a8701a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000)}
+.lvl .t small{font-size:.55em}
+.pips{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.pips i{width:16px;height:16px;border-radius:50%;border:2px solid #8a6a2a;background:#120e08}
+.pips i.done{background:radial-gradient(circle at 35% 30%,#fff6d0,#f0c050 50%,#8a5a10);border-color:#ffd76a;box-shadow:0 0 10px #ffb52a}
+.pips i.now{border-color:#fff0bf;box-shadow:0 0 12px #fff0bf}
+.who{position:absolute;left:50%;top:108px;translate:-50% 0;min-width:340px;max-width:560px;padding:10px 26px 14px;text-align:center;border-radius:16px;background:linear-gradient(180deg,rgba(40,24,8,.92),rgba(12,8,4,.92));box-shadow:inset 0 0 0 2px #c99a3c,inset 0 0 0 5px #2a1a08,0 10px 30px rgba(0,0,0,.8);transition:opacity .3s,transform .3s}
+.who.off{opacity:0;transform:translateY(-10px)}
+.who small{display:block;font:900 15px/1.2 "Noto Sans JP",sans-serif;color:#e8c37a;letter-spacing:.2em}
+.who .nm{display:block;font:900 38px/1.2 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 3px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .tb{height:10px;margin-top:8px;border-radius:999px;background:#000;overflow:hidden;box-shadow:inset 0 0 0 1px #6b5426}
+.who .tb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c88a1c,#ffe08a);transform-origin:left}
+.who .tb.hurry i{background:linear-gradient(90deg,#a01020,#ff6a6a)}
+.who .ts{font:900 15px/1.3 "Noto Sans JP",sans-serif;color:#e8dcc0;margin-top:4px}
+.queue{position:absolute;right:14px;top:110px;width:150px;padding:8px 10px;border-radius:12px;background:rgba(10,8,6,.75);box-shadow:inset 0 0 0 1px #6b5426;font-size:14px;font-weight:700;color:#e8dcc0}
+.queue.off{display:none}
+.queue b{display:block;font-size:12px;color:#e8c37a}
+.queue p{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{position:absolute;left:0;right:0;bottom:0;padding:34px 20px 16px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6) 60%);text-align:center;font:900 22px/1.3 "Noto Sans JP",sans-serif;color:#fff;text-shadow:0 3px 0 #000,0 0 12px #000}
+.msg b{color:var(--gold2)}
+.ban{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ban p{margin:0;font-size:96px;line-height:1;opacity:0;background:linear-gradient(180deg,#fff9e0 10%,#ffd25a 45%,#b87a12 60%,#ffe7a0 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ffb52a) drop-shadow(0 5px 0 #000)}
+.ban p.lose{background:linear-gradient(180deg,#fff 10%,#ff9a9a 45%,#8a1020 65%,#ffd0d0 90%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 14px #ff2030) drop-shadow(0 5px 0 #000)}
+.ban p.go{animation:pop 2.4s cubic-bezier(.2,1.4,.4,1) forwards}
+.ban small{display:block;font:900 30px/1.3 "Noto Sans JP",sans-serif;margin-top:12px}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}82%{opacity:1}100%{opacity:0}}
+.fade{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .5s}
+#fx{position:absolute;inset:0;width:600px;height:960px}
+.spot{position:absolute;inset:0;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at var(--x,50%) var(--y,70%),transparent 0 var(--r,150px),rgba(0,0,0,.78) calc(var(--r,150px)*2.1))}
+.spot.on{opacity:1}
+.rays{position:absolute;left:var(--x,50%);top:var(--y,70%);width:1500px;height:1500px;margin:-750px 0 0 -750px;opacity:0;transition:opacity .5s;background:repeating-conic-gradient(rgba(255,230,150,.55) 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 75%);animation:spin 14s linear infinite;mix-blend-mode:screen}
+.rays.on{opacity:1}.rays.red{background:repeating-conic-gradient(rgba(255,40,60,.4) 0 3deg,transparent 3deg 16deg)}
+.gray{position:absolute;inset:0;opacity:0;transition:opacity .6s;backdrop-filter:grayscale(.85) brightness(.75);background:radial-gradient(circle,transparent 30%,rgba(120,0,10,.45))}
+.gray.on{opacity:1}
+.count{position:absolute;left:0;right:0;top:330px;text-align:center;font:900 170px/1 "Cinzel",serif;color:transparent;background:linear-gradient(180deg,#fff8dc,#f0c050 55%,#9a6010);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 20px rgba(255,180,60,.9)) drop-shadow(0 6px 0 #000);opacity:0}
+.count.go{animation:cnt .9s ease-out forwards}
+@keyframes cnt{0%{opacity:0;transform:scale(2.2)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.85)}}
+.tease{position:absolute;left:0;right:0;top:250px;text-align:center;font:900 46px/1.2 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 0 18px #000,0 4px 0 #000;opacity:0;transition:opacity .4s,transform .4s;transform:scale(.9)}
+.tease.on{opacity:1;transform:none}
+.tease.red{color:#ff8a8a}
+.view.beat .cam{animation:hb .32s ease-out}
+@keyframes hb{0%{transform:scale(1)}30%{transform:scale(1.012)}100%{transform:scale(1)}}
+.leak{border-radius:130px 130px 0 0;opacity:0;box-shadow:0 0 18px 6px rgba(255,236,190,.95),0 0 60px 18px rgba(255,190,90,.55),inset 0 0 14px 4px rgba(255,236,190,.8);transition:opacity .15s}
+.leak.red{box-shadow:0 0 18px 6px rgba(255,120,120,.9),0 0 60px 18px rgba(255,30,50,.5),inset 0 0 14px 4px rgba(255,140,140,.8)}
+.frameArt,.crestArt{background-size:100% 100%;background-repeat:no-repeat}
+.crest.final{animation:fin 1.2s ease-in-out infinite alternate}
+@keyframes fin{from{filter:drop-shadow(0 0 0 rgba(255,40,60,0))}to{filter:drop-shadow(0 0 30px rgba(255,60,80,.95)) brightness(1.25)}}
+.streak{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:linear-gradient(180deg,#ff6a6a,#a01020);color:#fff;font:900 14px/1.7 "Noto Sans JP",sans-serif;vertical-align:middle}
+.finalTag{display:block;font:900 22px/1 "Cinzel",serif;letter-spacing:.3em;color:#ff6a7a;text-shadow:0 0 14px #ff2040,0 2px 0 #000;margin-bottom:4px}
+.view.quake .room{animation:qk .5s linear}
+@keyframes qk{20%{translate:-8px 4px}40%{translate:7px -5px}60%{translate:-5px 3px}80%{translate:4px -2px}}
+</style>
+<main class="stage">
+  <div class="wrap" id="wrap">
+    <div class="view" id="view">
+      <div class="cam"><div class="room" id="room"></div></div>
+      <div class="hud">
+        <div class="spot" id="spot"></div>
+        <div class="gray" id="gray"></div>
+        <div class="rays" id="rays"></div>
+        <div class="vig"></div>
+        <div class="dust" id="dust"></div>
+        <div class="lvl"><span class="finalTag" id="finalTag" hidden>FINAL DOOR</span><div class="t" id="lvT"></div><div class="pips" id="pips"></div></div>
+        <div class="who off" id="who"><small>挑戦者</small><span class="nm" id="whoN"></span><div class="tb" id="tb"><i id="tbI"></i></div><div class="ts" id="ts"></div></div>
+        <div class="queue off" id="queue"></div>
+        <canvas id="fx" width="600" height="960"></canvas>
+        <div class="tease" id="tease"></div>
+        <div class="count" id="count"></div>
+        <div class="msg" id="msg"></div>
+        <div class="ban"><p class="dg" id="ban"></p></div>
+        <div class="fade" id="fade"></div>
+      </div>
+    </div>
+  </div>
+
+<style>
+.below h2{margin:0 0 8px;font-size:14px;color:var(--sub);font-weight:700}
+.trow{display:flex;flex-wrap:wrap;gap:8px}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:120px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+.note{font-size:12px;color:var(--sub);margin:8px 0 0}
+.stat{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--sub)}
+.stat span{padding:3px 10px;border:1px solid var(--line);border-radius:999px}.stat b{color:var(--gold2)}
+</style>
+  <section class="below" style="margin-top:12px">
+    <h2>テスト</h2>
+    <div class="trow" id="testC">
+      <button class="btn sm gold" type="button" id="tGift">ギフトで挑戦（テスト）</button>
+      <button class="btn sm" type="button" id="tL">挑戦者が「左」</button>
+      <button class="btn sm" type="button" id="tR">挑戦者が「右」</button>
+      <button class="btn sm" type="button" id="tOther">他の人が「左」（無視されるか確認）</button>
+    </div>
+    <div class="trow" id="testG" hidden>
+      <button class="btn sm gold" type="button" id="tGL">左のギフト（テスト）</button>
+      <button class="btn sm gold" type="button" id="tGR">右のギフト（テスト）</button>
+    </div>
+    <div class="trow" style="margin-top:8px"><button class="btn sm" type="button" id="tReset">最初に戻す（順番待ちも消す）</button></div>
+    <p class="note">最初に入っている設定はサンプルです。設定から変えられます。</p>
+  </section>
+  <section class="below" style="margin-top:12px"><h2>記録</h2><div class="stat" id="stat"></div></section>
+  <section class="below" style="margin-top:12px"><h2>ログ</h2><ul class="feed" id="feed"></ul></section>
+</main>
+
+<style>
+.set{position:fixed;inset:0;z-index:20;display:none;background:rgba(3,2,8,.74);backdrop-filter:blur(6px);overflow:auto;padding:16px}
+.set.on{display:block}
+.sbox{max-width:740px;margin:0 auto;background:var(--panel);border:1px solid #3a2f1a;border-radius:18px;padding:18px}
+.shead{display:flex;align-items:center;gap:10px}
+.sbox h2{margin:0;font-size:24px;color:var(--gold2);flex:1}
+.sbox h3{margin:24px 0 6px;font-size:17px;color:var(--gold2)}
+.hint{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.rule{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 100px auto;gap:6px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:#0a0910}
+.rule input,.field input,.field select,.pr input{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;width:100%}
+.rule label,.field label,.pr label{font-size:12px;color:var(--sub);display:block;line-height:1.3;margin-bottom:3px}
+@media(max-width:600px){.rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rule>div:last-child{grid-column:1/-1}}
+.field{margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 10px}
+.probs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--sub)}.status.ok{color:#6ff0a0}.status.ng{color:#ff8a9b}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.hide,[hidden]{display:none!important}
+/* hero */
+.hshadow{border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent)}
+.hero .hb{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero svg g,.hero svg path{transform-box:fill-box}
+.hero .legL,.hero .legR{transform-origin:50% 0}
+.hero .armL,.hero .armR{transform-origin:50% 0}
+.hero .head{transform-origin:50% 90%}
+.hero .cape{transform-origin:50% 0;animation:capeS 3.4s ease-in-out infinite}
+.hero .rib{transform-origin:50% 0;animation:capeS 1.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scaleY(1.012)}}
+@keyframes capeS{0%,100%{transform:skewX(-2deg)}50%{transform:skewX(2.5deg)}}
+.hero.walk .hb{animation:bob .46s ease-in-out infinite}
+.hero.walk .legL{animation:stepA .46s ease-in-out infinite}
+.hero.walk .legR{animation:stepA .46s ease-in-out infinite -.23s}
+.hero.walk .armL{animation:swing .46s ease-in-out infinite}
+.hero.walk .armR{animation:swing .46s ease-in-out infinite -.23s}
+.hero.walk .cape{animation:capeS .9s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes stepA{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-7px) scaleY(.86)}}
+@keyframes swing{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-7deg)}}
+.hero.think .head{animation:look 3.2s ease-in-out infinite}
+@keyframes look{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}60%{transform:rotate(12deg)}}
+.hero .q{position:absolute;left:50%;top:-54px;width:46px;height:46px;margin-left:-23px;border-radius:50%;display:grid;place-items:center;background:#fff8e6;color:#3a2410;font:900 30px/1 "Dela Gothic One",sans-serif;box-shadow:0 0 0 3px #c99a3c,0 6px 14px rgba(0,0,0,.6);opacity:0;transform:scale(.5);transition:opacity .3s,transform .3s}
+.hero .q::after{content:"";position:absolute;bottom:-12px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff8e6}
+.hero.think .q{opacity:1;transform:none;animation:qb 1.6s ease-in-out infinite}
+@keyframes qb{50%{translate:0 -6px}}
+.hero.fall .hb{animation:fall 1.2s cubic-bezier(.3,0,.6,1) forwards}
+@keyframes fall{0%{transform:none}25%{transform:translateY(-50px) rotate(-12deg)}100%{transform:translateY(20px) rotate(-88deg);opacity:.5}}
+.hero,.htag,.hshadow{transition:opacity .8s}
+.hgone{opacity:0!important}
+.htag{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none}
+.htag span{max-width:100%;padding:6px 16px 7px;border-radius:12px;background:linear-gradient(180deg,rgba(40,24,8,.95),rgba(12,8,4,.95));box-shadow:inset 0 0 0 2px #c99a3c,0 6px 16px rgba(0,0,0,.7);color:#fff;font:900 28px/1.15 "Dela Gothic One",sans-serif;text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.htag span small{display:block;font:900 15px/1.2 "Noto Sans JP",sans-serif;color:#ffd98a}
+.htag i{width:0;height:0;border:12px solid transparent;border-top:16px solid #e8bb4f;filter:drop-shadow(0 2px 0 #000);margin-top:2px;animation:qb 1s ease-in-out infinite}
+.htag.off{opacity:0}
+
+</style>
+<div class="set" id="set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sbox">
+    <div class="shead"><h2 class="dg" id="setTitle">設定</h2><button class="btn gold" id="closeSet" type="button">閉じる</button></div>
+
+    <h3>セット</h3>
+    <p class="hint">今の設定に名前を付けて保存しておくと、選ぶだけでその設定に切り替わります（TikTokとのつなぎ方と記録は含みません）。</p>
+    <div class="grid2">
+      <div class="field"><label for="psel">保存したセット</label><select id="psel"></select></div>
+      <div class="field"><label for="pname">セットの名前</label><input id="pname" type="text" placeholder="例：ライオンで挑戦"></div>
+    </div>
+    <div class="row2"><button class="btn sm gold" id="psave" type="button">この名前で保存</button><button class="btn sm" id="pdel" type="button">選んだセットを削除</button><span class="status" id="pstat"></span></div>
+
+    <h3>選び方</h3>
+    <div class="field"><label for="mode">だれがどうやって選ぶか</label>
+      <select id="mode"><option value="challenge">ギフトを送った人が挑戦者になって、コメントで「左」「右」を選ぶ</option><option value="gift">ギフトの種類で左右を選ぶ（左のギフト／右のギフト）</option></select></div>
+
+    <div id="secC">
+      <h3>挑戦できるギフト</h3>
+      <p class="hint">このギフトを送った人が挑戦者の列に並びます。「挑戦回数」はギフト1個で何回分並ぶか。連打（コンボ）するとその分増えます。「ギフト名」はTikTokでの英語名（例：Rose）。</p>
+      <div id="rules"></div>
+      <button class="btn sm" id="addRule" type="button">＋ ギフトを追加</button>
+      <div class="grid2" style="margin-top:14px">
+        <div class="field"><label for="secs">選ぶまでの時間（秒）</label><input id="secs" type="number" min="5" max="180"></div>
+        <div class="field"><label for="timeout">時間内に選ばなかったら</label><select id="timeout"><option value="random">ランダムで開ける</option><option value="skip">次の挑戦者へ</option></select></div>
+        <div class="field"><label for="keep">当たったあと</label><select id="keep"><option value="1">同じ人が次の扉も選ぶ（ハズレるまで続く）</option><option value="0">次の扉は列の次の人が選ぶ</option></select></div>
+        <div class="field"><label for="kwL">「左」になる言葉（カンマ区切り）</label><input id="kwL" type="text"></div>
+        <div class="field"><label for="kwR">「右」になる言葉（カンマ区切り）</label><input id="kwR" type="text"></div>
+      </div>
+    </div>
+
+    <div id="secG" class="hide">
+      <h3>左右のギフト</h3>
+      <p class="hint">左のギフトを送った人がいたら左の扉、右のギフトなら右の扉が開きます。開いている間に届いたギフトは順番に処理します。</p>
+      <div class="grid2">
+        <div class="field"><label for="gL">左の扉のギフト名（英語）</label><input id="gL" type="text" spellcheck="false"></div>
+        <div class="field"><label for="gLl">左の表示名</label><input id="gLl" type="text"></div>
+        <div class="field"><label for="gR">右の扉のギフト名（英語）</label><input id="gR" type="text" spellcheck="false"></div>
+        <div class="field"><label for="gRl">右の表示名</label><input id="gRl" type="text"></div>
+      </div>
+    </div>
+
+    <h3>扉</h3>
+    <div class="grid2"><div class="field"><label for="total">扉の数（全部突破でクリア）</label><input id="total" type="number" min="1" max="20"></div></div>
+    <p class="hint">選ばれた扉が当たりになる確率。空にすると50%。扉1枚ごとに毎回サイコロを振ります。</p>
+    <div class="probs" id="probs"></div>
+
+    <h3>演出</h3>
+    <div class="grid2">
+      <div class="field"><label for="winMsg">当たりの文字</label><input id="winMsg" type="text"></div>
+      <div class="field"><label for="loseMsg">ハズレの文字</label><input id="loseMsg" type="text"></div>
+      <div class="field"><label for="clearMsg">全部突破したときの文字</label><input id="clearMsg" type="text"></div>
+      <div class="field"><label for="fxLen">扉を開けるまでの溜め</label><select id="fxLen"><option value="short">短め（約3秒）</option><option value="normal">普通（約5秒）</option><option value="long">長め・ドキドキ重視（約8秒）</option></select></div>
+      <div class="field"><label for="fake">フェイント（扉が少し開いてバタンと閉まる）</label><select id="fake"><option value="40">ときどき（4割）</option><option value="100">毎回</option><option value="0">なし</option></select></div>
+      <div class="field"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+      <div class="field"><label for="bgSel">背景（配信モード）</label><select id="bgSel"><option value="dark">ダンジョン（そのまま）</option><option value="clear">透明（扉と勇者だけ・配信に重ねる）</option><option value="green">グリーンバック</option></select></div>
+    </div>
+
+    <h3>Blenderで作った画像</h3>
+    <p class="hint">Blenderのスクリプトで作った「doors_art」フォルダを、このファイルと同じフォルダに入れると、扉・枠・紋章・壁・床がその画像に変わります。</p>
+    <p class="status" id="artStat">確認中…</p>
+
+    <h3>TikTok LIVEとつなぐ</h3>
+    <p class="hint">このファイルを自分のPCで開いて（OBSのブラウザソースなど）、ここから接続します。Claudeのページの中では接続できません。</p>
+    <div class="grid2">
+      <div class="field"><label for="cmode">つなぎ方</label>
+        <select id="cmode"><option value="tikfinity">TikFinity（PCアプリ）</option><option value="tiktool">TikTool API（ユーザー名とAPIキー）</option><option value="custom">URLを直接入れる</option></select></div>
+      <div class="field" id="fUrl"><label for="wsUrl">WebSocketのURL</label><input id="wsUrl" type="text" spellcheck="false"></div>
+      <div class="field hide" id="fUser"><label for="ttUser">TikTokのユーザー名（@なし）</label><input id="ttUser" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="field hide" id="fKey"><label for="ttKey">APIキー</label><input id="ttKey" type="password" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="row2"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row2" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+
+    <div class="sfoot">
+      <button class="btn sm" id="resetStat" type="button">記録を0にする</button>
+      <button class="btn sm" id="resetAll" type="button">最初の設定に戻す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= settings ================= */
+const KEY="doorGift.v1";
+const DEF={
+  mode:"challenge",
+  rules:[{gift:"Rose",label:"バラ",tries:1},{gift:"Doughnut",label:"ドーナツ",tries:3}],
+  secs:30,timeout:"random",keep:true,kwL:"左,ひだり,L,l,←,1",kwR:"右,みぎ,R,r,→,2",
+  gL:"Rose",gLl:"バラ",gR:"TikTok",gRl:"TikTok",
+  total:5,probs:[],winMsg:"当たり！",loseMsg:"ハズレ…",clearMsg:"全扉突破！！",sound:"on",fxLen:"normal",fake:"40",
+  cmode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
+  stat:{play:0,clear:0,best:0,bestName:""}
+};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S={...structuredClone(DEF),...(S||{})};S.stat={...DEF.stat,...S.stat};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);save()}}
+
+/* ================= textures ================= */
+const svgUrl=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const stone=`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .45 0'/></filter><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .22  0 0 0 0 .26  0 0 0 .5 0'/></filter><rect width='240' height='120' fill='#3a3238'/><rect width='240' height='120' filter='url(#m)'/><rect width='240' height='120' filter='url(#n)'/><g stroke='#0e0a0c' stroke-width='5'><path d='M0 58h240M0 118h240M120 0v58M0 0v58M60 58v60M180 58v60'/></g><g stroke='#5a4e56' stroke-width='1.5' opacity='.6'><path d='M3 4h114M123 4h114M3 63h54M63 63h114M183 63h54'/></g></svg>`;
+const tile=`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='200' height='200' fill='#2e2622'/><rect width='200' height='200' filter='url(#n)'/><g stroke='#0a0706' stroke-width='6'><path d='M0 0h200M0 100h200M0 0v200M100 0v200'/></g></svg>`;
+document.documentElement.style.setProperty("--stone",svgUrl(stone));
+document.documentElement.style.setProperty("--tile",svgUrl(tile));
+function woodSvg(hx){
+  const bands=[150,340].map(y=>`<rect x='0' y='${y}' width='260' height='26' fill='url(#au)'/><rect x='0' y='${y+25}' width='260' height='3' fill='#1a0e04'/>`+[18,58,98,162,202,242].map(x=>`<circle cx='${x}' cy='${y+13}' r='5.5' fill='url(#st)'/>`).join("")).join("");
+  return `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='500' viewBox='0 0 260 500'><defs>
+<filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.01 .32' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 0  0 0 0 .6 0'/></filter>
+<linearGradient id='w' x1='0' x2='1'><stop offset='0' stop-color='#3a1e0c'/><stop offset='.5' stop-color='#6e3e1c'/><stop offset='1' stop-color='#3a1e0c'/></linearGradient>
+<linearGradient id='au' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fff0b0'/><stop offset='.45' stop-color='#d6a03a'/><stop offset='1' stop-color='#5a3a0c'/></linearGradient>
+<radialGradient id='st' cx='.35' cy='.3'><stop offset='0' stop-color='#fff6d0'/><stop offset='.5' stop-color='#d6a03a'/><stop offset='1' stop-color='#3a2206'/></radialGradient></defs>
+<rect width='260' height='500' fill='url(#w)'/><rect width='260' height='500' filter='url(#g)'/>
+${[52,104,156,208].map(x=>`<rect x='${x-2}' y='0' width='4' height='500' fill='#170a04' opacity='.85'/>`).join("")}
+${bands}
+<path d='M10 132 A120 120 0 0 1 250 132' fill='none' stroke='url(#au)' stroke-width='12'/>
+<circle cx='130' cy='96' r='28' fill='#1a0e06' stroke='url(#au)' stroke-width='6'/><path d='M130 74l11 22-11 22-11-22z' fill='url(#au)'/>
+<circle cx='${hx}' cy='258' r='10' fill='url(#st)'/><circle cx='${hx}' cy='288' r='24' fill='none' stroke='url(#au)' stroke-width='7'/>
+<rect x='0' y='0' width='260' height='500' fill='none' stroke='#0e0603' stroke-width='10'/></svg>`;
+}
+
+/* ================= 3D room ================= */
+const room=$("room");
+function F(p,cls,w,h,t,html){const e=document.createElement("div");e.className="f "+cls;e.style.cssText=`width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;transform:${t}`;if(html)e.innerHTML=html;p.append(e);return e}
+function G(p,cls,t){const e=document.createElement("div");e.className="g "+(cls||"");e.style.transform=t||"";p.append(e);return e}
+const BZ=-350,DW=260,DH=500,DR=130;
+F(room,"floorF",840,900,"translate3d(0,600px,100px) rotateX(90deg)");
+F(room,"ceil",840,900,"translate3d(0,-600px,100px) rotateX(-90deg)");
+const wl=F(room,"wallS",900,1200,"translate3d(-420px,0,100px) rotateY(90deg)");wl.style.setProperty("--tx","670px");wl.style.setProperty("--dir","90deg");
+const wr=F(room,"wallS",900,1200,"translate3d(420px,0,100px) rotateY(-90deg)");wr.style.setProperty("--tx","230px");wr.style.setProperty("--dir","270deg");
+F(room,"wallB",840,1200,`translateZ(${BZ}px)`);
+const crest=F(room,"crest",200,200,`translate3d(0,-255px,${BZ+4}px)`,`<b id="crestN">I</b>`);
+F(room,"banner3",300,48,`translate3d(0,-125px,${BZ+6}px)`,"運命の扉");
+for(const [x,z] of[[-408,-130],[408,-130]]){
+  const tg=G(room,"",`translate3d(${x}px,-40px,${z}px)`);
+  F(tg,"bracket",16,70,`translate3d(${x<0?8:-8}px,20px,0) rotateY(${x<0?90:-90}deg)`);
+  F(tg,"bracket",40,12,`translate3d(${x<0?14:-14}px,-12px,0)`);
+  F(tg,"flame",46,76,`translate3d(${x<0?20:-20}px,-52px,0)`);
+}
+const D={};
+function buildDoor(side){
+  const cx=side==="L"?-190:190,g=G(room,"",`translate3d(${cx}px,350px,${BZ}px)`),o={cx,g};
+  o.beh=F(g,"behind",DW,DH,"translateZ(1px)");
+  o.jambs=[];
+  o.frameEls=[F(g,"frameO",DW+68+40,DH+34+20,`translate3d(0,${-(34+20)/2}px,78px)`),F(g,"frameI",DW+28,DH+14,`translate3d(0,-7px,84px)`),F(g,"keystone",60,54,`translate3d(0,${-DH/2-38}px,90px)`,"<i></i>")];
+  o.frameArt=F(g,"frameArt",420,590,`translate3d(0,${DH/2-295}px,80px)`);o.frameArt.style.display="none";
+  o.leak=F(g,"leak",DW+6,DH+3,`translate3d(0,-1.5px,87px)`);
+  o.sign=F(g,"sign",150,54,`translate3d(0,${-DH/2-100}px,90px)`);
+  const hx=side==="L"?-DR:DR,dir=side==="L"?1:-1;
+  o.base=`translate3d(${hx}px,0,46px)`;o.hinge=G(g,"hinge",o.base);o.lw=G(o.hinge,"lw","");
+  const lf=F(o.lw,"leaf",DW,DH,`translate3d(${dir*DR}px,0,12px)`);lf.style.backgroundImage=svgUrl(woodSvg(side==="L"?218:42));o.leaf=lf;
+  F(o.lw,"leafb",DW,DH,`translate3d(${dir*DR}px,0,-12px) rotateY(180deg)`);
+  F(o.lw,"edge",24,DH-DR,`translate3d(${dir*DW}px,${DR/2}px,0) rotateY(90deg)`);
+  o.spill=F(room,"spill",360,400,`translate3d(${cx}px,599px,-50px) rotateX(90deg)`);
+  D[side]=o;
+}
+buildDoor("L");buildDoor("R");
+function setSigns(){
+  for(const s of["L","R"]){const t=s==="L"?"左":"右",gl=S.mode==="gift"?(s==="L"?S.gLl||S.gL:S.gRl||S.gR):"";D[s].sign.innerHTML=t+(gl?`<small>${esc(gl)}</small>`:"")}
+}
+function closeDoors(instant){
+  for(const s of["L","R"]){const o=D[s];if(instant)o.hinge.style.transition="none";o.hinge.style.transform=o.base;o.beh.className="f behind";o.beh.innerHTML="";o.spill.classList.remove("on");o.jambs.forEach(j=>j.classList.remove("lit","red"));if(instant){void o.hinge.offsetWidth;o.hinge.style.transition=""}}
+}
+/* ================= hero ================= */
+const HERO_SVG=`<svg viewBox="0 0 160 300" aria-hidden="true"><defs>
+<linearGradient id="hcape" x1="0" x2="1"><stop offset="0" stop-color="#4a0610"/><stop offset=".5" stop-color="#b3172b"/><stop offset="1" stop-color="#4a0610"/></linearGradient>
+<linearGradient id="hgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#d6a03a"/><stop offset="1" stop-color="#6a4410"/></linearGradient>
+<linearGradient id="hsteel" x1="0" x2="1"><stop offset="0" stop-color="#5a6270"/><stop offset=".45" stop-color="#eef3fa"/><stop offset="1" stop-color="#4a5260"/></linearGradient>
+<radialGradient id="hhair" cx=".5" cy=".3"><stop offset="0" stop-color="#8a5428"/><stop offset="1" stop-color="#2a1608"/></radialGradient></defs>
+<g class="legL"><rect x="58" y="200" width="19" height="72" rx="7" fill="#262b40"/><path d="M53 260h27v28q0 4-4 4H52q-4 0-4-4z" fill="#3a2414"/><rect x="53" y="258" width="27" height="5" rx="2" fill="url(#hgold)"/></g>
+<g class="legR"><rect x="83" y="200" width="19" height="72" rx="7" fill="#262b40"/><path d="M80 260h27v28q0 4-4 4H84q-4 0-4-4z" fill="#3a2414"/><rect x="80" y="258" width="27" height="5" rx="2" fill="url(#hgold)"/></g>
+<g class="armL"><path d="M40 98q-12 44-8 88" stroke="#262b40" stroke-width="17" stroke-linecap="round" fill="none"/><circle cx="32" cy="188" r="10" fill="url(#hsteel)"/></g>
+<g class="armR"><path d="M120 98q12 44 8 88" stroke="#262b40" stroke-width="17" stroke-linecap="round" fill="none"/><circle cx="128" cy="188" r="10" fill="url(#hsteel)"/></g>
+<g class="cape"><path d="M46 90Q80 82 114 90L134 236Q122 246 109 239Q96 250 80 242Q64 250 51 239Q38 246 26 236Z" fill="url(#hcape)"/>
+<path d="M26 236Q38 246 51 239Q64 250 80 242Q96 250 109 239Q122 246 134 236" fill="none" stroke="url(#hgold)" stroke-width="4"/>
+<path d="M64 100L56 238M96 100L104 238M80 94V242" stroke="rgba(0,0,0,.28)" stroke-width="3"/>
+<circle cx="80" cy="150" r="13" fill="none" stroke="url(#hgold)" stroke-width="3"/><path d="M80 140l7 10-7 10-7-10z" fill="url(#hgold)"/></g>
+<g transform="rotate(24 80 140)"><rect x="75" y="62" width="10" height="148" rx="4" fill="#24120a" stroke="#c99a3c" stroke-width="1.5"/><rect x="73.5" y="190" width="13" height="18" rx="3" fill="url(#hgold)"/><rect x="61" y="55" width="38" height="8" rx="3" fill="url(#hgold)"/><rect x="77" y="28" width="6" height="28" rx="2" fill="#4a2a14"/><circle cx="80" cy="26" r="6" fill="url(#hgold)"/><circle cx="80" cy="59" r="3" fill="#d0103a"/></g>
+<rect x="70" y="76" width="20" height="16" rx="4" fill="#d9a070"/>
+<ellipse cx="44" cy="94" rx="21" ry="14" fill="url(#hsteel)" stroke="#c99a3c" stroke-width="2.5"/><ellipse cx="116" cy="94" rx="21" ry="14" fill="url(#hsteel)" stroke="#c99a3c" stroke-width="2.5"/>
+<path d="M58 90Q80 84 102 90" stroke="url(#hgold)" stroke-width="5" fill="none" stroke-linecap="round"/>
+<g class="head"><ellipse cx="57" cy="62" rx="4" ry="7" fill="#d9a070"/><ellipse cx="103" cy="62" rx="4" ry="7" fill="#d9a070"/>
+<ellipse cx="80" cy="56" rx="24" ry="27" fill="url(#hhair)"/>
+<path d="M57 50l-12-7 13 1zM61 36l-7-15 13 8zM76 30l1-17 9 15zM94 33l10-13-1 16zM103 48l13-5-10 11zM68 78l-4 8 8-5zM92 78l4 8-8-5z" fill="#2e1a0a"/>
+<path d="M57 52Q80 44 103 52" stroke="url(#hgold)" stroke-width="4.5" fill="none"/>
+<path class="rib" d="M80 50q-8 22-22 32q10-3 13 5q6-18 9-37z" fill="#b3172b"/></g></svg><div class="q">？</div>`;
+const HERO={x:0,z:-240,tx:0,tz:-240,sp:150,cb:null};
+HERO.g=G(room,"heroG","");
+HERO.sh=F(HERO.g,"hshadow",190,70,"translate3d(0,1px,0) rotateX(90deg)");
+HERO.el=F(HERO.g,"hero",200,375,"translate3d(0,-187px,0)",`<div class="hb">${HERO_SVG}</div>`);
+HERO.tag=F(HERO.g,"htag off",340,120,"translate3d(0,-450px,0)",`<span id="htagN"></span><i></i>`);
+function heroPlace(){HERO.g.style.transform=`translate3d(${HERO.x}px,597px,${HERO.z}px)`}
+function heroMove(x,z,sp,cb){HERO.tx=x;HERO.tz=z;HERO.sp=sp||150;HERO.cb=cb||null}
+function heroVis(v){for(const e of[HERO.sh,HERO.el])e.classList.toggle("hgone",!v)}
+function heroTag(p){const t=HERO.tag;if(!p||!p.who&&!p.g){t.classList.add("off");return}$("htagN").innerHTML=`${esc(p.who||"だれか")}${p.g?`<small>${esc(p.g)}を送った挑戦者</small>`:""}`;t.classList.remove("off")}
+function heroReset(){HERO.x=HERO.tx=0;HERO.z=HERO.tz=-240;HERO.cb=null;HERO.el.classList.remove("walk","fall","think");heroVis(true);heroPlace();heroTag(chooser)}
+function heroUpdate(dt){
+  const dx=HERO.tx-HERO.x,dz=HERO.tz-HERO.z,d=Math.hypot(dx,dz);
+  if(d>.5){const s=Math.min(d,HERO.sp*dt);HERO.x+=dx/d*s;HERO.z+=dz/d*s;HERO.el.classList.add("walk");heroPlace()}
+  else if(HERO.el.classList.contains("walk")||HERO.cb){HERO.el.classList.remove("walk");const c=HERO.cb;HERO.cb=null;if(c)c()}
+  HERO.el.classList.toggle("think",phase==="choose"&&d<=.5);
+}
+/* fit */
+const view=$("view"),wrap=$("wrap");
+function fit(){let w=wrap.parentElement.clientWidth;if(document.body.classList.contains("stream"))w=Math.min(innerWidth,innerHeight*600/960);w=Math.min(w,document.body.classList.contains("stream")?9999:600);wrap.style.width=w+"px";wrap.style.height=w*1.6+"px";view.style.transform=`scale(${w/600})`}
+addEventListener("resize",fit);fit();
+$("dust").innerHTML=Array.from({length:18},()=>`<i style="left:${Math.random()*100}%;top:${40+Math.random()*55}%;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*14}s"></i>`).join("");
+
+/* ================= sound ================= */
+let AC=null,noiseB=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const len=AC.sampleRate*1.5;noiseB=AC.createBuffer(1,len,AC.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+addEventListener("pointerdown",()=>ac(),{once:true});
+const on=()=>S.sound==="on"&&ac();
+function tones(list,type,gap,len,vol){if(!on())return;const now=AC.currentTime;list.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const t=now+i*gap;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)})}
+const tick=hi=>tones([hi?1320:880],"square",0,.05,.04);
+function drumroll(sec){if(!on())return;const now=AC.currentTime;for(let t=0;t<sec;t+=.055){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="bandpass";f.frequency.value=180;f.Q.value=1.2;const v=.08+.25*(t/sec);g.gain.setValueAtTime(v,now+t);g.gain.exponentialRampToValueAtTime(.001,now+t+.05);s.connect(f).connect(g).connect(AC.destination);s.start(now+t,Math.random(),.06)}}
+function creak(){if(!on())return;const now=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="bandpass";f.Q.value=18;f.frequency.setValueAtTime(320,now);f.frequency.linearRampToValueAtTime(130,now+1.8);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.5,now+.2);g.gain.linearRampToValueAtTime(0,now+2);s.connect(f).connect(g).connect(AC.destination);s.start(now,0,2.1)}
+function whoosh(){if(!on())return;const now=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="lowpass";f.frequency.setValueAtTime(200,now);f.frequency.exponentialRampToValueAtTime(3000,now+1.3);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.35,now+1.2);g.gain.linearRampToValueAtTime(0,now+1.5);s.connect(f).connect(g).connect(AC.destination);s.start(now,0,1.5)}
+function fanfare(){tones([523,659,784,1047],"triangle",.12,.5,.12)}
+
+/* ================= game ================= */
+let level=1,phase="idle",chooser=null,queue=[],pickQ=[],tLeft=0,busyT=[];
+const roman=n=>{const m=[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];let r="";for(const[v,s]of m)while(n>=v){r+=s;n-=v}return r};
+function later(f,ms){const t=setTimeout(f,ms);busyT.push(t);return t}
+function kw(s){return String(s||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean)}
+function sideOf(text){const t=String(text||"").trim();if(!t)return null;const L=kw(S.kwL),R=kw(S.kwR);const hit=list=>list.some(k=>t===k||t.startsWith(k)||(k.length>1&&t.includes(k)));const a=hit(L),b=hit(R);if(a&&!b)return"L";if(b&&!a)return"R";return null}
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
+function renderHud(){
+  $("lvT").innerHTML=`第${level}の扉 <small>/ ${S.total}</small>`;$("crestN").textContent=roman(level);{const fin=level>=S.total&&S.total>1;$("finalTag").hidden=!fin;crest.classList.toggle("final",fin)}
+  $("pips").innerHTML=Array.from({length:S.total},(_,i)=>`<i class="${i<level-1?"done":i===level-1?"now":""}"></i>`).join("");
+  $("stat").innerHTML=`<span>挑戦：<b>${S.stat.play}</b></span><span>クリア：<b>${S.stat.clear}</b></span><span>最高到達：<b>${S.stat.best}</b>枚目${S.stat.bestName?`（${esc(S.stat.bestName)}）`:""}</span>`;
+}
+function renderQueue(){
+  const q=S.mode==="challenge"?queue:pickQ,el=$("queue");
+  if(!q.length){el.classList.add("off");return}
+  el.classList.remove("off");
+  el.innerHTML=`<b>${S.mode==="challenge"?"次の挑戦者":"待っている選択"}</b>`+q.slice(0,5).map(p=>`<p>${esc(p.who||"だれか")}${p.side?(p.side==="L"?"：左":"：右"):""}</p>`).join("")+(q.length>5?`<p>ほか${q.length-5}人</p>`:"");
+}
+function giftList(){return S.rules.filter(r=>r.gift).map(r=>`<b>${esc(r.label||r.gift)}</b>`).join("か")||"ギフト"}
+function setMsg(){
+  const m=$("msg");
+  if(phase==="idle")m.innerHTML=S.mode==="challenge"?`${giftList()}を送って<br>扉に挑戦しよう！`:`<b>${esc(S.gLl||S.gL)}</b>で左、<b>${esc(S.gRl||S.gR)}</b>で右の扉が開く！`;
+  else if(phase==="choose")m.innerHTML=`<b>${esc(chooser.who||"挑戦者")}</b>さん、<br>「左」か「右」をコメント！`;
+}
+function showWho(){const w=$("who");if(chooser&&(phase==="choose"||phase==="open")){w.classList.remove("off");$("whoN").innerHTML=esc(chooser.who||"だれか")+(S.mode==="challenge"&&S.keep&&level>1?`<span class="streak">${level-1}連続突破中</span>`:"")}else w.classList.add("off");$("tb").style.display=phase==="choose"?"":"none";$("ts").textContent=phase==="choose"?"":"扉を開けています…"}
+function nextTurn(){
+  if(phase==="open"||phase==="trans")return;
+  if(S.mode==="gift"){
+    if(pickQ.length){const p=pickQ.shift();chooser=p;renderQueue();openDoor(p.side);return}
+    phase="idle";chooser=null;showWho();setMsg();renderQueue();heroTag(null);return;
+  }
+  if(!chooser){
+    if(!queue.length){phase="idle";showWho();setMsg();renderQueue();heroTag(null);return}
+    chooser=queue.shift();if(S.keep){level=1;renderHud()}
+    log(`${chooser.who||"だれか"}さんの挑戦`);tones([523,659,784,1047],"square",.08,.3,.05);boom(.5);tease(`${esc(chooser.who||"だれか")}さん<br>挑戦！`,false,1500);sparks(300,160,50,260);
+  }
+  phase="choose";tLeft=S.secs;showWho();setMsg();renderQueue();heroTag(chooser);
+}
+function onGift(name,times,who,id){
+  const n=String(name||"").trim().toLowerCase();times=Math.max(1,times|0);
+  if(S.mode==="gift"){
+    const side=n&&n===String(S.gL).trim().toLowerCase()?"L":n&&n===String(S.gR).trim().toLowerCase()?"R":null;if(!side)return;
+    pickQ.push({side,who,id,g:side==="L"?(S.gLl||S.gL):(S.gRl||S.gR)});log(`${who||"だれか"}：${side==="L"?"左":"右"}の扉`);renderQueue();if(phase==="idle")nextTurn();return;
+  }
+  const r=S.rules.find(r=>r.gift.trim().toLowerCase()===n||(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(r.gift,n));if(!r)return;
+  const k=Math.min(30,(r.tries|0||1)*times);for(let i=0;i<k;i++)queue.push({who,id,g:r.label||r.gift});
+  log(`${who||"だれか"}：${r.label||r.gift}×${times} → 挑戦${k}回分`);renderQueue();
+  if(phase==="idle")nextTurn();
+}
+function onComment(text,who,id){
+  if(S.mode!=="challenge"||phase!=="choose"||!chooser)return;
+  if(!(id&&chooser.id?id===chooser.id:who===chooser.who))return;
+  const sd=sideOf(text);if(sd)openDoor(sd);
+}
+function banner(t,sub,lose){const p=$("ban");p.className="dg"+(lose?" lose":"");p.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:"");void p.offsetWidth;p.classList.add("go")}
+function fade(color,op,ms){const f=$("fade");f.style.transition=`opacity ${ms||500}ms`;f.style.background=color;f.style.opacity=op}
+/* ================= effects ================= */
+const fxc=$("fx").getContext("2d");let PS=[];
+const R_=(a,b)=>a+Math.random()*(b-a);
+function doorScreen(side){const r=D[side].beh.getBoundingClientRect(),v=view.getBoundingClientRect(),k=600/v.width;return{x:(r.left+r.width/2-v.left)*k,y:(r.top+r.height/2-v.top)*k,w:r.width*k,h:r.height*k,top:(r.top-v.top)*k}}
+function emit(o){if(PS.length<900)PS.push(o)}
+function coins(x,y,n,up){for(let i=0;i<n;i++)emit({k:"coin",x:x+R_(-30,30),y,vx:R_(-260,260),vy:-R_(up*.6,up),g:1300,rot:R_(0,6),spin:R_(6,16),s:R_(9,15),life:R_(2.2,3.2)})}
+function sparks(x,y,n,sp,col){for(let i=0;i<n;i++){const a=R_(0,Math.PI*2),v=R_(sp*.3,sp);emit({k:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,g:220,s:R_(1.5,3.5),life:R_(.6,1.3),c:col||"255,214,120"})}}
+function dust(x,y,w,n){for(let i=0;i<n;i++)emit({k:"dust",x:x+R_(-w/2,w/2),y:y+R_(-6,6),vx:R_(-15,15),vy:R_(30,110),g:60,s:R_(1,2.6),life:R_(1,2)})}
+function smoke(x,y,n){for(let i=0;i<n;i++)emit({k:"smoke",x:x+R_(-60,60),y:y+R_(-40,80),vx:R_(-50,50),vy:R_(-70,-15),g:0,s:R_(30,60),gr:R_(40,90),life:R_(1.8,3)})}
+function confetti(n){const cs=["#ffd76a","#fff4c8","#ff4d6d","#e8bb4f","#ffffff","#ff9a3c"];for(let i=0;i<n;i++)emit({k:"conf",x:R_(0,600),y:R_(-200,-10),vx:R_(-40,40),vy:R_(120,260),g:30,rot:R_(0,6),spin:R_(-8,8),s:R_(7,12),c:cs[i%cs.length],ph:R_(0,6),life:R_(4,6)})}
+function firework(x,y){const cs=["255,214,120","255,120,140","255,255,230","255,170,60"],c=cs[Math.random()*cs.length|0];sparks(x,y,70,420,c);boom(.25)}
+function drawFx(dt){
+  fxc.clearRect(0,0,600,960);
+  PS=PS.filter(p=>(p.t=(p.t||0)+dt)<p.life);
+  for(const p of PS){
+    p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const a=1-p.t/p.life;
+    if(p.k==="coin"){p.rot+=p.spin*dt;const w=Math.abs(Math.cos(p.rot))*p.s+1;fxc.globalCompositeOperation="source-over";fxc.globalAlpha=Math.min(1,a*2);
+      const g=fxc.createLinearGradient(p.x-w,p.y-p.s,p.x+w,p.y+p.s);g.addColorStop(0,"#fff6c8");g.addColorStop(.45,"#e8b040");g.addColorStop(1,"#7a4a0c");
+      fxc.fillStyle=g;fxc.beginPath();fxc.ellipse(p.x,p.y,w,p.s,0,0,7);fxc.fill();fxc.strokeStyle="rgba(90,50,5,.8)";fxc.lineWidth=1.2;fxc.stroke();
+      if(Math.cos(p.rot)>.6){fxc.globalCompositeOperation="lighter";fxc.fillStyle="rgba(255,250,220,.8)";fxc.beginPath();fxc.arc(p.x-w*.3,p.y-p.s*.4,2.2,0,7);fxc.fill()}}
+    else if(p.k==="spark"){fxc.globalCompositeOperation="lighter";fxc.globalAlpha=a;fxc.fillStyle=`rgba(${p.c},1)`;fxc.beginPath();fxc.arc(p.x,p.y,p.s,0,7);fxc.fill();fxc.globalAlpha=a*.35;fxc.beginPath();fxc.arc(p.x,p.y,p.s*3,0,7);fxc.fill()}
+    else if(p.k==="dust"){fxc.globalCompositeOperation="source-over";fxc.globalAlpha=a*.8;fxc.fillStyle="#cdb89a";fxc.beginPath();fxc.arc(p.x,p.y,p.s,0,7);fxc.fill()}
+    else if(p.k==="smoke"){fxc.globalCompositeOperation="source-over";const r=p.s+p.gr*p.t;fxc.globalAlpha=a*.38;const g=fxc.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,"rgba(60,0,10,1)");g.addColorStop(1,"rgba(10,0,4,0)");fxc.fillStyle=g;fxc.beginPath();fxc.arc(p.x,p.y,r,0,7);fxc.fill()}
+    else if(p.k==="conf"){p.rot+=p.spin*dt;p.vx+=Math.sin((p.t+p.ph)*3)*60*dt;fxc.globalCompositeOperation="source-over";fxc.globalAlpha=Math.min(1,a*3);fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.scale(1,Math.cos(p.rot*1.7));fxc.fillStyle=p.c;fxc.fillRect(-p.s/2,-p.s*.3,p.s,p.s*.6);fxc.restore()}
+  }
+  fxc.globalAlpha=1;fxc.globalCompositeOperation="source-over";
+}
+function cls(id,c,onoff){$(id).classList.toggle(c,onoff)}
+function tease(t,red,ms){const e=$("tease");e.innerHTML=t;e.classList.toggle("red",!!red);e.classList.add("on");if(ms)later(()=>e.classList.remove("on"),ms)}
+function countNum(n){const e=$("count");e.textContent=n;e.classList.remove("go");void e.offsetWidth;e.classList.add("go")}
+function quake(){view.classList.remove("quake");void view.offsetWidth;view.classList.add("quake")}
+function leak(o,op,red){o.leak.classList.toggle("red",!!red);o.leak.style.opacity=op}
+function clearFx(){for(const id of["spot","rays","gray","tease"])$(id).classList.remove("on");$("rays").classList.remove("red");for(const s of["L","R"])leak(D[s],0)}
+/* sounds */
+function thump(t,f,v,len){const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.05)}
+function heartbeat(v){if(!on())return;const t=AC.currentTime;thump(t,62,.55*v,.22);thump(t+.17,55,.38*v,.26)}
+function boom(v){if(!on())return;const t=AC.currentTime;thump(t,70,.6*v,.6);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="lowpass";f.frequency.value=220;g.gain.setValueAtTime(.7*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);s.connect(f).connect(g).connect(AC.destination);s.start(t,Math.random(),.55)}
+function riser(sec){if(!on())return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;s.loop=true;f.type="bandpass";f.Q.value=4;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(5000,t+sec);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+sec);g.gain.linearRampToValueAtTime(0,t+sec+.05);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+sec+.1);
+  const o=AC.createOscillator(),g2=AC.createGain();o.type="sawtooth";o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(440,t+sec);g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.05,t+sec);g2.gain.linearRampToValueAtTime(0,t+sec+.05);o.connect(g2).connect(AC.destination);o.start(t);o.stop(t+sec+.1)}
+function growl(){if(!on())return;const t=AC.currentTime,o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),f=AC.createBiquadFilter(),g=AC.createGain();o.type="sawtooth";o.frequency.value=58;l.frequency.value=13;lg.gain.value=14;l.connect(lg).connect(o.frequency);f.type="lowpass";f.frequency.value=520;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.3);g.gain.linearRampToValueAtTime(0,t+2);o.connect(f).connect(g).connect(AC.destination);o.start(t);l.start(t);o.stop(t+2.1);l.stop(t+2.1)}
+function coinSnd(n){if(!on())return;for(let i=0;i<n;i++){const t=AC.currentTime+R_(0,1.4),o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=R_(2200,3600);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2)}}
+function bigFanfare(clear){tones(clear?[523,659,784,1047,784,1047,1319,1568]:[523,659,784,1047],"square",.11,.45,.05);tones(clear?[523,659,784,1047,1319,1568,2093]:[392,523,659,784,1047],"triangle",.09,.9,.1);
+  if(on()){const t=AC.currentTime+(clear?.9:.5);for(const f of[523,659,784,1047]){const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+(clear?2.4:1.4));o.connect(g).connect(AC.destination);o.start(t);o.stop(t+2.5)}}}
+
+/* ================= door opening (the build-up) ================= */
+function openDoor(side){
+  if(phase==="open"||phase==="trans")return;
+  phase="open";showWho();const o=D[side],dir=side==="L"?-1:1;
+  const p=S.probs[level-1],pr=p==null||p===""?.5:Math.max(0,Math.min(100,+p))/100,win=Math.random()<pr;
+  const final=level>=S.total&&S.total>1;
+  const M={short:.55,normal:1,long:1.6}[S.fxLen]||1,T=Math.round((final?1.3:1)*5200*M);
+  const cd=T>=4500,A=cd?T-3000:T;
+  const who=chooser?.who;
+  heroTag(chooser);HERO.el.classList.remove("think");heroMove(o.cx*.92,-262,170);
+  $("msg").innerHTML=`${who?`<b>${esc(who)}</b>さんが<br>`:""}<b>${side==="L"?"左":"右"}</b>の扉を選んだ…！`;
+  const pt=doorScreen(side);const sp=$("spot");sp.style.setProperty("--x",pt.x+"px");sp.style.setProperty("--y",pt.y+"px");sp.style.setProperty("--r",pt.w*.75+"px");sp.classList.add("on");
+  room.style.transition=`transform ${T/1000}s cubic-bezier(.35,0,.65,1)`;room.style.transform=`translate3d(${-o.cx*.35}px,-40px,${final?230:170}px)`;
+  let alive=true;const t0=performance.now();
+  (function beat(){if(!alive)return;const k=Math.min(1,(performance.now()-t0)/T);heartbeat(.6+.5*k);view.classList.remove("beat");void view.offsetWidth;view.classList.add("beat");later(beat,(final?1000:880)-560*k)})();
+  later(()=>tease(final?"最後の扉…":"運命の扉が…",final,Math.min(1800,A*.6)),250);
+  const rattle=(big)=>{o.lw.classList.add("shake");later(()=>o.lw.classList.remove("shake"),big?520:340);boom(big?.6:.35);leak(o,big?1:.75);later(()=>leak(o,0),big?260:160);const q=doorScreen(side);dust(q.x,q.top+10,q.w*.9,big?40:22);if(big)quake()};
+  const doFake=Math.random()*100<(+S.fake||0),fakeAt=A*(cd?.55:.6);
+  const rs=doFake?[.12,.36]:[.15,.45,.78];
+  rs.forEach((f,i)=>later(()=>rattle(i===rs.length-1&&!doFake),A*f));
+  if(doFake){
+    later(()=>{o.hinge.style.transition="transform .45s cubic-bezier(.2,.8,.3,1)";o.hinge.style.transform=o.base+` rotateY(${dir*16}deg)`;leak(o,1);creak();const q=doorScreen(side);sparks(q.x+dir*q.w*.4,q.y,30,160,"255,240,200")},fakeAt);
+    later(()=>{o.hinge.style.transition="transform .12s ease-in";o.hinge.style.transform=o.base;leak(o,0)},fakeAt+650);
+    later(()=>{boom(1);quake();const q=doorScreen(side);dust(q.x,q.top+10,q.w,50);tease("…まだだ！",true,900);o.hinge.style.transition=""},fakeAt+770);
+  }
+  if(cd){riser(3);drumroll(0);later(()=>drumroll(2.9),A);[3,2,1].forEach((n,i)=>later(()=>{countNum(n);tick(true);boom(.25+i*.15)},A+i*1000))}
+  else later(()=>{riser(Math.min(2,T/1000));drumroll(Math.min(2,T/1000))},Math.max(0,T-2000));
+  later(()=>{
+    alive=false;$("tease").classList.remove("on");sp.classList.remove("on");creak();
+    o.beh.className="f behind "+(win?"win":"lose");o.beh.innerHTML=win?`<b>${esc(S.winMsg)}</b>`:`<div class="eyes"><i></i><i></i></div><b>${esc(S.loseMsg)}</b>`;
+    o.hinge.style.transform=o.base+` rotateY(${dir*108}deg)`;
+    o.spill.style.setProperty("--sc",win?"#ffcf6a":"#ff2a3a");later(()=>o.spill.classList.add("on"),400);
+    leak(o,1,!win);later(()=>leak(o,0),900);
+    later(()=>{const q=doorScreen(side),r=$("rays");r.style.setProperty("--x",q.x+"px");r.style.setProperty("--y",q.y+"px");r.classList.toggle("red",!win);r.classList.add("on");
+      if(win){later(()=>{heroMove(o.cx,-420,120);later(()=>heroVis(false),700);HERO.tag.classList.add("off")},500);fade("#fff3c0",.7,60);later(()=>fade("#fff3c0",0,600),90);sparks(q.x,q.y,90,380);coins(q.x,q.y+q.h*.2,final?70:40,900);coinSnd(final?24:14)}
+      else{HERO.el.classList.add("fall");heroMove(HERO.x*.85,-235,260);fade("#ff1030",.55,60);later(()=>fade("#ff1030",0,700),90);$("gray").classList.add("on");smoke(q.x,q.y,26);growl();quake()}
+    },700);
+    later(()=>win?onWin(side):onLose(side),1500);
+  },T);
+}
+function flyInto(side,done){
+  phase="trans";whoosh();
+  room.style.transition="transform 1.5s cubic-bezier(.55,0,.85,.55)";
+  room.style.transform=`translate3d(${-D[side].cx}px,-180px,880px)`;
+  later(()=>fade("#fff8e0",1,350),1100);
+  later(()=>{room.style.transition="none";room.style.transform="";closeDoors(true);clearFx();void room.offsetWidth;done();heroReset();fade("#fff8e0",0,700)},1550);
+}
+function roomTitle(){
+  const fin=level>=S.total&&S.total>1;
+  later(()=>{tease(fin?"FINAL DOOR":`第${level}の扉`,fin,1300);boom(fin?1:.6);if(fin){quake();tones([110,104,98],"sawtooth",.3,.6,.05)}},250);
+}
+function onWin(side){
+  const name=chooser?.who||"";
+  if(level>S.stat.best){S.stat.best=level;S.stat.bestName=name}
+  if(level>=S.total){
+    S.stat.clear++;S.stat.play++;save();quake();bigFanfare(true);confetti(160);
+    banner(S.clearMsg,`${name?name+"さん ":""}${S.total}枚すべて突破`);log(`${name||"だれか"}：クリア！`);
+    for(let i=0;i<7;i++)later(()=>firework(R_(80,520),R_(140,480)),i*420);
+    later(()=>{coins(300,-20,0,0);for(let i=0;i<60;i++)emit({k:"coin",x:R_(0,600),y:R_(-300,-10),vx:R_(-40,40),vy:R_(100,300),g:600,rot:R_(0,6),spin:R_(6,14),s:R_(9,15),life:3});coinSnd(30)},600);
+    later(()=>flyInto(side,()=>{level=1;chooser=null;phase="idle";renderHud();nextTurn()}),4200);
+  }else{
+    save();bigFanfare(false);banner(S.winMsg,`第${level}の扉 突破`);log(`第${level}の扉：当たり（${name||"だれか"}）`);
+    later(()=>flyInto(side,()=>{level++;if(!S.keep||S.mode==="gift")chooser=null;phase="idle";renderHud();roomTitle();later(nextTurn,S.mode==="gift"?1200:400)}),1600);
+  }
+  renderHud();
+}
+function onLose(){
+  const name=chooser?.who||"";
+  S.stat.play++;save();
+  tones([196,165,131,98],"sawtooth",.22,.6,.06);banner(S.loseMsg,`${name?name+"さん ":""}第${level}の扉で終了`,true);log(`第${level}の扉：ハズレ（${name||"だれか"}）`);
+  phase="trans";
+  later(()=>fade("#000",1,800),2600);
+  later(()=>{room.style.transition="none";room.style.transform="";closeDoors(true);clearFx();level=1;chooser=null;phase="idle";renderHud();heroReset();fade("#000",0,700);nextTurn()},3500);
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.2,(now-last)/1000);last=now;
+  drawFx(dt);heroUpdate(dt);
+  if(phase==="choose"){
+    const b=Math.ceil(tLeft);tLeft-=dt;if(Math.ceil(tLeft)!==b&&tLeft<=5&&tLeft>0)tick(true);
+    $("tbI").style.transform=`scaleX(${Math.max(0,tLeft/S.secs)})`;$("tb").classList.toggle("hurry",tLeft<=5);
+    $("ts").textContent=`あと${Math.max(0,Math.ceil(tLeft))}秒`;
+    if(tLeft<=0){
+      if(S.timeout==="random"){log("時間切れ。ランダムで開けます");openDoor(Math.random()<.5?"L":"R")}
+      else{log(`${chooser?.who||"挑戦者"}さん 時間切れ`);chooser=null;phase="idle";if(S.keep)level=1;renderHud();nextTurn()}
+    }
+  }
+  requestAnimationFrame(loop);
+}
+function hardReset(){busyT.forEach(clearTimeout);busyT=[];queue=[];pickQ=[];chooser=null;level=1;phase="idle";room.style.transition="none";room.style.transform="";closeDoors(true);clearFx();PS=[];$("count").classList.remove("go");fade("#000",0,10);D.L.lw.classList.remove("shake");D.R.lw.classList.remove("shake");heroReset();setSigns();renderHud();renderQueue();showWho();setMsg()}
+
+/* ================= tests ================= */
+let tn=0;
+$("tGift").onclick=()=>{ac();tn++;onGift(S.rules[0]?.gift||"Rose",1,"テスト"+tn,"test"+tn)};
+const firstId=()=>chooser?.id;
+$("tL").onclick=()=>{ac();if(chooser)onComment("左",chooser.who,firstId())};
+$("tR").onclick=()=>{ac();if(chooser)onComment("右",chooser.who,firstId())};
+$("tOther").onclick=()=>{ac();onComment("左","通りすがり","other");log("通りすがり：左（挑戦者ではないので無視）")};
+$("tGL").onclick=()=>{ac();tn++;onGift(S.gL,1,"テスト"+tn,"t"+tn)};
+$("tGR").onclick=()=>{ac();tn++;onGift(S.gR,1,"テスト"+tn,"t"+tn)};
+$("tReset").onclick=hardReset;
+
+/* ================= settings UI ================= */
+function modeUI(){const g=S.mode==="gift";$("secC").classList.toggle("hide",g);$("secG").classList.toggle("hide",!g);$("testC").hidden=g;$("testG").hidden=!g}
+function cmodeUI(){const tt=S.cmode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
+function renderSet(){
+  for(const k of["secs","kwL","kwR","gL","gLl","gR","gRl","total","winMsg","loseMsg","clearMsg"])$(k).value=S[k];
+  $("mode").value=S.mode;$("timeout").value=S.timeout;$("keep").value=S.keep?"1":"0";$("sound").value=S.sound;$("bgSel").value=S.bg||"dark";$("fxLen").value=S.fxLen;$("fake").value=S.fake;
+  $("probs").innerHTML=Array.from({length:S.total},(_,i)=>`<div class="pr"><label for="pb${i}">${i+1}枚目 %</label><input id="pb${i}" data-i="${i}" type="number" min="0" max="100" value="${S.probs[i]??""}" placeholder="50"></div>`).join("");
+  $("rules").innerHTML=S.rules.map((r,i)=>`<div class="rule" data-i="${i}">
+    <div><label for="rg${i}">ギフト名</label><input id="rg${i}" data-k="gift" value="${esc(r.gift)}" spellcheck="false"></div>
+    <div><label for="rl${i}">表示名</label><input id="rl${i}" data-k="label" value="${esc(r.label)}"></div>
+    <div><label for="rt${i}">挑戦回数</label><input id="rt${i}" data-k="tries" type="number" min="1" max="30" value="${r.tries|0||1}"></div>
+    <div><button class="btn sm" type="button" data-act="del">削除</button></div></div>`).join("");
+  $("cmode").value=S.cmode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;
+  modeUI();cmodeUI();renderPre();
+}
+const refresh=()=>{setSigns();if(phase==="idle"||phase==="choose")setMsg();renderQueue()};
+for(const k of["kwL","kwR","winMsg","loseMsg","clearMsg","gL","gLl","gR","gRl"])$(k).oninput=e=>{S[k]=e.target.value;save();refresh()};
+$("secs").oninput=e=>{S.secs=Math.max(5,Math.min(180,+e.target.value||30));save()};
+$("total").oninput=e=>{S.total=Math.max(1,Math.min(20,+e.target.value||5));save();if(level>S.total)level=1;renderHud();renderSet()};
+$("mode").onchange=e=>{S.mode=e.target.value;save();modeUI();hardReset()};
+$("timeout").onchange=e=>{S.timeout=e.target.value;save()};
+$("keep").onchange=e=>{S.keep=e.target.value==="1";save()};
+$("sound").onchange=e=>{S.sound=e.target.value;save()};
+$("bgSel").onchange=e=>{S.bg=e.target.value;save();applyBg()};
+function applyBg(){document.body.classList.toggle("bg-clear",S.bg==="clear");document.body.classList.toggle("bg-green",S.bg==="green")}
+applyBg();
+$("fxLen").onchange=e=>{S.fxLen=e.target.value;save()};
+$("fake").onchange=e=>{S.fake=e.target.value;save()};
+$("probs").addEventListener("input",e=>{const i=+e.target.dataset.i,v=e.target.value.trim();S.probs[i]=v===""?null:Math.max(0,Math.min(100,+v||0));save()});
+$("rules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.rules[row.dataset.i];o[k]=k==="tries"?Math.max(1,Math.min(30,+e.target.value||1)):e.target.value;save();refresh()});
+$("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;S.rules.splice(+b.closest("[data-i]").dataset.i,1);save();renderSet();refresh()});
+$("addRule").onclick=()=>{S.rules.push({gift:"",label:"新しいギフト",tries:1});save();renderSet()};
+$("resetStat").onclick=()=>{S.stat={...DEF.stat};save();renderHud()};
+$("resetAll").onclick=()=>{const st=S.stat,c={cmode:S.cmode,ws:S.ws,user:S.user,key:S.key,auto:S.auto};S={...structuredClone(DEF),...c,stat:st};save();renderSet();hardReset()};
+$("openSet").onclick=()=>{renderSet();$("set").classList.add("on");$("closeSet").focus()};
+$("closeSet").onclick=()=>$("set").classList.remove("on");
+$("set").addEventListener("click",e=>{if(e.target.id==="set")$("set").classList.remove("on")});
+addEventListener("keydown",e=>{if(e.key==="Escape"){$("set").classList.remove("on");document.body.classList.remove("stream");fit()}});
+$("streamBtn").onclick=()=>{document.body.classList.add("stream");fit()};
+wrap.addEventListener("dblclick",()=>{document.body.classList.toggle("stream");fit()});
+
+/* presets */
+const PKEY="doorGift.presets",GKEYS=["mode","rules","secs","timeout","keep","kwL","kwR","gL","gLl","gR","gRl","total","probs","winMsg","loseMsg","clearMsg","sound","fxLen","fake","bg"];
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
+function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
+let delArm=false;
+function renderPre(){$("psel").innerHTML=`<option value="">（今の設定）</option>`+Object.keys(PRE).map(n=>`<option value="${esc(n)}"${n===S.preset?" selected":""}>${esc(n)}</option>`).join("");$("pname").value=S.preset||"";$("pdel").textContent="選んだセットを削除";delArm=false}
+$("psave").onclick=()=>{const n=$("pname").value.trim();if(!n){pstat("名前を入れてください","ng");return}const o={};GKEYS.forEach(k=>o[k]=structuredClone(S[k]));PRE[n]=o;S.preset=n;save();const ok=savePre();pstat(ok?`「${n}」として保存しました`:"保存できませんでした",ok?"ok":"ng");renderPre()};
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"doors-gift.html",get:()=>{const o={};[...GKEYS,"cmode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
+$("psel").onchange=e=>{const n=e.target.value;if(!n||!PRE[n])return;GKEYS.forEach(k=>{if(k in PRE[n])S[k]=structuredClone(PRE[n][k])});S.preset=n;save();renderSet();hardReset();pstat(`「${n}」に切り替えました`,"ok")};
+$("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセットを選んでください","ng");return}if(!delArm){delArm=true;$("pdel").textContent=`「${n}」を本当に削除する`;return}delete PRE[n];if(S.preset===n)S.preset="";save();savePre();renderPre();pstat(`「${n}」を削除しました`)};
+
+{const nb=document.createElement("button");nb.type="button";nb.className=$("pdel").className;nb.id="pnew";nb.textContent="＋ 新しいセット";$("psave").parentElement.insertBefore(nb,$("psave"));
+ nb.onclick=()=>{const o={};GKEYS.forEach(k=>{if(k in DEF)o[k]=structuredClone(DEF[k])});const T="__pnew__";PRE[T]=o;const sel=$("psel");sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];
+  S.preset="";save();renderPre();$("psel").value="";$("pname").value="";$("pname").focus();pstat("初期設定に戻しました。好きに設定して、名前を入れて「この名前で保存」を押すとセットになります","ok")}}
+
+// settings changed on the control page arrive here (stream page in OBS / LIVE Studio)
+addEventListener("liveToolsLive",e=>{const o=e.detail;if(!o||typeof o!=="object")return;const keep=S.preset,T="__live__",sel=$("psel");
+  const x={};GKEYS.forEach(k=>{if(k in o)x[k]=o[k]});if(!Object.keys(x).length)return;
+  if(GKEYS.every(k=>!(k in x)||JSON.stringify(x[k])===JSON.stringify(S[k])))return;
+  PRE[T]=x;sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];S.preset=keep;save();renderPre()});
+$("cmode").onchange=e=>{S.cmode=e.target.value;if(S.cmode==="tikfinity"&&!S.ws)S.ws=DEF.ws;save();cmodeUI()};
+$("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("ttUser").oninput=e=>{S.user=e.target.value.trim().replace(/^@/,"");save()};
+$("ttKey").oninput=e=>{S.key=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+
+/* ================= TikTok LIVE ================= */
+let ws=null,wantConn=false,retry=0;
+function stat(t,c){const s=$("wsStat");s.textContent=t;s.className="status "+(c||"");const p=$("connPill");p.textContent=c==="ok"?"LIVE接続中":"未接続";p.className="conn "+(c==="ok"?"ok":"")}
+function url(){if(S.cmode==="tiktool")return S.user&&S.key?`wss://api.tik.tools?uniqueId=${encodeURIComponent(S.user)}&apiKey=${encodeURIComponent(S.key)}`:"";return S.ws}
+function connect(){
+  const u=url();if(!u){stat("ユーザー名とAPIキーを入れてください","ng");return}
+  try{ws=new WebSocket(u)}catch(e){stat("URLが正しくありません","ng");ws=null;return}
+  stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する";log("TikTok LIVEとつながりました")};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(wantConn&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(wantConn&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat(location.protocol==="file:"?"つながりませんでした。連携ツールが起動して配信につながっているか確認してください":"つながりませんでした。このファイルを自分のPCで開いて使ってください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){
+      const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      const who=x.nickname||x.user?.nickname||x.uniqueId||x.user?.uniqueId||"",id=String(x.userId||x.user?.userId||x.uniqueId||x.user?.uniqueId||who);
+      if(ev==="chat"||ev==="comment"){onComment(x.comment||x.text||x.content||"",who,id);continue}
+      if(ev==="gift"||(!ev&&x.giftName)){
+        const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;
+        if(streakable&&going)continue;
+        onGift(x.giftName||x.gift?.name||x.giftDetails?.giftName||"",x.repeatCount||x.repeat_count||1,who,id);
+      }
+    }};
+}
+$("wsBtn").onclick=()=>{ac();if(ws){wantConn=false;ws.close();return}wantConn=true;connect()};
+
+/* ================= Blender images ================= */
+const ARTDIR="doors_art/",ART={};
+function loadArt(){
+  const files={leafL:"leaf_L.png",leafR:"leaf_R.png",frame:"frame.png",crest:"crest.png",wall:"wall_tile.png",floor:"floor_tile.png"};
+  const keys=Object.keys(files);let done=0;
+  keys.forEach(k=>{const im=new Image();im.onload=()=>{ART[k]=ARTDIR+files[k];fin()};im.onerror=fin;im.src=ARTDIR+files[k]});
+  function fin(){if(++done<keys.length)return;applyArt();const n=Object.keys(ART).length;const s=$("artStat");s.textContent=n?`「doors_art」の画像を${n}/${keys.length}枚使っています`:"「doors_art」フォルダが見つからないので、今は標準の見た目です";s.className="status "+(n?"ok":"")}
+}
+function applyArt(){
+  const u=k=>`url("${ART[k]}")`;
+  if(ART.wall)document.documentElement.style.setProperty("--stone",u("wall"));
+  if(ART.floor)document.documentElement.style.setProperty("--tile",u("floor"));
+  if(ART.crest){crest.classList.add("crestArt");crest.style.backgroundImage=u("crest");crest.style.boxShadow="none";crest.style.backgroundColor="transparent";crest.style.width=crest.style.height="230px";crest.style.margin="-115px 0 0 -115px"}
+  for(const s of["L","R"]){const o=D[s],k=s==="L"?"leafL":"leafR";
+    if(ART[k]){o.leaf.style.backgroundImage=u(k);o.leaf.style.boxShadow="none"}
+    if(ART.frame){o.frameEls.forEach(e=>e.style.display="none");o.frameArt.style.display="";o.frameArt.style.backgroundImage=u("frame");o.sign.style.transform=`translate3d(0,${-DH/2-128}px,92px)`}}
+}
+loadArt();heroReset();
+setSigns();renderHud();renderQueue();showWho();setMsg();requestAnimationFrame(loop);
+if(S.auto&&location.protocol==="file:"&&(S.cmode!=="tiktool"||S.key)){wantConn=true;connect()}
+}
+</script>
+<style>
+.exitStream{position:fixed;top:12px;right:12px;z-index:60;display:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.8);background:rgba(20,16,30,.85);color:#fff;font:800 14px/1 "Noto Sans JP","M PLUS Rounded 1c",system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .3s}
+body.stream .exitStream{display:block}
+body.stream.showExit .exitStream{opacity:1}
+.exitStream:focus-visible{opacity:1;outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+<button class="exitStream" id="exitStream" type="button">配信モードを終わる</button>
+<script>
+{
+  const b=document.getElementById("exitStream");let t=null;
+  const show=()=>{if(!document.body.classList.contains("stream"))return;document.body.classList.add("showExit");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("showExit"),2500)};
+  ["mousemove","pointerdown","touchstart"].forEach(ev=>addEventListener(ev,show,{passive:true}));
+  b.addEventListener("click",()=>{document.body.classList.remove("stream","showExit");dispatchEvent(new Event("resize"))});
+  document.getElementById("streamBtn")?.addEventListener("click",()=>setTimeout(show,0));
+}
+</script>
+</body>
+</html>

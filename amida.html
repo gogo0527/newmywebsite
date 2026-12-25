@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>あみだくじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/20px 20px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.status{font-size:13px;font-weight:700}.status.ok{color:#6ff0a0}.status.ng{color:#ff9aa8}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:140px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+body.stream{background:transparent}
+body.stream .top,body.stream .side{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">あみだくじ<small>決めたギフトを送った人がコメントした番号からスタート。隠れた線が見えて、赤い線でなぞっていきます</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div><div class="stage"><canvas id="cv" width="1080" height="1920" aria-label="あみだくじ"></canvas></div></div>
+  <div class="side">
+    <section class="card">
+      <h2>テスト</h2>
+      <div class="row"><input id="tNum" type="number" min="1" style="width:90px;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;padding:0 10px" value="1" aria-label="スタートの番号"><button class="btn sm gold" id="tGo" type="button">この番号で遊ぶ</button><button class="btn sm" id="tGift" type="button">ギフトが届いたことにする（次のテストコメント待ち）</button></div>
+      <div class="row" style="margin-top:8px"><input id="tCom" placeholder="テストのコメント（例：3番！）" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;padding:0 10px"><button class="btn sm" id="tSend" type="button">コメントを送る</button></div>
+      <p class="hint" id="waitNote"></p>
+    </section>
+    <section class="card">
+      <h2>あみだくじの設定</h2>
+      <div class="grid">
+        <div class="f"><label for="title">上に出す言葉</label><input id="title"></div>
+        <div class="f"><label for="n">線の本数</label><input id="n" type="number" min="2" max="10"></div>
+        <div class="f"><label for="wins">当たりの数</label><input id="wins" type="number" min="1" max="9"></div>
+        <div class="f"><label for="prob">当たり確率（%）</label><input id="prob" type="number" min="0" max="100" step="1"></div>
+        <div class="f"><label for="winText">当たりの文字</label><input id="winText"></div>
+        <div class="f"><label for="loseText">ハズレの文字</label><input id="loseText"></div>
+        <div class="f"><label for="gift">参加できるギフト</label><input id="gift" spellcheck="false" placeholder="例：Rose"></div>
+        <div class="f"><label for="sec">ギフトのあと何秒以内のコメント</label><input id="sec" type="number" min="10" max="600"></div>
+        <div class="f"><label for="speed">なぞる速さ</label><select id="speed"><option value="1">ゆっくり</option><option value="2">ふつう</option><option value="3">はやい</option></select></div>
+        <div class="f"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+      </div>
+      <p class="hint">当たり確率を0にすると、絶対に当たりになりません。100にすると必ず当たります。ギフトを送った人のコメントだけが使われて、コメントの中の番号（1〜線の本数）からスタートします。</p>
+    </section>
+    <section class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <div class="f"><label for="ws">TikFinityのアドレス</label><input id="ws" spellcheck="false"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 自動でつなぐ</label><span class="status" id="wsStat">未接続</span></div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="status" id="pstat"></span></div>
+    </section>
+    <section class="card"><h2>結果</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const KEY="amida.v1";
+const DEF={title:"運命のあみだくじ",n:5,wins:1,prob:20,winText:"当たり",loseText:"ハズレ",gift:"Rose",sec:60,speed:"2",sound:"on",ws:"ws://localhost:21213/",auto:true};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c);save()}}
+const SHARE=["title","n","wins","prob","winText","loseText","gift","sec","speed","sound"];
+const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
+const N=()=>Math.max(2,Math.min(10,S.n|0)),WINS=()=>Math.max(1,Math.min(N()-1,S.wins|0));
+
+/* ---------- seeded random (the stream page and the control page get the same ladder from the same comment) ---------- */
+function hash(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h||1}
+function rng(seed){let a=seed>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>>17;a^=a<<5;a>>>=0;return a/4294967296}}
+
+/* where the 当たり slots sit at the bottom (spread out, fixed) */
+function winSlots(){const n=N(),w=WINS(),set=new Set();for(let k=0;k<w;k++)set.add(Math.round((k+.5)*n/w-.5));return set}
+
+/* build a ladder whose path from `start` ends exactly at `target` */
+function buildLadder(start,target,R,rnd){const n=N(),rows=Math.max(10,n*2+2,Math.abs(target-start)+4);const rungs=[];   // rungs[r] = list of left columns j (rung j<->j+1)
+  const moves=Math.abs(target-start),dir=Math.sign(target-start);
+  // pick which rows move the ball, spread out
+  const rowsIdx=[...Array(rows).keys()];for(let i=rowsIdx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rowsIdx[i],rowsIdx[j]]=[rowsIdx[j],rowsIdx[i]]}
+  const moveRows=new Set(rowsIdx.slice(0,moves));
+  let pos=start;
+  for(let r=0;r<rows;r++){const row=[];const used=new Set();
+    if(moveRows.has(r)){const j=dir>0?pos:pos-1;row.push(j);used.add(j-1);used.add(j);used.add(j+1);pos+=dir}
+    // extra rungs that don't touch the ball's column this row (so they only decorate)
+    const tries=1+Math.floor(rnd()*Math.max(2,n-1));
+    for(let t=0;t<tries;t++){const j=Math.floor(rnd()*(n-1));if(used.has(j))continue;const touches=moveRows.has(r)?false:(j===pos||j+1===pos);if(touches)continue;if(rnd()<.75){row.push(j);used.add(j-1);used.add(j);used.add(j+1)}}
+    rungs.push(row)}
+  return{rows,rungs}}
+function pathOf(L,start){const pts=[];let c=start;for(let r=0;r<L.rows;r++){pts.push([c,r]);const j=L.rungs[r].find(j=>j===c||j+1===c);if(j!=null){const nc=j===c?c+1:c-1;pts.push([c,r+.5]);pts.push([nc,r+.5]);c=nc}}pts.push([c,L.rows]);return{pts,end:c}}
+
+/* ---------- canvas ---------- */
+const cv=$("cv"),g=cv.getContext("2d"),W=1080,H=1920;
+const B={x:70,y:250,w:940,h:1520};
+const TOPY=B.y+320,BOTY=B.y+B.h-220;
+const colX=i=>{const n=N();return B.x+110+i*((B.w-220)/(n-1))};
+const rowY=(r,L)=>TOPY+40+r*((BOTY-TOPY-80)/L.rows);
+let game=null;   // {L,start,target,win,who,phase,t,path,len}
+let queueP=[];
+let confetti=[];
+let banner=null;
+
+function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
+function drawBoard(){
+  g.save();g.shadowColor="rgba(0,0,0,.45)";g.shadowBlur=40;g.shadowOffsetY=14;g.fillStyle="#fffdf6";rr(B.x,B.y,B.w,B.h,46);g.fill();g.restore();
+  g.lineWidth=8;g.strokeStyle="#e8bb4f";rr(B.x,B.y,B.w,B.h,46);g.stroke();
+  // title
+  g.textAlign="center";g.textBaseline="middle";let fs=80;g.font=`400 ${fs}px "Dela Gothic One","Noto Sans JP",sans-serif`;while(g.measureText(S.title).width>B.w-80&&fs>40){fs-=4;g.font=`400 ${fs}px "Dela Gothic One","Noto Sans JP",sans-serif`}
+  g.fillStyle="#1d1424";g.fillText(S.title||"",W/2,B.y+90);
+  const n=N(),ws=winSlots();
+  // numbers on top
+  for(let i=0;i<n;i++){const x=colX(i),y=TOPY-50,on=game&&game.start===i;
+    g.fillStyle=on?"#ff2a4a":"#1d1424";g.beginPath();g.arc(x,y,44,0,Math.PI*2);g.fill();g.fillStyle="#fff";g.font='900 52px "Noto Sans JP",sans-serif';g.fillText(String(i+1),x,y+2)}
+  // vertical lines
+  g.strokeStyle="#111";g.lineWidth=9;g.lineCap="round";
+  for(let i=0;i<n;i++){g.beginPath();g.moveTo(colX(i),TOPY);g.lineTo(colX(i),BOTY);g.stroke()}
+  // prizes at the bottom
+  for(let i=0;i<n;i++){const x=colX(i),w=Math.min(170,(B.w-160)/n-8),win=ws.has(i),hit=game&&game.phase==="done"&&game.end===i;
+    g.save();if(hit){g.shadowColor=win?"#ffcc33":"#888";g.shadowBlur=40}
+    g.fillStyle=win?"#ff2a4a":"#d9d5cc";rr(x-w/2,BOTY+28,w,120,22);g.fill();g.restore();
+    if(hit){g.lineWidth=8;g.strokeStyle=win?"#ffcc33":"#555";rr(x-w/2,BOTY+28,w,120,22);g.stroke()}
+    const txt=win?S.winText:S.loseText;let f=46;g.font=`900 ${f}px "Noto Sans JP",sans-serif`;while(g.measureText(txt).width>w-14&&f>18){f-=2;g.font=`900 ${f}px "Noto Sans JP",sans-serif`}
+    g.fillStyle=win?"#fff":"#3a3540";g.fillText(txt,x,BOTY+90)}
+}
+function drawRungs(L,reveal){g.strokeStyle="#111";g.lineWidth=9;g.lineCap="round";
+  const yLim=TOPY+(BOTY-TOPY)*reveal;
+  for(let r=0;r<L.rows;r++){const y=rowY(r,L)+((BOTY-TOPY-80)/L.rows)*.5;if(y>yLim)break;for(const j of L.rungs[r]){g.beginPath();g.moveTo(colX(j),y);g.lineTo(colX(j+1),y);g.stroke()}}}
+function drawCover(reveal){   // the hidden part: a gold-and-cream panel with ？ that slides away from the top
+  const y0=TOPY+12+(BOTY-TOPY-24)*reveal,y1=BOTY-12;if(y1-y0<4)return;
+  g.save();g.beginPath();g.rect(B.x+30,y0,B.w-60,y1-y0);g.clip();
+  const gr=g.createLinearGradient(0,TOPY,0,BOTY);gr.addColorStop(0,"#ffe9a8");gr.addColorStop(1,"#e8bb4f");g.fillStyle=gr;rr(B.x+40,TOPY+12,B.w-80,BOTY-TOPY-24,30);g.fill();
+  g.globalAlpha=.25;g.fillStyle="#8a5a12";for(let k=0;k<26;k++){const x=B.x+60+(k*137)%(B.w-140),y=TOPY+40+(k*263)%(BOTY-TOPY-80);g.font='400 90px "Dela Gothic One",sans-serif';g.fillText("？",x+40,y+40)}
+  g.globalAlpha=1;g.fillStyle="#5a3a08";g.font='400 150px "Dela Gothic One",sans-serif';g.fillText("？",W/2,(TOPY+BOTY)/2-60);
+  const wt=waitText().split("\n");g.font='900 46px "Noto Sans JP",sans-serif';wt.forEach((l,i)=>{let f=46;while(g.measureText(l).width>B.w-140&&f>24){f-=2;g.font=`900 ${f}px "Noto Sans JP",sans-serif`}g.fillText(l,W/2,(TOPY+BOTY)/2+90+i*64)});
+  g.restore()}
+function waitText(){if(game)return"";const w=[...waiting.values()].filter(v=>v.until>Date.now());if(w.length){const v=w[0];return`${v.who}さん\n番号をコメントしてね（${Math.ceil((v.until-Date.now())/1000)}秒）`}return`${S.gift?giftName()+"を送って":""}\n番号をコメント！`}
+const giftName=()=>{const f=window.LiveGifts&&LiveGifts.find(S.gift);return f&&f.n?f.n:S.gift};
+
+let last=0;
+function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+  g.clearRect(0,0,W,H);drawBoard();
+  if(game){const G=game;G.t+=dt;
+    if(G.phase==="reveal"){const u=Math.min(1,G.t/2.6);drawRungs(G.L,u);drawCover(u);if(u>=1){G.phase="trace";G.t=0;tick()}}
+    else{drawRungs(G.L,1)}
+    if(G.phase==="trace"||G.phase==="done"){const sp=[0,420,640,950][+S.speed||2];const done=G.phase==="done"?G.len:Math.min(G.len,G.t*sp);drawPath(G,done);
+      if(G.phase==="trace"&&done>=G.len){G.phase="done";G.t=0;finish(G)}}
+    if(G.phase==="done"&&G.t>6){game=null;next()}
+  }else drawCover(0);
+  // who is playing
+  if(game){g.textAlign="center";g.font='900 50px "Noto Sans JP",sans-serif';const t=`${game.who}さん：${game.start+1}番からスタート`;g.lineWidth=10;g.strokeStyle="#1d1424";g.strokeText(t,W/2,B.y+182);g.fillStyle="#fff";g.fillText(t,W/2,B.y+182)}
+  // banner
+  if(banner){banner.t+=dt;const a=Math.min(1,banner.t*4)*Math.max(0,Math.min(1,(5-banner.t)));const s=1+Math.max(0,.4-banner.t)*1.2;
+    g.save();g.globalAlpha=a;g.translate(W/2,H/2-40);g.scale(s,s);g.textAlign="center";g.textBaseline="middle";
+    g.font='400 190px "Dela Gothic One","Noto Sans JP",sans-serif';g.lineWidth=28;g.lineJoin="round";g.strokeStyle=banner.win?"#5a0010":"#222";g.strokeText(banner.text,0,0);
+    const tg=g.createLinearGradient(0,-90,0,90);if(banner.win){tg.addColorStop(0,"#fffbe6");tg.addColorStop(.45,"#ffd65a");tg.addColorStop(1,"#ff6a3d")}else{tg.addColorStop(0,"#ffffff");tg.addColorStop(1,"#9aa0aa")}g.fillStyle=tg;g.fillText(banner.text,0,0);
+    if(banner.sub){g.font='900 60px "Noto Sans JP",sans-serif';g.lineWidth=12;g.strokeText(banner.sub,0,150);g.fillStyle="#fff";g.fillText(banner.sub,0,150)}
+    g.restore();if(banner.t>5)banner=null}
+  for(let i=confetti.length-1;i>=0;i--){const c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.18;c.r+=c.vr;c.l-=dt*.35;if(c.l<=0||c.y>H+40){confetti.splice(i,1);continue}g.save();g.translate(c.x,c.y);g.rotate(c.r);g.fillStyle=c.c;g.fillRect(-10,-5,20,10);g.restore()}
+  requestAnimationFrame(frame)}
+function drawPath(G,len){const P=G.xy;g.strokeStyle="#ff1f3d";g.lineWidth=16;g.lineCap="round";g.lineJoin="round";g.beginPath();g.moveTo(P[0][0],P[0][1]);let acc=0,hx=P[0][0],hy=P[0][1];
+  for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc+d>=len){const u=(len-acc)/d;hx=P[i-1][0]+(P[i][0]-P[i-1][0])*u;hy=P[i-1][1]+(P[i][1]-P[i-1][1])*u;g.lineTo(hx,hy);break}acc+=d;g.lineTo(P[i][0],P[i][1]);hx=P[i][0];hy=P[i][1]}
+  g.stroke();g.fillStyle="#ff1f3d";g.beginPath();g.arc(hx,hy,22,0,Math.PI*2);g.fill();g.fillStyle="#fff";g.beginPath();g.arc(hx,hy,9,0,Math.PI*2);g.fill();
+  if(G.phase==="trace"){const seg=Math.floor(len/80);if(seg!==G.seg){G.seg=seg;tick(.5)}}}
+
+/* ---------- play ---------- */
+function play(start,who,seedStr){const n=N();start=Math.max(0,Math.min(n-1,start|0));const rnd=rng(hash(seedStr||String(Date.now())+who));
+  const ws=winSlots(),pw=Math.max(0,Math.min(100,+S.prob||0));const win=pw>=100?true:pw<=0?false:rnd()*100<pw;
+  const pool=[...Array(n).keys()].filter(i=>win?ws.has(i):!ws.has(i));const target=pool[Math.floor(rnd()*pool.length)];
+  const L=buildLadder(start,target,0,rnd);const P=pathOf(L,start);
+  const xy=[[colX(start),TOPY]];for(const [c,r] of P.pts){xy.push([colX(c),r>=L.rows?BOTY:rowY(Math.floor(r),L)+((BOTY-TOPY-80)/L.rows)*(r%1?.5:0)])}
+  // clean path points (vertical moves to each rung row, then across)
+  const pts=[[colX(start),TOPY]];let c=start;for(let r=0;r<L.rows;r++){const j=L.rungs[r].find(j=>j===c||j+1===c);if(j!=null){const y=rowY(r,L)+((BOTY-TOPY-80)/L.rows)*.5;pts.push([colX(c),y]);c=j===c?c+1:c-1;pts.push([colX(c),y])}}pts.push([colX(c),BOTY]);
+  let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  const item={L,start,target,end:c,win:ws.has(c),who:who||"テスト",phase:"reveal",t:0,xy:pts,len,seg:-1};
+  if(game){queueP.push(item);log(`${item.who}さん（${start+1}番）は順番待ち`);return}
+  game=item;whoosh()}
+function next(){if(queueP.length){game=queueP.shift();game.t=0;game.phase="reveal";whoosh()}}
+function finish(G){if(G.win){banner={text:S.winText||"当たり",sub:`${G.who}さん おめでとう！`,win:true,t:0};fanfare();for(let i=0;i<160;i++)confetti.push({x:W/2+(Math.random()-.5)*300,y:H/2,vx:(Math.random()-.5)*26,vy:-8-Math.random()*16,r:0,vr:(Math.random()-.5)*.4,l:1,c:["#ff2a4a","#ffd23f","#3ad1ff","#6ff0a0","#ffffff"][i%5]})}
+  else{banner={text:S.loseText||"ハズレ",sub:`${G.who}さん 残念…`,win:false,t:0};boo()}
+  log(`${G.who}さん：${G.start+1}番 → ${G.win?(S.winText||"当たり"):(S.loseText||"ハズレ")}`)}
+
+/* ---------- waiting for comments from gifters ---------- */
+const waiting=new Map();   // userId -> {who,until}
+function onGift(id,who,name){if(!S.gift||!(window.LiveGifts&&LiveGifts.same?LiveGifts.same(S.gift,name):String(S.gift).trim().toLowerCase()===String(name).trim().toLowerCase()))return;
+  waiting.set(id,{who,until:Date.now()+Math.max(10,+S.sec||60)*1000});log(`${who}さんが${name}！番号のコメントを待っています`);note()}
+const KANJI={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+function numIn(t){t=String(t||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));const m=t.match(/\d+/);if(m)return +m[0];for(const ch of t)if(KANJI[ch])return KANJI[ch];return 0}
+function onComment(id,who,text,seed){const w=waiting.get(id);if(!w)return;if(w.until<Date.now()){waiting.delete(id);return}
+  const k=numIn(text);if(k<1||k>N())return;waiting.delete(id);note();play(k-1,who,seed)}
+function note(){const w=[...waiting.values()].filter(v=>v.until>Date.now());$("waitNote").textContent=w.length?"コメント待ち："+w.map(v=>v.who).join("、"):""}
+setInterval(()=>{for(const [k,v] of waiting)if(v.until<Date.now())waiting.delete(k);note()},1000);
+
+/* ---------- sound ---------- */
+let AC=null;const ac=()=>{if(!AC)try{AC=new AudioContext()}catch(e){}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC};
+addEventListener("pointerdown",ac,{once:true});
+function tone(list,type,gap,len,vol){if(S.sound!=="on"||!ac()||AC.state!=="running")return;const now=AC.currentTime;list.forEach((f,i)=>{const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;const t=now+i*gap;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+len)})}
+const tick=(v=1)=>tone([1400],"square",0,.05,.03*v),whoosh=()=>tone([300,420,560,760],"sine",.06,.25,.05),fanfare=()=>tone([523,659,784,1047,1319,1568],"triangle",.09,.6,.12),boo=()=>tone([392,330,262],"sawtooth",.18,.4,.05);
+
+/* ---------- UI ---------- */
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
+const NUMK=["n","wins","prob","sec"];
+function fill(){for(const k of[...SHARE,"ws"]){const e=$(k);if(e)e.value=S[k]}$("auto").checked=!!S.auto;$("tNum").max=N()}
+for(const k of SHARE){const e=$(k);if(!e)continue;e.addEventListener(e.tagName==="SELECT"?"change":"input",()=>{let v=e.value;if(NUMK.includes(k))v=+v||0;
+  if(k==="n")v=Math.max(2,Math.min(10,v||5));if(k==="wins")v=Math.max(1,Math.min(9,v||1));if(k==="prob")v=Math.max(0,Math.min(100,v));if(k==="sec")v=Math.max(10,Math.min(600,v||60));S[k]=v;save();$("tNum").max=N()})
+  e.addEventListener("change",()=>fill())}
+$("ws").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+$("tGo").onclick=()=>{ac();play((+$("tNum").value||1)-1,"テスト")};
+$("tGift").onclick=()=>{ac();onGift("test","テスト",S.gift||"Rose")};
+$("tSend").onclick=()=>{ac();onComment("test","テスト",$("tCom").value,"test"+Date.now())};
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました";$("pstat").className="status ok"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"amida.html",get:()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o},title:"OBS・LIVE Studio用リンク"});
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();fill()});
+
+/* ---------- TikTok LIVE (TikFinity) ---------- */
+let ws=null,want=false,retry=0;const combo=new Set();
+function stat(t,c){$("wsStat").textContent=t;$("wsStat").className="status "+(c||"");$("connPill").textContent=c==="ok"?"LIVE接続中":"未接続";$("connPill").className="conn "+(c==="ok"?"ok":"")}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正しくありません","ng");return}stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat("つながりませんでした。TikFinityが起動して配信につながっているか確認してください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;const id=x.uniqueId||x.userId||x.nickname||"",who=x.nickname||x.uniqueId||"";
+      if(ev==="gift"||(x&&x.giftName&&!ev))onGift(id,who,x.giftName||x.gift?.name||"");
+      else if(ev==="chat"||ev==="comment"){const text=x.comment||x.text||"";onComment(id,who,text,String(x.msgId||"")+"|"+id+"|"+text+"|"+String(x.createTime||""))}}}}
+$("wsBtn").onclick=()=>{ac();if(ws){want=false;ws.close();return}want=true;connect()};
+
+fill();requestAnimationFrame(frame);
+if(S.auto&&location.protocol==="file:"){want=true;connect()}
+</script>
+</body>
+</html>

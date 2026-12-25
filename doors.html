@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運命の扉</title>
+<meta name="claude:search" content="TikTok LIVEのコメントで「左」「右」を投票して、ダンジョンの荘厳な2枚の扉のどちらかを開ける配信ゲーム。当たりなら次の扉へ進み、全部突破でクリア、ハズレなら最初から。投票時間、扉の数、当たり確率、キーワード、ギフトでの票の上乗せを設定できる。石の壁と松明のRPG風の見た目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#050409;--panel:#0f0d16;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf;--l:#4aa8ff;--r:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#07060a;color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+body.bg-clear{background:transparent}body.bg-green{background:#00ff00}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+body.stream .top,body.stream .below{display:none}
+</style>
+<header class="top">
+  <a class="back" href="index.html">← ツール一覧</a>
+  <h1 class="dg">運命の扉<small>コメントで「左」か「右」。当たりなら次の扉へ</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn" id="streamBtn" type="button">配信モード</button>
+  <button class="btn gold" id="openSet" type="button">設定</button>
+</header>
+
+<style>
+.stage{max-width:620px;margin:0 auto;padding:10px}
+body.stream .stage{max-width:min(100vw,calc(100vh / 1.6));padding:0}
+.scene{position:relative;aspect-ratio:1/1.6;width:100%;overflow:hidden;border-radius:18px;container-type:inline-size;
+  background:
+   radial-gradient(60% 40% at 50% 62%,rgba(255,170,60,.16),transparent 70%),
+   repeating-linear-gradient(0deg,transparent 0 11.5%,rgba(0,0,0,.55) 11.5% 12%),
+   linear-gradient(90deg,#1b1720,#2a2430 20%,#221d28 50%,#2a2430 80%,#1b1720);
+  box-shadow:inset 0 0 120px rgba(0,0,0,.9)}
+body.stream .scene{border-radius:0}
+body.bg-clear .scene,body.bg-green .scene{background:transparent;box-shadow:none}
+.bricks{position:absolute;inset:0;opacity:.5;background:
+  repeating-linear-gradient(90deg,transparent 0 24.6%,rgba(0,0,0,.5) 24.6% 25%),
+  repeating-linear-gradient(0deg,transparent 0 12%);
+  mask:repeating-linear-gradient(0deg,#000 0 6%,transparent 6% 12%)}
+.bricks2{position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(90deg,transparent 0 12.3%,rgba(0,0,0,.5) 12.3% 12.5%,transparent 12.5% 37.3%,rgba(0,0,0,.5) 37.3% 37.5%,transparent 37.5% 62.3%,rgba(0,0,0,.5) 62.3% 62.5%,transparent 62.5% 87.3%,rgba(0,0,0,.5) 87.3% 87.5%,transparent 87.5%);
+  mask:repeating-linear-gradient(0deg,transparent 0 6%,#000 6% 12%)}
+body.bg-clear .bricks,body.bg-clear .bricks2,body.bg-green .bricks,body.bg-green .bricks2,body.bg-clear .floor,body.bg-green .floor{display:none}
+.floor{position:absolute;left:0;right:0;bottom:0;height:16%;background:linear-gradient(180deg,#1a1512,#0b0908);border-top:2px solid #3a2e22}
+/* torches */
+.torch{position:absolute;top:30%;width:4%;height:9%;background:linear-gradient(90deg,#3a2a18,#6b4a26,#3a2a18);border-radius:2px}
+.torch.l{left:4%}.torch.r{right:4%}
+.torch::before{content:"";position:absolute;left:50%;bottom:100%;translate:-50% 8%;width:260%;aspect-ratio:1/1.6;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff6c0 0 15%,#ffb43a 35%,#ff5a1a 60%,transparent 70%);filter:blur(.5px);animation:flick 1.1s ease-in-out infinite alternate}
+.torch::after{content:"";position:absolute;left:50%;top:-40%;translate:-50% -50%;width:900%;aspect-ratio:1;border-radius:50%;background:radial-gradient(rgba(255,150,50,.28),transparent 65%);pointer-events:none;animation:flick 1.6s ease-in-out infinite alternate-reverse}
+@keyframes flick{0%{transform:scale(1) rotate(-2deg);opacity:.9}100%{transform:scale(1.08,1.15) rotate(2deg);opacity:1}}
+/* HUD */
+.hud{position:absolute;left:0;right:0;top:3%;text-align:center;pointer-events:none}
+.hud .lv{font:900 7cqw/1 "Cinzel","Noto Sans JP",serif;background:linear-gradient(180deg,#fff6d2,#f0c050 55%,#a8701a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+.hud .lv small{font-size:.5em}
+.pips{display:flex;justify-content:center;gap:1.2cqw;margin-top:1.6cqw}
+.pips i{width:2.6cqw;height:2.6cqw;border-radius:50%;border:2px solid #8a6a2a;background:#120e08}
+.pips i.done{background:radial-gradient(circle at 35% 30%,#fff6d0,#f0c050 50%,#8a5a10);border-color:#ffd76a;box-shadow:0 0 8px #ffb52a}
+.pips i.now{border-color:#fff0bf;box-shadow:0 0 10px #fff0bf}
+.timer{position:absolute;left:50%;top:15%;translate:-50% 0;width:16cqw;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:900 7.5cqw/1 "Cinzel",serif;color:var(--gold2);
+  background:conic-gradient(#f0c050 calc(var(--p,1)*360deg),rgba(255,255,255,.08) 0);box-shadow:0 0 20px rgba(0,0,0,.8)}
+.timer::before{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(#231a10,#0b0806)}
+.timer span{position:relative}
+.timer.hurry span{color:#ff8a8a;animation:beat .5s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.15)}}
+.timer.hide{display:none}
+/* doors */
+.doors{position:absolute;left:5%;right:5%;top:27%;height:57%;display:grid;grid-template-columns:1fr 1fr;gap:6%;perspective:900px}
+.door{position:relative;display:flex;flex-direction:column;align-items:center;transition:transform .8s cubic-bezier(.16,1,.3,1),opacity .6s}
+.doors.enter .door{transform:translateY(-8%) scale(.9);opacity:0}
+.arch{position:relative;width:100%;flex:1;border-radius:50% 50% 4px 4px/28% 28% 4px 4px;padding:6%;background:linear-gradient(90deg,#4a3a22,#b88a3a 15%,#f2d27a 30%,#a87a2a 50%,#f2d27a 70%,#b88a3a 85%,#4a3a22);box-shadow:0 0 0 3px #1a120a,0 18px 40px rgba(0,0,0,.8);transition:box-shadow .3s}
+.door.pick .arch{box-shadow:0 0 0 3px #1a120a,0 0 0 7px var(--c),0 0 40px var(--c)}
+.L{--c:var(--l)}.R{--c:var(--r)}
+.hole{position:relative;width:100%;height:100%;border-radius:50% 50% 2px 2px/26% 26% 2px 2px;overflow:hidden;background:#000;transform-style:preserve-3d}
+.behind{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .4s}
+.behind.win{background:radial-gradient(circle at 50% 55%,#fff7d0 0 8%,#ffd25a 25%,#b8741a 55%,#2a1504 90%)}
+.behind.win::before{content:"";position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,rgba(255,240,180,.35) 0 6deg,transparent 6deg 18deg);animation:spin 8s linear infinite}
+.behind.lose{background:radial-gradient(circle at 50% 50%,#3a0608 0 10%,#140204 55%,#000 90%)}
+.behind.lose .eyes{position:absolute;top:42%;left:50%;translate:-50% 0;width:46%;display:flex;justify-content:space-between}
+.behind.lose .eyes i{width:22%;aspect-ratio:1.6;border-radius:50%;background:radial-gradient(#fff 0 10%,#ff3030 35%,rgba(255,0,0,0) 70%);animation:blink 2.4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.behind b{position:relative;font:900 9cqw/1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 0 14px #000,0 3px 0 #000}
+.behind.lose b{color:#ff9a9a}
+.door.open .behind{opacity:1}
+.leaf{position:absolute;inset:0;transform-origin:left center;transition:transform 2.1s cubic-bezier(.55,0,.25,1);backface-visibility:hidden;
+  background:
+   radial-gradient(circle at 78% 55%,#fff0b0 0 1.3%,#e0aa40 2.4%,#7a5214 3.4%,transparent 3.6%),
+   radial-gradient(circle at 78% 60%,transparent 0 5.6%,#d6a444 5.8% 7%,transparent 7.2%),
+   repeating-linear-gradient(90deg,#2c180c 0 2px,#5a3418 2px 19%,#3e2410 19% 20%),
+   #4a2a12;
+  border-radius:inherit;box-shadow:inset 0 0 40px rgba(0,0,0,.7)}
+.R .leaf{transform-origin:right center;background:
+   radial-gradient(circle at 22% 55%,#fff0b0 0 1.3%,#e0aa40 2.4%,#7a5214 3.4%,transparent 3.6%),
+   radial-gradient(circle at 22% 60%,transparent 0 5.6%,#d6a444 5.8% 7%,transparent 7.2%),
+   repeating-linear-gradient(90deg,#2c180c 0 2px,#5a3418 2px 19%,#3e2410 19% 20%),
+   #4a2a12}
+.leaf svg{position:absolute;inset:0;width:100%;height:100%}
+.door.open .L.leaf,.L.door.open .leaf{transform:rotateY(-108deg)}
+.R.door.open .leaf{transform:rotateY(108deg)}
+.door.shake .leaf{animation:shk .12s linear infinite}
+@keyframes shk{25%{translate:-1px 0}75%{translate:1px 0}}
+.plate{margin-top:3%;padding:1% 8%;border-radius:8px;background:linear-gradient(180deg,#f6d98a,#b8822a);color:#2a1700;font:900 6.5cqw/1.2 "Dela Gothic One",sans-serif;box-shadow:0 4px 0 #5a3a10,0 0 0 2px #1a120a}
+.bar{width:100%;margin-top:3%;height:4.2cqw;border-radius:999px;background:rgba(0,0,0,.6);border:2px solid #6b5426;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 60%,#000),var(--c));transition:width .4s}
+.cnt{margin-top:1%;font:900 5cqw/1.1 "Cinzel",serif;color:#fff;text-shadow:0 2px 0 #000}
+.cnt small{font:700 2.8cqw "Noto Sans JP",sans-serif;color:#d8cfbb}
+/* messages */
+.msg{position:absolute;left:0;right:0;bottom:4%;text-align:center;font-weight:900;font-size:4.2cqw;color:#fff;text-shadow:0 2px 0 #000;pointer-events:none}
+.msg b{color:var(--gold2)}
+.banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
+.banner p{margin:0;font-size:14cqw;line-height:1;opacity:0;background:linear-gradient(180deg,#fff9e0 10%,#ffd25a 45%,#b87a12 60%,#ffe7a0 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #ffb52a) drop-shadow(0 4px 0 #000)}
+.banner p.lose{background:linear-gradient(180deg,#fff 10%,#ff9a9a 45%,#8a1020 65%,#ffd0d0 90%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 12px #ff2030) drop-shadow(0 4px 0 #000)}
+.banner p.go{animation:pop 2.4s cubic-bezier(.2,1.4,.4,1) forwards}
+.banner small{display:block;font-size:.32em;margin-top:.4em;font-family:"Noto Sans JP",sans-serif;font-weight:900}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}82%{opacity:1}100%{opacity:0}}
+.fly{position:absolute;pointer-events:none;font-weight:900;font-size:3.2cqw;padding:.4cqw 2cqw;border-radius:999px;background:rgba(10,8,14,.85);border:1px solid var(--c);color:#fff;white-space:nowrap;animation:fly 2s ease-out forwards}
+@keyframes fly{0%{opacity:0;transform:translate(-50%,0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-260%)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--fc,#fff)}
+.flash.go{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:.6}100%{opacity:0}}
+.scene.quake{animation:qk .45s linear}
+@keyframes qk{20%{translate:-6px 3px}40%{translate:5px -4px}60%{translate:-4px 2px}80%{translate:3px -2px}}
+</style>
+<main class="stage">
+  <div class="scene" id="scene">
+    <div class="bricks"></div><div class="bricks2"></div><div class="floor"></div>
+    <span class="torch l"></span><span class="torch r"></span>
+    <div class="hud"><div class="lv" id="lv">第1の扉 <small>/ 5</small></div><div class="pips" id="pips"></div></div>
+    <div class="timer" id="timer"><span id="tsec">20</span></div>
+    <div class="doors" id="doors">
+      <div class="door L" id="dL"><div class="arch"><div class="hole"><div class="behind" id="bL"></div><div class="leaf"></div></div></div><div class="plate">左</div><div class="bar"><i id="barL"></i></div><div class="cnt"><span id="nL">0</span> <small>票</small></div></div>
+      <div class="door R" id="dR"><div class="arch"><div class="hole"><div class="behind" id="bR"></div><div class="leaf"></div></div></div><div class="plate">右</div><div class="bar"><i id="barR"></i></div><div class="cnt"><span id="nR">0</span> <small>票</small></div></div>
+    </div>
+    <div class="msg" id="msg">コメントで<b>「左」</b>か<b>「右」</b>！</div>
+    <div class="flash" id="flash"></div>
+    <div class="banner"><p class="dg" id="banner"></p></div>
+  </div>
+
+<style>
+.below h2{margin:0 0 8px;font-size:14px;color:var(--sub);font-weight:700}
+.tests{margin-top:12px}
+.trow{display:flex;flex-wrap:wrap;gap:8px}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:120px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+.note{font-size:12px;color:var(--sub);margin:8px 0 0}
+.stat{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--sub)}
+.stat span{padding:3px 10px;border:1px solid var(--line);border-radius:999px}.stat b{color:var(--gold2)}
+</style>
+  <section class="tests below">
+    <h2>テスト</h2>
+    <div class="trow">
+      <button class="btn sm" type="button" id="tL">「左」とコメント</button>
+      <button class="btn sm" type="button" id="tR">「右」とコメント</button>
+      <button class="btn sm" type="button" id="tMany">ランダムに10票</button>
+      <button class="btn sm gold" type="button" id="tOpen">今すぐ開ける</button>
+      <button class="btn sm" type="button" id="tReset">最初の扉に戻す</button>
+    </div>
+    <p class="note">最初に入っている設定はサンプルです。設定から変えられます。</p>
+  </section>
+  <section class="below" style="margin-top:12px"><h2>記録</h2><div class="stat" id="stat"></div></section>
+  <section class="below" style="margin-top:12px"><h2>ログ</h2><ul class="feed" id="feed"></ul></section>
+</main>
+
+<style>
+.set{position:fixed;inset:0;z-index:20;display:none;background:rgba(3,2,8,.74);backdrop-filter:blur(6px);overflow:auto;padding:16px}
+.set.on{display:block}
+.sbox{max-width:740px;margin:0 auto;background:var(--panel);border:1px solid #3a2f1a;border-radius:18px;padding:18px}
+.shead{display:flex;align-items:center;gap:10px}
+.sbox h2{margin:0;font-size:24px;color:var(--gold2);flex:1}
+.sbox h3{margin:24px 0 6px;font-size:17px;color:var(--gold2)}
+.hint{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.rule{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 90px auto;gap:6px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:#0a0910}
+.rule input,.field input,.field select,.pr input{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;width:100%}
+.rule label,.field label,.pr label{font-size:12px;color:var(--sub);display:block;line-height:1.3;margin-bottom:3px}
+.acts{display:flex;gap:4px}
+@media(max-width:600px){.rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.acts{grid-column:1/-1}}
+.field{margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 10px}
+.probs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--sub)}.status.ok{color:#6ff0a0}.status.ng{color:#ff8a9b}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.hide{display:none}
+</style>
+<div class="set" id="set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sbox">
+    <div class="shead"><h2 class="dg" id="setTitle">設定</h2><button class="btn gold" id="closeSet" type="button">閉じる</button></div>
+
+    <h3>セット</h3>
+    <p class="hint">今の設定に名前を付けて保存しておくと、選ぶだけでその設定に切り替わります（TikTokとのつなぎ方と記録は含みません）。</p>
+    <div class="grid2">
+      <div class="field"><label for="psel">保存したセット</label><select id="psel"></select></div>
+      <div class="field"><label for="pname">セットの名前</label><input id="pname" type="text" placeholder="例：10連チャレンジ"></div>
+    </div>
+    <div class="row2"><button class="btn sm gold" id="psave" type="button">この名前で保存</button><button class="btn sm" id="pdel" type="button">選んだセットを削除</button><span class="status" id="pstat"></span></div>
+
+    <h3>TikTok LIVEとつなぐ</h3>
+    <p class="hint">このファイルを自分のPCで開いて（OBSのブラウザソースなど）、ここから接続します。コメントとギフトの両方を読みます。Claudeのページの中では接続できません。</p>
+    <div class="grid2">
+      <div class="field"><label for="mode">つなぎ方</label>
+        <select id="mode"><option value="tikfinity">TikFinity（PCアプリ）</option><option value="tiktool">TikTool API（ユーザー名とAPIキー）</option><option value="custom">URLを直接入れる</option></select></div>
+      <div class="field" id="fUrl"><label for="wsUrl">WebSocketのURL</label><input id="wsUrl" type="text" spellcheck="false"></div>
+      <div class="field hide" id="fUser"><label for="ttUser">TikTokのユーザー名（@なし）</label><input id="ttUser" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="field hide" id="fKey"><label for="ttKey">APIキー</label><input id="ttKey" type="password" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="row2"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row2" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+
+    <h3>ゲーム</h3>
+    <div class="grid2">
+      <div class="field"><label for="total">扉の数（全部突破でクリア）</label><input id="total" type="number" min="1" max="20"></div>
+      <div class="field"><label for="secs">投票時間（秒）</label><input id="secs" type="number" min="5" max="180"></div>
+      <div class="field"><label for="oneVote">票の数え方</label><select id="oneVote"><option value="1">1人1票（コメントし直したら上書き）</option><option value="0">コメントした回数だけ票になる</option></select></div>
+      <div class="field"><label for="noVote">票が0のまま時間が切れたら</label><select id="noVote"><option value="wait">もう一度待つ</option><option value="random">ランダムで開ける</option></select></div>
+      <div class="field"><label for="kwL">「左」になる言葉（カンマ区切り）</label><input id="kwL" type="text"></div>
+      <div class="field"><label for="kwR">「右」になる言葉（カンマ区切り）</label><input id="kwR" type="text"></div>
+    </div>
+
+    <h3>当たる確率</h3>
+    <p class="hint">選ばれた扉が当たりになる確率です。空にすると50%。扉1枚ごとに毎回サイコロを振るので、同じ確率でも当たりやハズレが続くことがあります。</p>
+    <div class="probs" id="probs"></div>
+
+    <h3>ギフトで票を増やす</h3>
+    <p class="hint">そのラウンドで「左」か「右」をコメントした人がギフトを送ると、その人が選んだ側に票が足されます。「ギフト名」はTikTokでの英語名（例：Rose）。</p>
+    <div id="rules"></div>
+    <button class="btn sm" id="addRule" type="button">＋ ギフトを追加</button>
+
+    <h3>演出</h3>
+    <div class="grid2">
+      <div class="field"><label for="winMsg">当たりの文字</label><input id="winMsg" type="text"></div>
+      <div class="field"><label for="loseMsg">ハズレの文字</label><input id="loseMsg" type="text"></div>
+      <div class="field"><label for="clearMsg">全部突破したときの文字</label><input id="clearMsg" type="text"></div>
+      <div class="field"><label for="bgSel">背景</label><select id="bgSel"><option value="dark">ダンジョン（そのまま）</option><option value="clear">透明（配信に重ねる）</option><option value="green">グリーンバック</option></select></div>
+      <div class="field"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+    </div>
+
+    <div class="sfoot">
+      <button class="btn sm" id="resetStat" type="button">記録を0にする</button>
+      <button class="btn sm" id="resetAll" type="button">最初の設定に戻す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= settings ================= */
+const KEY="doorGame.v1";
+const DEF={
+  total:5,secs:20,oneVote:true,noVote:"wait",
+  kwL:"左,ひだり,L,l,←,1",kwR:"右,みぎ,R,r,→,2",
+  probs:[],
+  rules:[{gift:"Rose",label:"バラ",n:1},{gift:"Doughnut",label:"ドーナツ",n:10},{gift:"Lion",label:"ライオン",n:100}],
+  winMsg:"当たり！",loseMsg:"ハズレ…",clearMsg:"全扉突破！！",bg:"dark",sound:"on",
+  mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
+  stat:{play:0,clear:0,best:0}
+};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S={...structuredClone(DEF),...(S||{})};S.stat={...DEF.stat,...S.stat};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);save()}}
+
+/* ================= sound ================= */
+let AC=null,noiseB=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const len=AC.sampleRate*1.5;noiseB=AC.createBuffer(1,len,AC.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+addEventListener("pointerdown",()=>ac(),{once:true});
+const on=()=>S.sound==="on"&&ac();
+function tones(list,type,gap,len,vol){if(!on())return;const now=AC.currentTime;list.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const t=now+i*gap;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)})}
+function tick(hi){tones([hi?1320:880],"square",0,.05,.04)}
+function drumroll(sec){if(!on())return;const now=AC.currentTime;for(let t=0;t<sec;t+=.055){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="bandpass";f.frequency.value=180;f.Q.value=1.2;const v=.08+.25*(t/sec);g.gain.setValueAtTime(v,now+t);g.gain.exponentialRampToValueAtTime(.001,now+t+.05);s.connect(f).connect(g).connect(AC.destination);s.start(now+t,Math.random(),.06)}}
+function creak(){if(!on())return;const now=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type="bandpass";f.Q.value=18;f.frequency.setValueAtTime(320,now);f.frequency.linearRampToValueAtTime(140,now+1.6);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.5,now+.2);g.gain.linearRampToValueAtTime(0,now+1.8);s.connect(f).connect(g).connect(AC.destination);s.start(now,0,1.9);
+  const o=AC.createOscillator(),g2=AC.createGain();o.type="sine";o.frequency.setValueAtTime(55,now+1.7);g2.gain.setValueAtTime(.35,now+1.7);g2.gain.exponentialRampToValueAtTime(.001,now+2.4);o.connect(g2).connect(AC.destination);o.start(now+1.7);o.stop(now+2.5)}
+
+/* ================= game ================= */
+let level=1,state="vote",tLeft=S.secs,votes={L:0,R:0},voter=new Map(),loopT=null;
+const scene=$("scene"),doorsEl=$("doors");
+function kw(s){return String(s||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean)}
+function sideOf(text){
+  const t=String(text||"").trim();if(!t)return null;
+  const L=kw(S.kwL),R=kw(S.kwR);
+  const first=(list)=>list.some(k=>t===k||t.startsWith(k)||(k.length>1&&t.includes(k)));
+  const hl=first(L),hr=first(R);if(hl&&!hr)return"L";if(hr&&!hl)return"R";
+  if(hl&&hr){const il=Math.min(...L.map(k=>t.indexOf(k)).filter(i=>i>=0)),ir=Math.min(...R.map(k=>t.indexOf(k)).filter(i=>i>=0));return il<=ir?"L":"R"}
+  return null;
+}
+function renderHud(){
+  $("lv").innerHTML=`第${level}の扉 <small>/ ${S.total}</small>`;
+  $("pips").innerHTML=Array.from({length:S.total},(_,i)=>`<i class="${i<level-1?"done":i===level-1?"now":""}"></i>`).join("");
+  $("stat").innerHTML=`<span>挑戦：<b>${S.stat.play}</b></span><span>クリア：<b>${S.stat.clear}</b></span><span>最高到達：<b>${S.stat.best}</b>枚目</span>`;
+}
+function renderVotes(){
+  const tot=votes.L+votes.R||1;
+  $("nL").textContent=votes.L;$("nR").textContent=votes.R;
+  $("barL").style.width=(votes.L/tot*100)+"%";$("barR").style.width=(votes.R/tot*100)+"%";
+  $("dL").classList.toggle("pick",votes.L>votes.R);$("dR").classList.toggle("pick",votes.R>votes.L);
+}
+function renderTimer(){const t=$("timer");t.classList.toggle("hide",state!=="vote");$("tsec").textContent=Math.ceil(tLeft);t.style.setProperty("--p",Math.max(0,tLeft/S.secs));t.classList.toggle("hurry",tLeft<=5&&state==="vote")}
+function flyName(side,name,add){
+  const d=$(side==="L"?"dL":"dR"),r=d.getBoundingClientRect(),sr=scene.getBoundingClientRect();
+  const el=document.createElement("div");el.className="fly";el.style.setProperty("--c",side==="L"?"var(--l)":"var(--r)");
+  el.textContent=`${name||"だれか"} → ${side==="L"?"左":"右"}${add>1?" +"+add:""}`;
+  el.style.left=(r.left-sr.left+r.width/2+(Math.random()-.5)*r.width*.5)+"px";el.style.top=(r.bottom-sr.top-r.height*.12)+"px";
+  scene.append(el);setTimeout(()=>el.remove(),2100);
+}
+function vote(side,who,id,weight=1){
+  if(state!=="vote"||!side)return;
+  const key=id||who||Math.random();
+  if(S.oneVote&&weight===1){const prev=voter.get(key);if(prev&&prev.side===side)return;if(prev){votes[prev.side]-=prev.w}voter.set(key,{side,w:1+(prev?prev.w-1:0)});votes[side]+=1+(prev?prev.w-1:0)}
+  else{votes[side]+=weight;const prev=voter.get(key);voter.set(key,{side,w:(prev?.w||0)+weight})}
+  renderVotes();flyName(side,who,weight);tick(side==="R");
+}
+function comment(text,who,id){const sd=sideOf(text);if(sd)vote(sd,who,id,1)}
+function giftVote(name,times,who,id){
+  const r=S.rules.find(r=>(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(r.gift,name));if(!r)return;
+  const prev=voter.get(id||who);if(!prev){log(`${who||"だれか"}：${r.label||r.gift}（先に「左」か「右」をコメントすると票になります）`);return}
+  const n=(r.n|0)*Math.max(1,times|0);
+  votes[prev.side]+=n;prev.w+=n;renderVotes();flyName(prev.side,who,n);log(`${who||"だれか"}：${r.label||r.gift}×${times||1} → ${prev.side==="L"?"左":"右"}に+${n}票`);
+}
+function startRound(){
+  state="vote";tLeft=S.secs;votes={L:0,R:0};voter=new Map();
+  for(const s of["L","R"]){const d=$("d"+s);d.classList.remove("open","pick","shake");$("b"+s).className="behind";$("b"+s).innerHTML=""}
+  doorsEl.classList.add("enter");requestAnimationFrame(()=>requestAnimationFrame(()=>doorsEl.classList.remove("enter")));
+  $("msg").innerHTML=`コメントで<b>「左」</b>か<b>「右」</b>！`;
+  renderHud();renderVotes();renderTimer();
+}
+function openDoor(forceSide){
+  if(state!=="vote")return;
+  let side=forceSide||(votes.L>votes.R?"L":votes.R>votes.L?"R":Math.random()<.5?"L":"R");
+  if(!forceSide&&votes.L===votes.R)log(votes.L?"同票！ランダムで決めます":"票なし。ランダムで開けます");
+  state="open";renderTimer();
+  const d=$("d"+side),beh=$("b"+side),other=side==="L"?"R":"L";
+  const p=S.probs[level-1];const pr=p==null||p===""?.5:Math.max(0,Math.min(100,+p))/100;
+  const win=Math.random()<pr;
+  $("msg").innerHTML=`<b>${side==="L"?"左":"右"}</b>の扉を開けます…`;
+  d.classList.add("pick","shake");drumroll(1.6);
+  setTimeout(()=>{d.classList.remove("shake");creak();
+    beh.className="behind "+(win?"win":"lose");beh.innerHTML=win?`<b>${esc(S.winMsg)}</b>`:`<div class="eyes"><i></i><i></i></div><b>${esc(S.loseMsg)}</b>`;
+    d.classList.add("open");
+    setTimeout(()=>win?onWin(side):onLose(side),1700);
+  },1600);
+}
+function banner(t,sub,lose){const p=$("banner");p.className="dg"+(lose?" lose":"");p.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:"");void p.offsetWidth;p.classList.add("go")}
+function flash(c){const f=$("flash");f.style.setProperty("--fc",c);f.classList.remove("go");void f.offsetWidth;f.classList.add("go")}
+function onWin(side){
+  S.stat.best=Math.max(S.stat.best,level);
+  if(level>=S.total){
+    S.stat.clear++;S.stat.play++;save();flash("#ffe7a0");scene.classList.remove("quake");void scene.offsetWidth;scene.classList.add("quake");
+    tones([523,659,784,1047,1319,1568,2093],"triangle",.09,.7,.13);banner(S.clearMsg,`${S.total}枚すべて突破`);log(`クリア！（${S.total}枚突破）`);
+    setTimeout(()=>{level=1;startRound()},4200);
+  }else{
+    save();flash("#fff0bf");tones([784,988,1319],"triangle",.08,.4,.12);banner(S.winMsg,`第${level}の扉 突破`);log(`第${level}の扉：当たり`);
+    setTimeout(()=>{level++;startRound()},2800);
+  }
+  renderHud();
+}
+function onLose(side){
+  S.stat.play++;S.stat.best=Math.max(S.stat.best,level-1);save();
+  flash("#ff2030");scene.classList.remove("quake");void scene.offsetWidth;scene.classList.add("quake");
+  tones([196,165,131,98],"sawtooth",.18,.5,.06);banner(S.loseMsg,`第${level}の扉で終了`,true);log(`第${level}の扉：ハズレ`);
+  setTimeout(()=>{level=1;startRound()},3800);renderHud();
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.2,(now-last)/1000);last=now;
+  if(state==="vote"){
+    const before=Math.ceil(tLeft);tLeft-=dt;
+    if(Math.ceil(tLeft)!==before&&tLeft<=5&&tLeft>0)tick(true);
+    if(tLeft<=0){
+      if(votes.L+votes.R===0&&S.noVote==="wait"){tLeft=S.secs;$("msg").innerHTML=`まだ票がありません。<b>「左」</b>か<b>「右」</b>をコメント！`}
+      else{tLeft=0;openDoor()}
+    }
+    renderTimer();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* door ornaments */
+const orn=`<svg viewBox="0 0 100 160" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#d6a444" stroke-width="1.4" opacity=".85">
+<path d="M10 150V45Q10 12 50 10Q90 12 90 45V150"/><path d="M18 150V48Q18 20 50 18Q82 20 82 48V150" opacity=".6"/>
+<rect x="22" y="60" width="56" height="34" rx="2"/><rect x="22" y="104" width="56" height="38" rx="2"/>
+<path d="M50 26l7 9-7 9-7-9z" fill="#d6a444" fill-opacity=".5"/></g>
+<g fill="#c9973a">${[...Array(8)].map((_,i)=>`<circle cx="${14+i*10.3}" cy="54" r="1.5"/><circle cx="${14+i*10.3}" cy="148" r="1.5"/>`).join("")}</g></svg>`;
+document.querySelectorAll(".leaf").forEach(l=>l.innerHTML=orn);
+
+/* ================= UI ================= */
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
+$("tL").onclick=()=>{ac();comment("左","テスト"+((Math.random()*90|0)+10),"t"+Math.random())};
+$("tR").onclick=()=>{ac();comment("右","テスト"+((Math.random()*90|0)+10),"t"+Math.random())};
+$("tMany").onclick=()=>{ac();for(let i=0;i<10;i++)setTimeout(()=>comment(Math.random()<.5?"左":"右","視聴者"+(i+1),"m"+Math.random()),i*180)};
+$("tOpen").onclick=()=>{ac();if(state==="vote"){tLeft=0;openDoor()}};
+$("tReset").onclick=()=>{level=1;startRound()};
+function renderSet(){
+  for(const k of["total","secs","kwL","kwR","winMsg","loseMsg","clearMsg"])$(k).value=S[k];
+  $("oneVote").value=S.oneVote?"1":"0";$("noVote").value=S.noVote;$("bgSel").value=S.bg;$("sound").value=S.sound;
+  $("probs").innerHTML=Array.from({length:S.total},(_,i)=>`<div class="pr"><label for="pb${i}">${i+1}枚目 %</label><input id="pb${i}" data-i="${i}" type="number" min="0" max="100" value="${S.probs[i]??""}" placeholder="50"></div>`).join("");
+  $("rules").innerHTML=S.rules.map((r,i)=>`<div class="rule" data-i="${i}">
+    <div><label for="rg${i}">ギフト名</label><input id="rg${i}" data-k="gift" value="${esc(r.gift)}" spellcheck="false"></div>
+    <div><label for="rl${i}">表示名</label><input id="rl${i}" data-k="label" value="${esc(r.label)}"></div>
+    <div><label for="rn${i}">票の数</label><input id="rn${i}" data-k="n" type="number" min="1" max="10000" value="${r.n|0}"></div>
+    <div class="acts"><button class="btn sm" type="button" data-act="del">削除</button></div></div>`).join("");
+  $("mode").value=S.mode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;modeUI();renderPre();
+}
+for(const k of["kwL","kwR","winMsg","loseMsg","clearMsg"])$(k).oninput=e=>{S[k]=e.target.value;save()};
+$("total").oninput=e=>{S.total=Math.max(1,Math.min(20,+e.target.value||5));save();if(level>S.total)level=1;renderHud();renderSet()};
+$("secs").oninput=e=>{S.secs=Math.max(5,Math.min(180,+e.target.value||20));save()};
+$("oneVote").onchange=e=>{S.oneVote=e.target.value==="1";save()};
+$("noVote").onchange=e=>{S.noVote=e.target.value;save()};
+$("bgSel").onchange=e=>{S.bg=e.target.value;save();applyBg()};
+$("sound").onchange=e=>{S.sound=e.target.value;save()};
+$("probs").addEventListener("input",e=>{const i=+e.target.dataset.i,v=e.target.value.trim();S.probs[i]=v===""?null:Math.max(0,Math.min(100,+v||0));save()});
+$("rules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.rules[row.dataset.i];o[k]=k==="n"?Math.max(1,+e.target.value||1):e.target.value;save()});
+$("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;S.rules.splice(+b.closest("[data-i]").dataset.i,1);save();renderSet()});
+$("addRule").onclick=()=>{S.rules.push({gift:"",label:"新しいギフト",n:5});save();renderSet()};
+$("resetStat").onclick=()=>{S.stat={play:0,clear:0,best:0};save();renderHud()};
+$("resetAll").onclick=()=>{const st=S.stat;S={...structuredClone(DEF),stat:st};save();level=1;renderSet();applyBg();startRound()};
+function applyBg(){document.body.classList.toggle("bg-clear",S.bg==="clear");document.body.classList.toggle("bg-green",S.bg==="green")}
+function modeUI(){const tt=S.mode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
+$("openSet").onclick=()=>{renderSet();$("set").classList.add("on");$("closeSet").focus()};
+$("closeSet").onclick=()=>$("set").classList.remove("on");
+$("set").addEventListener("click",e=>{if(e.target.id==="set")$("set").classList.remove("on")});
+addEventListener("keydown",e=>{if(e.key==="Escape"){$("set").classList.remove("on");document.body.classList.remove("stream")}});
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+scene.addEventListener("dblclick",()=>document.body.classList.toggle("stream"));
+
+/* presets */
+const PKEY="doorGame.presets",GKEYS=["total","secs","oneVote","noVote","kwL","kwR","probs","rules","winMsg","loseMsg","clearMsg","bg","sound"];
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
+function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
+let delArm=false;
+function renderPre(){const names=Object.keys(PRE);$("psel").innerHTML=`<option value="">（今の設定）</option>`+names.map(n=>`<option value="${esc(n)}"${n===S.preset?" selected":""}>${esc(n)}</option>`).join("");$("pname").value=S.preset||"";$("pdel").textContent="選んだセットを削除";delArm=false}
+$("psave").onclick=()=>{const n=$("pname").value.trim();if(!n){pstat("名前を入れてください","ng");return}const o={};GKEYS.forEach(k=>o[k]=structuredClone(S[k]));PRE[n]=o;S.preset=n;save();const ok=savePre();pstat(ok?`「${n}」として保存しました`:"保存できませんでした",ok?"ok":"ng");renderPre()};
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"doors.html",get:()=>{const o={};[...GKEYS,"mode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
+$("psel").onchange=e=>{const n=e.target.value;if(!n||!PRE[n])return;GKEYS.forEach(k=>{if(k in PRE[n])S[k]=structuredClone(PRE[n][k])});S.preset=n;save();level=1;renderSet();applyBg();startRound();pstat(`「${n}」に切り替えました`,"ok")};
+$("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセットを選んでください","ng");return}if(!delArm){delArm=true;$("pdel").textContent=`「${n}」を本当に削除する`;return}delete PRE[n];if(S.preset===n)S.preset="";save();savePre();renderPre();pstat(`「${n}」を削除しました`)};
+
+{const nb=document.createElement("button");nb.type="button";nb.className=$("pdel").className;nb.id="pnew";nb.textContent="＋ 新しいセット";$("psave").parentElement.insertBefore(nb,$("psave"));
+ nb.onclick=()=>{const o={};GKEYS.forEach(k=>{if(k in DEF)o[k]=structuredClone(DEF[k])});const T="__pnew__";PRE[T]=o;const sel=$("psel");sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];
+  S.preset="";save();renderPre();$("psel").value="";$("pname").value="";$("pname").focus();pstat("初期設定に戻しました。好きに設定して、名前を入れて「この名前で保存」を押すとセットになります","ok")}}
+
+// settings changed on the control page arrive here (stream page in OBS / LIVE Studio)
+addEventListener("liveToolsLive",e=>{const o=e.detail;if(!o||typeof o!=="object")return;const keep=S.preset,T="__live__",sel=$("psel");
+  const x={};GKEYS.forEach(k=>{if(k in o)x[k]=o[k]});if(!Object.keys(x).length)return;
+  if(GKEYS.every(k=>!(k in x)||JSON.stringify(x[k])===JSON.stringify(S[k])))return;
+  PRE[T]=x;sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];S.preset=keep;save();renderPre()});
+for(const[id,k]of[["mode","mode"]])$(id).onchange=e=>{S.mode=e.target.value;if(S.mode==="tikfinity"&&!S.ws)S.ws=DEF.ws;save();modeUI()};
+$("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("ttUser").oninput=e=>{S.user=e.target.value.trim().replace(/^@/,"");save()};
+$("ttKey").oninput=e=>{S.key=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+
+/* ================= TikTok LIVE ================= */
+let ws=null,wantConn=false,retry=0;
+function stat(t,c){const s=$("wsStat");s.textContent=t;s.className="status "+(c||"");const p=$("connPill");p.textContent=c==="ok"?"LIVE接続中":"未接続";p.className="conn "+(c==="ok"?"ok":"")}
+function url(){if(S.mode==="tiktool")return S.user&&S.key?`wss://api.tik.tools?uniqueId=${encodeURIComponent(S.user)}&apiKey=${encodeURIComponent(S.key)}`:"";return S.ws}
+function connect(){
+  const u=url();if(!u){stat("ユーザー名とAPIキーを入れてください","ng");return}
+  try{ws=new WebSocket(u)}catch(e){stat("URLが正しくありません","ng");ws=null;return}
+  stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する";log("TikTok LIVEとつながりました")};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(wantConn&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(wantConn&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat(location.protocol==="file:"?"つながりませんでした。連携ツールが起動して配信につながっているか確認してください":"つながりませんでした。このファイルを自分のPCで開いて使ってください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){
+      const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      const who=x.nickname||x.user?.nickname||x.uniqueId||x.user?.uniqueId||"",id=x.userId||x.user?.userId||x.uniqueId||x.user?.uniqueId||who;
+      if(ev==="chat"||ev==="comment"){comment(x.comment||x.text||x.content||"",who,id);continue}
+      if(ev==="gift"||(!ev&&x.giftName)){
+        const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;
+        if(streakable&&going)continue;
+        giftVote(x.giftName||x.gift?.name||x.giftDetails?.giftName||"",x.repeatCount||x.repeat_count||1,who,id);
+      }
+    }};
+}
+$("wsBtn").onclick=()=>{ac();if(ws){wantConn=false;ws.close();return}wantConn=true;connect()};
+
+applyBg();startRound();requestAnimationFrame(loop);
+if(S.auto&&location.protocol==="file:"&&(S.mode!=="tiktool"||S.key)){wantConn=true;connect()}
+}
+</script>
+<style>
+.exitStream{position:fixed;top:12px;right:12px;z-index:60;display:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.8);background:rgba(20,16,30,.85);color:#fff;font:800 14px/1 "Noto Sans JP","M PLUS Rounded 1c",system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .3s}
+body.stream .exitStream{display:block}
+body.stream.showExit .exitStream{opacity:1}
+.exitStream:focus-visible{opacity:1;outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+<button class="exitStream" id="exitStream" type="button">配信モードを終わる</button>
+<script>
+{
+  const b=document.getElementById("exitStream");let t=null;
+  const show=()=>{if(!document.body.classList.contains("stream"))return;document.body.classList.add("showExit");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("showExit"),2500)};
+  ["mousemove","pointerdown","touchstart"].forEach(ev=>addEventListener(ev,show,{passive:true}));
+  b.addEventListener("click",()=>{document.body.classList.remove("stream","showExit");dispatchEvent(new Event("resize"))});
+  document.getElementById("streamBtn")?.addEventListener("click",()=>setTimeout(show,0));
+}
+</script>
+</body>
+</html>

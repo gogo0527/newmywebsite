@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["shortcuts"]}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サウンドボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0e;--panel:#141419;--panel2:#1b1b22;--line:#2a2a33;--ink:#f2f2f4;--sub:#9a9aa6;--acc:#ffcc33;--ok:#5fe39a;--ng:#ff8a9b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:#0f0f13;border-bottom:1px solid var(--line)}
+.bar a{color:var(--sub);text-decoration:none;font-size:13px;padding:10px 0}
+.bar h1{margin:0;font-size:18px;font-weight:900;letter-spacing:.02em}
+.vol{display:flex;align-items:center;gap:8px;min-width:220px;flex:1 1 220px;max-width:360px}
+.vol label{font-size:12px;color:var(--sub);white-space:nowrap}
+.vol input{flex:1;accent-color:var(--acc);height:28px}
+.vol b{width:3em;text-align:right;font-variant-numeric:tabular-nums}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:#2b5a40}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
+.btn:hover{background:#23232c}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#1a1400}
+.btn.danger{color:#ffb3bf;border-color:#5a2a33}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.sp{flex:1}
+
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:13px;color:var(--sub);margin:0 0 12px}
+.note b{color:var(--ink)}
+
+/* pads */
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pad{position:relative;display:flex;flex-direction:column;gap:6px;min-height:128px;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left;transition:transform .06s,border-color .15s}
+.pad:hover{border-color:#3a3a46}
+.pad.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pad .play{position:absolute;inset:0;border:0;background:none;border-radius:14px}
+.pad .nm{position:relative;pointer-events:none;font-weight:900;font-size:16px;line-height:1.25;word-break:break-word;padding-right:30px}
+.pad .meta{position:relative;pointer-events:none;display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#222229;color:#d6d6dc}
+.tag img{width:16px;height:16px;object-fit:contain}
+.tag.key{font-family:ui-monospace,Consolas,monospace;background:#2a2510;color:#ffe08a}
+.pad .ed{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#1d1d24;display:grid;place-items:center;font-size:14px;z-index:2}
+.pad .ed:hover{background:#2a2a33}
+.pad .lvl{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);border-radius:0 0 0 14px;transition:width .08s linear}
+.pad.on{border-color:var(--acc);transform:scale(.985)}
+.pad.add{align-items:center;justify-content:center;border-style:dashed;color:var(--sub);font-weight:700;min-height:128px}
+.pad.add:hover{color:var(--ink)}
+
+/* editor */
+.ed-panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;align-self:start;position:sticky;top:70px}
+@media(max-width:980px){.ed-panel{position:static}}
+.ed-panel h2{margin:0 0 12px;font-size:16px}
+.empty{color:var(--sub);font-size:14px;padding:30px 10px;text-align:center}
+.f{margin-bottom:12px}
+.f>label,.f .lab{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.f input[type=text],.f select{width:100%;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:38px;border:0;background:var(--panel2);font-size:13px;font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#1a1400}
+.sfx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:220px;overflow:auto;padding:2px}
+.sfx button{min-height:38px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);text-align:left;font-size:13px}
+.sfx button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.drop{display:block;border:1px dashed #3a3a46;border-radius:12px;padding:16px;text-align:center;color:var(--sub);font-size:13px;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--acc);color:var(--ink)}
+.drop input{display:none}
+.wave{position:relative;height:72px;border-radius:10px;background:#0e0e12;border:1px solid var(--line);overflow:hidden;margin-top:8px;touch-action:none}
+.wave canvas{width:100%;height:100%;display:block}
+.wave .sh{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.6);pointer-events:none}
+.wave .hd{position:absolute;top:0;bottom:0;width:14px;margin-left:-7px;cursor:ew-resize}
+.wave .hd::after{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--acc)}
+.trim{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.keybox{display:flex;gap:6px}
+.keybox .kb{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.keybox .kb.rec{border-color:var(--acc);color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.rng{display:flex;align-items:center;gap:8px}
+.rng input{flex:1;accent-color:var(--acc)}
+.rng b{width:3em;text-align:right;font-variant-numeric:tabular-nums}
+.msg{font-size:12px;margin-top:4px;color:var(--sub)}.msg.ng{color:var(--ng)}.msg.ok{color:var(--ok)}
+.feed{list-style:none;margin:12px 0 0;padding:0;font-size:12px;color:var(--sub);max-height:120px;overflow:auto}
+.feed li{padding:3px 0;border-top:1px solid #1d1d24}
+.guide{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 14px;margin-bottom:12px;border-radius:14px;background:#2a2510;border:1px solid #6b5a1a;color:#ffe08a;font-size:14px;font-weight:700}
+.guide b{font-size:15px}.guide i{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:#ffcc33;color:#1a1400;font-style:normal;font-size:12px}
+.sets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.sets label{font-size:12px;color:var(--sub);font-weight:700}
+.sets select,.sets input{min-height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-size:14px}
+.sets select{min-width:150px}.sets input{flex:1 1 160px}
+.sets .msg{margin:0;flex-basis:100%}
+.seg.s4{grid-template-columns:repeat(4,1fr)}
+.relay{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;margin-bottom:12px;border:1px solid #2b5a40;border-radius:14px;background:rgba(95,227,154,.06)}
+.relay b{font-size:14px}.relay .msg{margin:0}
+.thumb{margin-top:8px;max-width:100%;max-height:140px;border-radius:10px;border:1px solid var(--line);display:block}
+.pvw{position:relative;width:100%;max-width:200px;aspect-ratio:9/16;margin:8px auto 0;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:repeating-conic-gradient(#15151a 0 25%,#1c1c22 0 50%) 0 0/20px 20px}
+.recbtn{min-height:48px;width:100%;border-radius:12px;border:1px solid #6b2a33;background:#2a1418;color:#ffb3bf;font-weight:900;font-size:15px}
+.recbtn.on{background:#d6334d;color:#fff;border-color:#d6334d}
+#stage{position:fixed;inset:0;pointer-events:none;overflow:hidden;display:none;z-index:1}
+.vis{position:absolute;transform:translate(-50%,-50%);will-change:transform,opacity}
+.vis img,.vis video{display:block;width:100%;height:auto}
+.vis.a-pop{animation:vpop .35s cubic-bezier(.2,1.6,.4,1) both}.vis.a-fade{animation:vfade .4s ease both}.vis.a-up{animation:vup .45s cubic-bezier(.2,.9,.3,1) both}
+.vis.out{transition:opacity .3s,transform .3s;opacity:0!important}
+@keyframes vpop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes vfade{from{opacity:0}to{opacity:1}}
+@keyframes vup{from{transform:translate(-50%,10%);opacity:0}to{transform:translate(-50%,-50%);opacity:1}}
+body.stream{background:transparent!important}
+body.stream>*:not(#stage){display:none!important}
+body.stream #stage{display:block}
+.conn{display:flex;gap:6px;align-items:center}
+.conn input{width:190px;min-height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a href="index.html">← ツール一覧</a>
+  <h1>サウンドボード</h1>
+  <div class="vol"><label for="master">全体の音量</label><input id="master" type="range" min="0" max="150" step="1"><b id="masterV">100%</b></div>
+  <button class="btn" id="stopAll" type="button">すべて止める</button>
+  <span class="sp"></span>
+  <span class="pill" id="lastKey">押したキー：まだなし</span>
+  <span class="pill" id="keyPill">ショートカット：このページを開いている時だけ</span>
+  <button class="btn acc" id="installBtn" type="button" hidden>アプリとして入れる</button>
+  <div class="conn"><input id="wsUrl" type="text" spellcheck="false" aria-label="TikFinityのURL"><button class="btn sm" id="wsBtn" type="button">ギフト連動：つなぐ</button><span class="pill" id="wsPill">未接続</span></div>
+</header>
+
+<div id="unlock" style="display:none;margin:12px 16px 0;padding:12px 14px;border-radius:12px;background:#2a2510;border:1px solid #6b5a1a;color:#ffe08a;font-weight:700;cursor:pointer" role="button" tabindex="0">🔈 最初に1回ここを押してください（ブラウザの決まりで、押すまで音が出せません。ギフトで鳴らすときも必要です）</div>
+<div class="main">
+  <section>
+    <div class="guide"><b>使い方</b><span><i>1</i>ボタンを押すか、数字キー（1〜0）で音が鳴る</span><span><i>2</i>ギフトが来たら自動で鳴る（TikFinityを起動しとく）</span><span><i>3</i>音を変えたい時は ✎</span></div>
+    <p class="note">パッドを押すと鳴ります。右上の <b>✎</b> で、音・ショートカットキー・ギフト・音量を設定できます。音はこのPCから鳴るので、LIVE StudioやOBSで「PCの音（デスクトップ音声）」を配信に入れていれば、そのまま配信に乗ります。</p>
+    <div class="relay" id="relay"><b>📺 配信画面に画像・動画を出す</b><button class="btn sm acc" id="relayBtn" type="button">オンにする</button><button class="btn sm" id="relayObs" type="button">OBSに配信画面を入れる</button><button class="btn sm" id="relayLink" type="button">配信画面のリンクをコピー</button><span class="msg" id="relayMsg"></span></div>
+    <div class="sets" aria-label="セット">
+      <label for="setSel">セット</label>
+      <select id="setSel"></select>
+      <input id="setName" type="text" placeholder="セットの名前（例：ブロスタ用）" aria-label="セットの名前">
+      <button class="btn sm" id="setNew" type="button">＋ 新しいセット</button>
+      <button class="btn sm acc" id="setSave" type="button">この名前で保存</button>
+      <button class="btn sm danger" id="setDel" type="button">削除</button>
+      <span class="msg" id="setMsg"></span>
+    </div>
+    <div class="pads" id="pads"></div>
+    <ul class="feed" id="feed" aria-label="鳴った記録"></ul>
+  </section>
+
+  <aside class="ed-panel" id="editor" aria-label="パッドの設定"></aside>
+</div>
+<div id="stage" aria-hidden="true"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="soundBoard.v2";
+const STREAM=/[?&]stream=1/.test(location.search);window.STREAM_MODE=STREAM;
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+/* ---------- built-in sound effects (made on this PC, no download) ---------- */
+const SFX=[
+  ["pinpon","正解（ピンポン）"],["bubu","不正解（ブブー）"],["jajan","ジャジャーン"],["drumroll","ドラムロール→シンバル"],
+  ["don","ドーン（爆発）"],["shakin","シャキーン"],["coin","コイン"],["kira","キラキラ"],
+  ["clap","拍手"],["fanfare","ファンファーレ"],["zuko","ズコー"],["chin","チーン"],
+  ["dokun","ドクン（心臓）"],["warp","ヒュイーン"],["pafu","パフパフ"],["whoosh","シュッ（風切り）"],
+  ["pico","ピコン"],["kettei","決定"],["cancel","キャンセル"],["levelup","レベルアップ"],["powerup","パワーアップ"],["gameover","ゲームオーバー"],
+  ["jump","ジャンプ"],["laser","ビーム"],["beep","ピー"],["hayaoshi","早押し（ピンポーン）"],["count","カウントダウン"],["tick","チクタク"],
+  ["gong","ゴング（ボーン）"],["taiko","太鼓（ドン）"],["dodon","ドドン"],["bell","ベル（チリン）"],["notify","通知"],["pop","ポコッ"],
+  ["thunder","雷（ゴロゴロ）"],["wind","風（ヒュー）"],["whistle","ホイッスル"],["cheer","歓声（ワー）"],["boing","ボヨーン"],["slideup","スライド上がり"],
+  ["slidedown","スライド下がり"],["ufo","UFO"],["alarm","目覚まし"],["typing","タイプ音"],["shutter","カメラ（パシャ）"],["kansei","完成（キラーン）"]];
+const SR=44100;
+function synth(name){
+  const dur2={pico:.3,kettei:.4,cancel:.4,levelup:1,powerup:.9,gameover:1.8,jump:.35,laser:.45,beep:.6,hayaoshi:1.4,count:4.2,tick:2.1,gong:4,taiko:1.2,dodon:1.4,bell:2,notify:.8,pop:.3,thunder:3.5,wind:3,whistle:.9,cheer:3,boing:1,slideup:1,slidedown:1,ufo:2.5,alarm:2.2,typing:1.6,shutter:.5,kansei:1.6}[name];
+  const dur=dur2||{pinpon:1.1,bubu:.7,jajan:1.8,drumroll:3,don:2,shakin:1.2,coin:.6,kira:1.4,clap:2.6,fanfare:2.2,zuko:1.6,chin:2.2,dokun:1.2,warp:1,pafu:1.1,whoosh:.7}[name]||1;
+  const ctx=new OfflineAudioContext(1,Math.ceil(SR*dur),SR),out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination);
+  const noiseBuf=(()=>{const b=ctx.createBuffer(1,SR*2,SR),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b})();
+  const tone=(f,t,len,type="sine",vol=.4,f2)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(out);o.start(t);o.stop(t+len+.05);return o};
+  const noise=(t,len,{type="bandpass",f=1000,f2,q=1,vol=.5,attack=.003}={})=>{const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+len);fl.Q.value=q;
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+len+.05)};
+  const chord=(fs,t,len,type="sawtooth",vol=.12)=>{const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(900,t+len);lp.connect(out);
+    for(const f of fs)for(const det of[-6,6]){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;o.detune.value=det;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+len*.55);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(lp);o.start(t);o.stop(t+len+.05)}};
+  const snare=t=>{noise(t,.12,{type:"highpass",f:1800,vol:.35});tone(190,t,.08,"triangle",.2)};
+  const crash=(t,len=1.6)=>noise(t,len,{type:"highpass",f:5000,vol:.35,attack:.002});
+  switch(name){
+    case"pinpon":tone(1318.5,0,.5,"sine",.35);tone(2637,0,.25,"sine",.06);tone(1046.5,.32,.75,"sine",.35);tone(2093,.32,.3,"sine",.06);break;
+    case"bubu":for(const t of[0,.3]){const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1400;lp.connect(out);for(const f of[150,153]){const o=ctx.createOscillator(),g=ctx.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.setValueAtTime(.16,t+.22);g.gain.linearRampToValueAtTime(0,t+.26);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.3)}}break;
+    case"jajan":snare(0);snare(.12);chord([261.6,329.6,392,523.3],0,.16);chord([261.6,329.6,392,523.3,659.3],.26,1.5);crash(.26,1.4);tone(65,.26,.5,"sine",.5);break;
+    case"drumroll":{let t=0,gap=.09;while(t<1.9){snare(t);t+=gap;gap=Math.max(.035,gap*.94)}crash(1.95,1);chord([196,246.9,293.7,392],1.95,1);tone(55,1.95,.6,"sine",.6);break}
+    case"don":tone(70,0,.9,"sine",.9,30);noise(0,1.8,{type:"lowpass",f:1600,f2:60,q:.7,vol:.9,attack:.002});noise(0,.25,{type:"highpass",f:3000,vol:.25});break;
+    case"shakin":noise(0,.5,{type:"bandpass",f:1500,f2:9000,q:2,vol:.5,attack:.01});for(const[f,v]of[[2960,.12],[4440,.08],[6100,.05]])tone(f,.12,1,"sine",v);break;
+    case"coin":tone(987.8,0,.09,"square",.12);tone(1318.5,.08,.45,"square",.12);break;
+    case"kira":for(let i=0;i<16;i++)tone(2200+Math.random()*3600,i*.07+Math.random()*.03,.35,"sine",.09);break;
+    case"clap":{const n=70;for(let i=0;i<n;i++){const t=Math.pow(Math.random(),.8)*2.1;noise(t,.06+Math.random()*.05,{type:"bandpass",f:900+Math.random()*1600,q:1.2,vol:.18+Math.random()*.15,attack:.001})}break}
+    case"fanfare":{const N=[[392,0,.14],[392,.16,.14],[392,.32,.14],[523.3,.48,.5],[392,1,.16],[523.3,1.2,.9]];for(const[f,t,l]of N)chord([f,f*1.5],t,l,"sawtooth",.1);chord([261.6,329.6,392,523.3],1.2,.95,"sawtooth",.06);break}
+    case"zuko":{const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1800;o.type="sawtooth";o.frequency.setValueAtTime(620,0);o.frequency.exponentialRampToValueAtTime(70,.75);g.gain.setValueAtTime(.2,0);g.gain.exponentialRampToValueAtTime(.001,.85);o.connect(g);g.connect(lp);lp.connect(out);o.start(0);o.stop(.9);
+      for(const[f,v]of[[1200,.25],[3312,.07],[6480,.03]])tone(f,.85,.75,"sine",v);break}
+    case"chin":for(const[f,v,l]of[[880,.3,2],[2428,.1,1.4],[4752,.05,.9],[7040,.02,.5]])tone(f,0,l,"sine",v);break;
+    case"dokun":for(const t of[0,.28]){tone(58,t,.35,"sine",t?.6:.8,40);noise(t,.08,{type:"lowpass",f:300,vol:.3})}break;
+    case"warp":{const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(220,0);o.frequency.exponentialRampToValueAtTime(2400,.8);l.frequency.value=28;lg.gain.value=60;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.3,.05);g.gain.setValueAtTime(.3,.6);g.gain.linearRampToValueAtTime(0,.95);o.connect(g);g.connect(out);o.start(0);l.start(0);o.stop(1);l.stop(1);break}
+    case"pafu":for(const t of[0,.45]){const o=ctx.createOscillator(),g=ctx.createGain(),bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=900;bp.Q.value=1.4;o.type="sawtooth";o.frequency.setValueAtTime(330,t);o.frequency.linearRampToValueAtTime(370,t+.15);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.setValueAtTime(.35,t+.28);g.gain.linearRampToValueAtTime(0,t+.38);o.connect(bp);bp.connect(g);g.connect(out);o.start(t);o.stop(t+.4);noise(t,.3,{type:"bandpass",f:1800,q:.8,vol:.06})}break;
+    case"pico":tone(1760,0,.18,"square",.12);tone(3520,0,.1,"sine",.05);break;
+    case"kettei":tone(880,0,.09,"square",.12);tone(1318.5,.08,.25,"square",.12);break;
+    case"cancel":tone(660,0,.1,"square",.12);tone(440,.09,.25,"square",.12);break;
+    case"levelup":[523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,i*.09,i===3?.6:.12,"square",.11));break;
+    case"powerup":for(let i=0;i<10;i++)tone(300+i*90,i*.07,.1,"square",.1);break;
+    case"gameover":[784,659.3,523.3,392,261.6].forEach((f,i)=>tone(f,i*.26,i===4?.9:.28,"triangle",.3));break;
+    case"jump":tone(280,0,.3,"square",.12,900);break;
+    case"laser":tone(2200,0,.4,"sawtooth",.14,180);break;
+    case"beep":{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=1000;g.gain.setValueAtTime(.25,0);g.gain.setValueAtTime(.25,.5);g.gain.linearRampToValueAtTime(0,.55);o.connect(g);g.connect(out);o.start(0);o.stop(.6);break}
+    case"hayaoshi":tone(1568,0,.35,"square",.12);tone(1318.5,.3,1,"square",.12);break;
+    case"count":for(let i=0;i<3;i++)tone(880,i,.15,"square",.14);tone(1760,3,1,"square",.14);break;
+    case"tick":for(let i=0;i<4;i++){noise(i*.5,.03,{type:"bandpass",f:i%2?2200:3200,q:6,vol:.6,attack:.001})}break;
+    case"gong":for(const[f,v]of[[98,.5],[147,.3],[196.5,.25],[263,.18],[345,.12],[517,.08]])tone(f,0,3.8,"sine",v);noise(0,.15,{type:"lowpass",f:800,vol:.3});break;
+    case"taiko":tone(110,0,.8,"sine",.9,55);noise(0,.06,{type:"lowpass",f:600,vol:.5});break;
+    case"dodon":for(const t of[0,.22]){tone(110,t,.8,"sine",.9,55);noise(t,.06,{type:"lowpass",f:600,vol:.5})}break;
+    case"bell":for(const[f,v,l]of[[2093,.2,1.6],[4186,.07,1],[5274,.05,.7],[6272,.03,.5]])tone(f,0,l,"sine",v);break;
+    case"notify":tone(1046.5,0,.25,"sine",.3);tone(1568,.12,.6,"sine",.3);break;
+    case"pop":tone(700,0,.15,"sine",.6,180);break;
+    case"thunder":noise(0,.25,{type:"highpass",f:1500,vol:.6,attack:.001});noise(.05,3.3,{type:"lowpass",f:500,f2:80,q:.6,vol:.9,attack:.05});noise(.8,2.4,{type:"lowpass",f:300,f2:60,vol:.6,attack:.3});break;
+    case"wind":noise(0,2.9,{type:"bandpass",f:500,f2:1400,q:3,vol:.5,attack:1});break;
+    case"whistle":{const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();o.frequency.value=2900;l.frequency.value=32;lg.gain.value=120;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.2,.02);g.gain.setValueAtTime(.2,.75);g.gain.linearRampToValueAtTime(0,.85);o.connect(g);g.connect(out);o.start(0);l.start(0);o.stop(.9);l.stop(.9);noise(0,.8,{type:"bandpass",f:3000,q:2,vol:.05});break}
+    case"cheer":noise(0,3,{type:"bandpass",f:900,q:.8,vol:.35,attack:.4});noise(0,3,{type:"bandpass",f:2200,q:1.2,vol:.18,attack:.5});for(let i=0;i<50;i++){const t=Math.random()*2.6;noise(t,.05,{type:"bandpass",f:1000+Math.random()*1500,q:1.2,vol:.12,attack:.001})}break;
+    case"boing":{const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();o.frequency.setValueAtTime(180,0);o.frequency.exponentialRampToValueAtTime(320,.9);l.frequency.setValueAtTime(14,0);lg.gain.setValueAtTime(60,0);lg.gain.exponentialRampToValueAtTime(5,.9);l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(.5,0);g.gain.exponentialRampToValueAtTime(.001,.95);o.connect(g);g.connect(out);o.start(0);l.start(0);o.stop(1);l.stop(1);break}
+    case"slideup":tone(500,0,.9,"sine",.3,2200);break;
+    case"slidedown":tone(2200,0,.9,"sine",.3,400);break;
+    case"ufo":{const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();o.frequency.value=700;l.frequency.value=7;lg.gain.value=250;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.18,.2);g.gain.setValueAtTime(.18,2.1);g.gain.linearRampToValueAtTime(0,2.45);o.connect(g);g.connect(out);o.start(0);l.start(0);o.stop(2.5);l.stop(2.5);break}
+    case"alarm":for(let i=0;i<8;i++)for(let k=0;k<3;k++)tone(2000,i*.27+k*.06,.05,"square",.1);break;
+    case"typing":for(let i=0;i<14;i++)noise(i*.1+Math.random()*.04,.03,{type:"bandpass",f:2500+Math.random()*1500,q:3,vol:.4,attack:.001});break;
+    case"shutter":noise(0,.05,{type:"highpass",f:2000,vol:.6,attack:.001});noise(.09,.08,{type:"bandpass",f:1500,q:2,vol:.5,attack:.001});break;
+    case"kansei":noise(0,.4,{type:"bandpass",f:2000,f2:8000,q:2,vol:.25,attack:.02});for(const[f,v]of[[2637,.1],[3951,.07],[5274,.05]])tone(f,.15,1.4,"sine",v);break;
+    case"whoosh":noise(0,.6,{type:"bandpass",f:400,f2:3000,q:1.5,vol:.6,attack:.15});break;
+  }
+  return ctx.startRendering();
+}
+
+/* ---------- storage: settings in localStorage, recorded sounds in IndexedDB ---------- */
+const P_=(name,sfx,key,gift,vol,mode)=>({id:uid(),name,src:"sfx",sfx,vol:vol||85,key:key?"Ctrl+Shift+"+key:"",gift:gift||"",perCount:false,mode:mode||"restart"});
+const DEF={master:100,ws:"ws://localhost:21213/",pads:[
+  P_("バラ ありがとう","coin","1","バラ",70,"overlap"),
+  P_("フィンガーハート","kira","2","フィンガーハート",75),
+  P_("ドーナッツ","pafu","3","ドーナッツ",80),
+  P_("ハンドハート 拍手","clap","4","ハンドハート",80),
+  P_("マネーガン","fanfare","5","マネーガン",85),
+  P_("銀河 キター","drumroll","6","銀河",85),
+  P_("ライオン ドーン","don","7","ライオン",90,"overlap"),
+  P_("正解","pinpon","8"),
+  P_("不正解","bubu","9"),
+  P_("ズコー","zuko","0"),
+  {...P_("フォローありがとう","kansei",""),onFollow:true}
+]};
+const OLD_DEFAULT="正解,不正解,ジャジャーン,拍手,ドーン,ズコー";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S){try{const o=JSON.parse(localStorage.getItem("soundBoard.v1"));if(o&&Array.isArray(o.pads)&&o.pads.map(p=>p.name).join(",")!==OLD_DEFAULT)S=o}catch(e){}}
+if(!S||!Array.isArray(S.pads))S=structuredClone(DEF);
+if(!S.followAdded){if(!S.pads.some(p=>p.onFollow))S.pads.push({...P_("フォローありがとう","kansei",""),onFollow:true});S.followAdded=true}
+let cfgT=0;const save=()=>{if(window.STREAM_MODE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(cfgT);cfgT=setTimeout(()=>window.relayCfg&&window.relayCfg(),300)};
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("soundBoard",1);r.onupgradeneeded=()=>r.result.createObjectStore("clips");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function putClip(id,blob){const d=await db();return new Promise((res,rej)=>{const t=d.transaction("clips","readwrite");t.objectStore("clips").put(blob,id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function getClip(id){const d=await db();return new Promise((res,rej)=>{const r=d.transaction("clips").objectStore("clips").get(id);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error)})}
+async function delClip(id){const d=await db();return new Promise(res=>{const t=d.transaction("clips","readwrite");t.objectStore("clips").delete(id);t.oncomplete=res;t.onerror=res})}
+
+/* ---------- audio ---------- */
+let AC=null;const masterGain=()=>{if(!AC){AC=new AudioContext();AC.mg=AC.createGain();AC.mg.connect(AC.destination)}AC.mg.gain.value=S.master/100;return AC};
+const cache=new Map();   // key -> AudioBuffer
+async function bufferFor(p){
+  const k=p.src==="sfx"?"sfx:"+p.sfx:"clip:"+p.id+":"+(p.ver||0);
+  if(cache.has(k))return cache.get(k);
+  let buf=null;
+  if(p.src==="sfx")buf=await synth(p.sfx);
+  else{const blob=await getClip(p.id);if(!blob)return null;buf=await masterGain().decodeAudioData(await blob.arrayBuffer())}
+  cache.set(k,buf);return buf;
+}
+const playing=new Map();   // pad id -> [sources]
+async function play(p,why,fromGift){
+  if(STREAM){showStream(p);return}
+  if(p.vis&&p.vis.ext){showLocal(p);if(!fromGift)relayGo(p)}
+  const ac=masterGain();if(ac.state==="suspended")await ac.resume();
+  const buf=await bufferFor(p).catch(()=>null);
+  if(!buf){if(!(p.vis&&p.vis.ext))note(`「${p.name}」の音がありません`);else log(`${p.name}${why?"（"+why+"）":""}`);return}
+  if(p.mode==="restart")stopPad(p.id);
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;g.gain.value=(p.vol??100)/100;s.connect(g);g.connect(ac.mg);
+  const t0=p.src==="sfx"?0:Math.max(0,p.trimS||0),t1=p.src==="sfx"?buf.duration:Math.min(buf.duration,p.trimE||buf.duration);
+  s.start(0,t0,Math.max(.02,t1-t0));
+  const list=playing.get(p.id)||[];list.push(s);playing.set(p.id,list);
+  s.onended=()=>{const l=playing.get(p.id)||[];const i=l.indexOf(s);if(i>=0)l.splice(i,1);if(!l.length)padOn(p.id,false)};
+  padOn(p.id,true,t1-t0);
+  log(`${p.name}${why?"（"+why+"）":""}`);
+}
+function stopPad(id){(playing.get(id)||[]).forEach(s=>{try{s.stop()}catch(e){}});playing.set(id,[]);padOn(id,false)}
+function stopAll(){for(const id of playing.keys())stopPad(id)}
+$("stopAll").onclick=stopAll;
+function padOn(id,on,len){const el=document.querySelector(`.pad[data-id="${id}"]`);if(!el)return;el.classList.toggle("on",on);const l=el.querySelector(".lvl");if(!l)return;
+  if(on){l.style.transition="none";l.style.width="0";void l.offsetWidth;l.style.transition=`width ${len}s linear`;l.style.width="100%"}else{l.style.transition="none";l.style.width="0"}}
+
+/* ---------- pads ---------- */
+let selId=null;
+const giftTag=g=>{if(!g)return"";const f=window.LiveGifts&&LiveGifts.find(g),img=window.LiveGifts&&LiveGifts.img(g);return`<span class="tag">${img?`<img src="${esc(img)}" alt="">`:"🎁"}${esc(f?f.j:g)}</span>`};
+function renderPads(){
+  $("pads").innerHTML=S.pads.map(p=>`<div class="pad${p.id===selId?" sel":""}" data-id="${p.id}">
+      <button class="play" type="button" aria-label="${esc(p.name)}を鳴らす"></button>
+      <div class="nm">${esc(p.name||"名前なし")}</div>
+      <div class="meta">${p.key?`<span class="tag key">${esc(p.key)}</span>`:""}${giftTag(p.gift)}${p.onFollow?'<span class="tag">👤 フォロー</span>':""}${p.src!=="sfx"?'<span class="tag">自分の音</span>':""}${p.vis&&p.vis.ext?`<span class="tag">${p.vis.type==="video"?"🎬 動画":"🖼 画像"}</span>`:""}</div>
+      <button class="ed" type="button" aria-label="${esc(p.name)}を設定">✎</button><div class="lvl"></div></div>`).join("")+
+    `<button class="pad add" id="addPad" type="button">＋ 音を追加</button><label class="pad add" id="bulkPad" style="cursor:pointer">📁 音声ファイルを<br>まとめて追加<input id="bulkIn" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" hidden></label>`;
+  $("bulkIn").onchange=e=>bulkAdd([...e.target.files]);
+}
+$("pads").addEventListener("click",e=>{
+  if(e.target.closest("#addPad")){const p={id:uid(),name:"新しい音",src:"sfx",sfx:"coin",vol:90,key:"",gift:"",perCount:false,mode:"restart"};S.pads.push(p);save();selId=p.id;renderPads();renderEditor();return}
+  const pad=e.target.closest(".pad[data-id]");if(!pad)return;const p=S.pads.find(x=>x.id===pad.dataset.id);if(!p)return;
+  if(e.target.closest(".ed")){selId=p.id;renderPads();renderEditor();$("editor").scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  play(p,"クリック");
+});
+
+/* ---------- editor ---------- */
+let pending=null;   // decoded audio waiting to be saved (from a file or a video)
+function renderEditor(){
+  const p=S.pads.find(x=>x.id===selId);const E=$("editor");
+  if(!p){E.innerHTML='<h2>パッドの設定</h2><p class="empty">パッドの ✎ を押すと、ここで設定できます。</p>';return}
+  pending=null;
+  E.innerHTML=`<h2>パッドの設定</h2>
+  <div class="f"><label for="eName">名前</label><input id="eName" type="text" value="${esc(p.name)}"></div>
+  <div class="f"><span class="lab">音</span>
+    <div class="seg s4" role="group" aria-label="音の種類"><button type="button" data-src="sfx" aria-pressed="${p.src==="sfx"}">効果音</button><button type="button" data-src="file" aria-pressed="${p.src==="file"}">音声ファイル</button><button type="button" data-src="video" aria-pressed="${p.src==="video"}">動画から</button><button type="button" data-src="rec" aria-pressed="${p.src==="rec"}">🎙 録音</button></div>
+  </div>
+  <div class="f" id="srcBox"></div>
+  <div class="f"><span class="lab">画面に出す（画像・動画）</span>
+    <div class="seg" role="group" aria-label="画面に出すもの"><button type="button" data-vt="" aria-pressed="${!p.vis}">なし</button><button type="button" data-vt="img" aria-pressed="${p.vis?.type==="img"}">画像</button><button type="button" data-vt="video" aria-pressed="${p.vis?.type==="video"}">動画</button></div>
+    <div id="visBox"></div></div>
+  <div class="f"><label for="eVol">この音の音量</label><div class="rng"><input id="eVol" type="range" min="0" max="200" step="1" value="${p.vol??100}"><b id="eVolV">${p.vol??100}%</b></div></div>
+  <div class="f"><span class="lab">ショートカットキー</span>
+    <div class="keybox"><button class="kb" id="eKey" type="button">${esc(p.key||"押して設定")}</button><button class="btn sm" id="eKeyClr" type="button">なし</button></div>
+    <div class="msg" id="eKeyMsg">ボタンを押してから、Ctrl+Shift+○ か Alt+Shift+○ を押してください。</div></div>
+  <div class="f"><label for="eGift">ギフトで鳴らす</label><input id="eGift" data-k="gift" value="${esc(p.gift||"")}">
+    <label class="chk"><input type="checkbox" id="ePer" ${p.perCount?"checked":""}> 連打されたら、その数だけ鳴らす（最大10回）</label>
+    <label class="chk"><input type="checkbox" id="eFol" ${p.onFollow?"checked":""}> 👤 フォローされた時に鳴らす</label></div>
+  <div class="f"><span class="lab">続けて鳴らしたとき</span>
+    <div class="seg" role="group" aria-label="続けて鳴らしたとき" style="grid-template-columns:1fr 1fr"><button type="button" data-mode="restart" aria-pressed="${p.mode!=="overlap"}">最初から鳴らし直す</button><button type="button" data-mode="overlap" aria-pressed="${p.mode==="overlap"}">重ねて鳴らす</button></div></div>
+  <div class="row" style="margin-top:14px"><button class="btn acc" id="ePlay" type="button">▶ 試しに鳴らす</button><button class="btn" id="eDup" type="button">複製</button><span class="sp"></span><button class="btn danger" id="eDel" type="button">削除</button></div>`;
+  renderSrc(p);renderVis(p);
+  E.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const t=b.dataset.vt;if(!t)p.vis=null;else if(!p.vis||p.vis.type!==t)p.vis={type:t,pos:"c",size:70,dur:3,anim:"pop",ver:0,ext:""};save();E.querySelectorAll("[data-vt]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderVis(p);renderPads()});
+  $("eName").oninput=e=>{p.name=e.target.value;save();renderPads()};
+  $("eVol").oninput=e=>{p.vol=+e.target.value;$("eVolV").textContent=p.vol+"%";save()};
+  E.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{p.src=b.dataset.src;if(p.src==="sfx"&&!p.sfx)p.sfx="coin";save();E.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderSrc(p);renderPads()});
+  E.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{p.mode=b.dataset.mode;save();E.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+  $("eGift").addEventListener("input",e=>{p.gift=e.target.value.trim();save();renderPads()});
+  $("ePer").onchange=e=>{p.perCount=e.target.checked;save()};
+  $("eFol").onchange=e=>{p.onFollow=e.target.checked;save();renderPads()};
+  $("ePlay").onclick=()=>play(p,"テスト");
+  $("eDup").onclick=async()=>{const q={...structuredClone(p),id:uid(),name:p.name+"（コピー）",key:""};if(p.src!=="sfx"){const b=await getClip(p.id);if(b)await putClip(q.id,b)}S.pads.splice(S.pads.indexOf(p)+1,0,q);save();selId=q.id;renderPads();renderEditor()};
+  let delArm=false;$("eDel").onclick=async()=>{if(!delArm){delArm=true;$("eDel").textContent="もう一度押すと削除";return}stopPad(p.id);if(!clipUsedBySet(p.id))await delClip(p.id);S.pads=S.pads.filter(x=>x!==p);save();selId=null;await syncShortcuts();renderPads();renderEditor()};
+  // shortcut recorder
+  const kb=$("eKey");let rec=false;
+  kb.onclick=()=>{rec=!rec;kb.classList.toggle("rec",rec);kb.textContent=rec?"キーを押してください…":(p.key||"押して設定")};
+  kb.onkeydown=e=>{if(!rec)return;e.preventDefault();e.stopPropagation();if(["Control","Shift","Alt","Meta"].includes(e.key))return;
+    if(e.key==="Escape"){rec=false;kb.classList.remove("rec");kb.textContent=p.key||"押して設定";return}
+    const k=keyName(e);const combo=[e.ctrlKey&&"Ctrl",e.altKey&&"Alt",e.shiftKey&&"Shift"].filter(Boolean).join("+");
+    const acc=(combo?combo+"+":"")+k;
+    const okGlobal=(e.ctrlKey&&e.shiftKey&&!e.altKey)||(e.altKey&&e.shiftKey&&!e.ctrlKey);
+    const dup=S.pads.find(x=>x!==p&&x.key===acc);
+    if(dup){$("eKeyMsg").textContent=`「${dup.name}」がもう使っています`;$("eKeyMsg").className="msg ng";return}
+    p.key=acc;save();rec=false;kb.classList.remove("rec");kb.textContent=acc;renderPads();syncShortcuts();
+    $("eKeyMsg").textContent=okGlobal?"設定しました。アプリとして入れると、ゲーム中でも効きます。":"設定しました（このページを開いている時だけ効きます。ゲーム中も効かせるには Ctrl+Shift+○ か Alt+Shift+○ にしてください）";
+    $("eKeyMsg").className="msg "+(okGlobal?"ok":"")};
+  $("eKeyClr").onclick=()=>{p.key="";save();kb.textContent="押して設定";renderPads();syncShortcuts()};
+}
+function keyName(e){const c=e.code||"";if(/^Key[A-Z]$/.test(c))return c.slice(3);if(/^Digit\d$/.test(c))return c.slice(5);if(/^Numpad\d$/.test(c))return"num"+c.slice(6);if(/^F\d{1,2}$/.test(c))return c;
+  return({Space:"Space",ArrowUp:"Up",ArrowDown:"Down",ArrowLeft:"Left",ArrowRight:"Right",Enter:"Enter",Backspace:"Backspace",Minus:"-",Equal:"=",Comma:",",Period:".",Slash:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Backslash:"\\",Backquote:"`",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown",Delete:"Delete"})[c]||e.key.toUpperCase()}
+
+function renderSrc(p){
+  const box=$("srcBox");
+  if(p.src==="sfx"){box.innerHTML=`<input id="sfxQ" type="text" placeholder="効果音を検索（例：正解、ドン）" aria-label="効果音を検索" style="width:100%;min-height:36px;margin-bottom:6px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2)"><div class="sfx" role="group" aria-label="効果音を選ぶ">${SFX.map(([k,n])=>`<button type="button" data-sfx="${k}" aria-pressed="${p.sfx===k}">${esc(n)}</button>`).join("")}</div>
+      <p class="msg">押すと選んで試聴します。もっと本格的な音は「音声ファイル」で、フリー効果音サイトの音などを入れられます。</p>`;
+    $("sfxQ").oninput=e=>{const q=e.target.value.trim();box.querySelectorAll("[data-sfx]").forEach(b=>b.hidden=q&&!b.textContent.includes(q))};
+    box.querySelectorAll("[data-sfx]").forEach(b=>b.onclick=()=>{p.sfx=b.dataset.sfx;if(/^新しい音$/.test(p.name)){p.name=SFX.find(x=>x[0]===p.sfx)[1].replace(/（.*）/,"");$("eName").value=p.name}
+      save();box.querySelectorAll("[data-sfx]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderPads();play(p,"試聴")});
+    return}
+  if(p.src==="rec"){box.innerHTML=`<button class="recbtn" id="recBtn" type="button">● 録音スタート</button><p class="msg" id="recT">マイクで自分の声を録音します（最長60秒）。最初にマイクの許可を聞かれたら「許可」を押してください。</p><div id="waveBox"></div><div class="msg" id="srcMsg"></div>`;
+    $("recBtn").onclick=()=>toggleRec(p);
+    getClip(p.id).then(async b=>{if(!b||selId!==p.id)return;try{const buf=await masterGain().decodeAudioData(await b.arrayBuffer());showWave(p,buf,false)}catch(e){}});
+    return}
+  const isVid=p.src==="video";
+  box.innerHTML=`<label class="drop" id="drop">${isVid?"動画ファイル（mp4・mov など）をここにドロップ、または押して選ぶ<br><small>動画から音だけを取り出します</small>":"音声ファイル（mp3・wav・m4a など）をここにドロップ、または押して選ぶ"}
+      <input id="fileIn" type="file" accept="${isVid?"video/*,.mp4,.mov,.webm,.mkv":"audio/*,.mp3,.wav,.m4a,.ogg,.aac"}"></label>
+    <div id="waveBox"></div><div class="msg" id="srcMsg"></div>`;
+  if(!isVid){const lb=document.createElement("div");lb.id="libBox";box.prepend(lb);renderLib(p)}
+  const drop=$("drop"),inp=$("fileIn");
+  inp.onchange=()=>inp.files[0]&&loadFile(p,inp.files[0]);
+  drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");const f=e.dataTransfer.files[0];if(f)loadFile(p,f)});
+  // show the sound already saved for this pad
+  getClip(p.id).then(async b=>{if(!b||selId!==p.id)return;try{const buf=await masterGain().decodeAudioData(await b.arrayBuffer());showWave(p,buf,false)}catch(e){}});
+}
+async function loadFile(p,file){
+  const m=$("srcMsg");m.className="msg";m.textContent="読み込み中…";
+  try{
+    if(file.size>300*1024*1024)throw new Error("ファイルが大きすぎます（300MBまで）");
+    const ab=await file.arrayBuffer();const buf=await masterGain().decodeAudioData(ab);
+    if(!buf.duration)throw new Error("音が入っていません");
+    if(/^新しい音$/.test(p.name)){p.name=file.name.replace(/\.[^.]+$/,"").slice(0,20);$("eName").value=p.name;renderPads()}
+    showWave(p,buf,true);
+    m.textContent=`${buf.duration.toFixed(1)}秒の音を読み込みました。黄色い線をドラッグして使う部分を選んで「この部分を保存」を押してください。`;
+  }catch(e){m.className="msg ng";m.textContent=p.src==="video"?"この動画から音を取り出せませんでした（音が入っていないか、対応していない形式です）":"このファイルは読み込めませんでした："+(e.message||e)}
+}
+function showWave(p,buf,isNew){
+  const box=$("waveBox");if(!box)return;
+  const dur=buf.duration;let s=isNew?0:(p.trimS||0),e=isNew?Math.min(dur,30):(p.trimE||dur);
+  box.innerHTML=`<div class="wave" id="wave"><canvas id="wc" width="680" height="144"></canvas><div class="sh" id="shL"></div><div class="sh" id="shR"></div><div class="hd" id="hL" role="slider" tabindex="0" aria-label="はじまり"></div><div class="hd" id="hR" role="slider" tabindex="0" aria-label="おわり"></div></div>
+    <div class="trim"><span id="tS"></span><span id="tL"></span><span id="tE"></span></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="wPlay" type="button">▶ 選んだ部分を聞く</button>${isNew?'<button class="btn sm acc" id="wSave" type="button">この部分を保存</button>':'<button class="btn sm" id="wSave" type="button">切り取りを保存</button>'}</div>`;
+  const c=$("wc"),g=c.getContext("2d"),d=buf.getChannelData(0),W=c.width,H=c.height;g.fillStyle="#ffcc33";
+  for(let x=0;x<W;x++){const a=Math.floor(x/W*d.length),b=Math.floor((x+1)/W*d.length);let mx=0;for(let i=a;i<b;i+=8)mx=Math.max(mx,Math.abs(d[i]));const h=Math.max(1,mx*H*.9);g.fillRect(x,(H-h)/2,1,h)}
+  const wave=$("wave");
+  const draw=()=>{const L=s/dur*100,R=e/dur*100;$("hL").style.left=L+"%";$("hR").style.left=R+"%";$("shL").style.left=0;$("shL").style.width=L+"%";$("shR").style.left=R+"%";$("shR").style.right=0;
+    $("tS").textContent="はじまり "+s.toFixed(2)+"秒";$("tL").textContent="長さ "+(e-s).toFixed(2)+"秒";$("tE").textContent="おわり "+e.toFixed(2)+"秒"};
+  draw();
+  const drag=(which,ev)=>{const r=wave.getBoundingClientRect();const move=m=>{const t=Math.max(0,Math.min(dur,(m.clientX-r.left)/r.width*dur));if(which==="L")s=Math.min(t,e-.05);else e=Math.max(t,s+.05);draw()};
+    move(ev);const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up)};addEventListener("pointermove",move);addEventListener("pointerup",up)};
+  $("hL").onpointerdown=ev=>{ev.preventDefault();drag("L",ev)};$("hR").onpointerdown=ev=>{ev.preventDefault();drag("R",ev)};
+  const keyMove=(which,ev)=>{const st=ev.shiftKey?1:.1;if(ev.key==="ArrowLeft"||ev.key==="ArrowRight"){ev.preventDefault();const dlt=ev.key==="ArrowLeft"?-st:st;if(which==="L")s=Math.max(0,Math.min(e-.05,s+dlt));else e=Math.min(dur,Math.max(s+.05,e+dlt));draw()}};
+  $("hL").onkeydown=ev=>keyMove("L",ev);$("hR").onkeydown=ev=>keyMove("R",ev);
+  let prev=null;
+  $("wPlay").onclick=async()=>{const ac=masterGain();if(ac.state==="suspended")await ac.resume();try{prev&&prev.stop()}catch(_){}
+    prev=ac.createBufferSource();prev.buffer=buf;const gg=ac.createGain();gg.gain.value=(p.vol??100)/100;prev.connect(gg);gg.connect(ac.mg);prev.start(0,s,e-s)};
+  $("wSave").onclick=async()=>{const m=$("srcMsg");
+    if(isNew){if(e-s>60){m.className="msg ng";m.textContent="長すぎます。60秒以内にしてください";return}
+      const wav=toWav(buf,s,e);if(clipUsedBySet(p.id)){const old=p.id;p.id=uid();if(selId===old)selId=p.id}await putClip(p.id,wav);p.trimS=0;p.trimE=0;p.ver=(p.ver||0)+1;save();m.className="msg ok";m.textContent=`保存しました（${(e-s).toFixed(1)}秒）`;renderPads();showWave(p,await masterGain().decodeAudioData(await wav.arrayBuffer()),false)}
+    else{p.trimS=s;p.trimE=e>=dur-.001?0:e;save();m.className="msg ok";m.textContent="切り取りを保存しました"}};
+}
+// mono 44.1 kHz 16-bit WAV of [s,e]
+function toWav(buf,s,e){const sr=buf.sampleRate,a=Math.floor(s*sr),b=Math.floor(e*sr),n=b-a,ch=buf.numberOfChannels;
+  const out=new DataView(new ArrayBuffer(44+n*2));const w=(o,str)=>{for(let i=0;i<str.length;i++)out.setUint8(o+i,str.charCodeAt(i))};
+  w(0,"RIFF");out.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,"data");out.setUint32(40,n*2,true);
+  const C=[...Array(ch)].map((_,i)=>buf.getChannelData(i));for(let i=0;i<n;i++){let v=0;for(let k=0;k<ch;k++)v+=C[k][a+i];v/=ch;v=Math.max(-1,Math.min(1,v));out.setInt16(44+i*2,v<0?v*32768:v*32767,true)}
+  return new Blob([out],{type:"audio/wav"})}
+
+/* ---------- master volume ---------- */
+$("master").value=S.master;$("masterV").textContent=S.master+"%";
+$("master").oninput=e=>{S.master=+e.target.value;$("masterV").textContent=S.master+"%";if(AC)AC.mg.gain.value=S.master/100;save()};
+
+/* ---------- shortcuts: in this page always; everywhere when installed as an app ---------- */
+let desktop=null,globalOn=false;
+window.addEventListener("keydown",e=>{
+  if(globalOn&&((e.ctrlKey&&e.shiftKey&&!e.altKey)||(e.altKey&&e.shiftKey&&!e.ctrlKey)))return;   // the app's global shortcut handles these
+  if(e.target.closest&&e.target.closest("input,select,textarea,.kb"))return;
+  if(["Control","Shift","Alt","Meta","Process"].includes(e.key)&&!/^(Digit|Numpad|Key|F\d)/.test(e.code||""))return;
+  const base=keyName(e),acc=[e.ctrlKey&&"Ctrl",e.altKey&&"Alt",e.shiftKey&&"Shift"].filter(Boolean).concat(base).join("+");
+  $("lastKey").textContent="押したキー："+acc;
+  // exact match first; otherwise the same key alone also works (e.g. just "1" for Ctrl+Shift+1)
+  const p=S.pads.find(x=>x.key===acc)||S.pads.find(x=>x.key&&x.key.split("+").pop()===base);
+  if(p){e.preventDefault();play(p,"キー")}
+},true);
+async function syncShortcuts(){
+  if(!desktop?.globalShortcut)return;
+  try{await desktop.globalShortcut.unregisterAll()}catch(e){}
+  let n=0,bad=0;
+  for(const p of S.pads){if(!p.key)continue;const ok=/^(Ctrl\+Shift|Alt\+Shift)\+/.test(p.key);if(!ok){bad++;continue}
+    const accel=p.key.replace(/^Ctrl/,"CommandOrControl").replace(/\+num(\d)$/,"+num$1");
+    try{if(await desktop.globalShortcut.register(accel,()=>play(p,"キー")))n++;else bad++}catch(e){bad++;if(/EPERM/.test(e.message)){pill("ショートカット：許可されていません","");return}}}
+  globalOn=n>0;pill(globalOn?`ショートカット：ゲーム中も有効（${n}個）`:"ショートカット：このページを開いている時だけ",globalOn?"ok":"");
+}
+function pill(t,c){$("keyPill").textContent=t;$("keyPill").className="pill "+(c||"")}
+(async()=>{
+  try{desktop=window.claude&&await window.claude.use("desktop")}catch(e){desktop=null}
+  if(desktop?.globalShortcut){   // running as the installed app
+    try{const st=await desktop.permissions.state("shortcuts");if(st==="granted")await syncShortcuts();else{pill("ショートカット：「許可する」を押してください","");$("installBtn").hidden=false;$("installBtn").textContent="ゲーム中のショートカットを許可する";$("installBtn").onclick=async()=>{try{await desktop.permissions.request(["shortcuts"]);await syncShortcuts();$("installBtn").hidden=true}catch(e){pill("ショートカット：許可されませんでした","")}}}}catch(e){}
+    try{const cv=document.createElement("canvas");cv.width=cv.height=256;const g=cv.getContext("2d");g.fillStyle="#141419";g.beginPath();g.roundRect(0,0,256,256,56);g.fill();g.fillStyle="#ffcc33";[[40,90],[96,40],[152,110],[208,70]].forEach(([x,h])=>{g.beginPath();g.roundRect(x-14,128-h/2,28,h,14);g.fill()});desktop.app.dock.setIcon(cv.toDataURL("image/png")).catch(()=>{})}catch(e){}
+  }else if(desktop?.install){
+    const st=await desktop.install.state().catch(()=>"unavailable");
+    if(st==="available"||st==="installed"){const b=$("installBtn");b.hidden=false;b.textContent=st==="installed"?"アプリで開く（ゲーム中もキーが効く）":"アプリとして入れる（ゲーム中もキーが効く）";
+      b.onclick=()=>desktop.install[st==="installed"&&desktop.install.open?"open":"request"]().catch(()=>{})}
+  }
+})();
+
+/* ---------- gifts from TikTok LIVE ---------- */
+let ws=null,want=false,retry=0;
+$("wsUrl").value=S.ws;$("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("wsBtn").onclick=()=>{if(ws){want=false;ws.close();return}want=true;connect()};
+function wsPill(t,ok){$("wsPill").textContent=t;$("wsPill").className="pill "+(ok?"ok":"")}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){wsPill("URLが正しくありません");ws=null;return}
+  wsPill("接続中…");
+  ws.onopen=()=>{retry=0;wsPill("ギフト連動中",true);$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="ギフト連動：つなぐ";if(want){wsPill("つなぎ直し中…");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else wsPill("未接続")};
+  ws.onerror=()=>wsPill("つながりません（TikFinityを起動して）");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      if(ev==="follow"||(ev==="social"&&/follow/i.test(String(x.displayType||x.label||"")))){const who=x.nickname||x.uniqueId||"";S.pads.filter(p=>p.onFollow).forEach(p=>play(p,`${who}さんがフォロー`,true));continue}
+      if(ev!=="gift"&&!(x&&x.giftName&&!ev))continue;
+      const streak=x.giftType===1||x.gift?.streakable,going=x.repeatEnd===false||x.repeatEnd===0;if(streak&&going)continue;
+      const nm=String(x.giftName||x.gift?.name||"").trim(),cnt=Math.max(1,x.repeatCount||1),who=x.nickname||x.uniqueId||"";
+      const f=window.LiveGifts&&LiveGifts.find(nm);
+      for(const p of S.pads){if(!p.gift)continue;const pf=window.LiveGifts&&LiveGifts.find(p.gift);
+        if(p.gift.toLowerCase()===nm.toLowerCase()||(f&&pf&&(f===pf||f.j===pf.j))){const times=p.perCount?Math.min(10,cnt):1;for(let i=0;i<times;i++)setTimeout(()=>play(p,`${who}さんのギフト`,true),i*220)}}
+    }}}
+if(location.protocol==="file:"){want=true;connect()}
+
+/* ---------- log ---------- */
+function log(t){const li=document.createElement("li");const d=new Date();li.textContent=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}  ${t}`;$("feed").prepend(li);while($("feed").children.length>30)$("feed").lastChild.remove()}
+function note(t){log(t)}
+
+/* browsers keep sound off until the page is clicked once */
+const unlockEl=$("unlock");
+function unlock(){const ac=masterGain();if(ac.state==="suspended")ac.resume();unlockEl.style.display="none"}
+if(!STREAM)setTimeout(()=>{const ac=masterGain();if(ac.state==="suspended")unlockEl.style.display="block"},300);
+addEventListener("pointerdown",unlock,{capture:true});addEventListener("keydown",unlock,{capture:true});unlockEl.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")unlock()};
+/* ---------- sets ---------- */
+const SKEY="soundBoard.sets";let SETS={};try{SETS=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}
+const saveSets=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SETS));return true}catch(e){return false}};
+function clipUsedBySet(id){return Object.values(SETS).some(s=>(s.pads||[]).some(p=>p.id===id&&p.src!=="sfx"))}
+function setMsg(t,c){$("setMsg").textContent=t;$("setMsg").className="msg "+(c||"")}
+let setDelArm=false;
+function renderSets(){$("setSel").innerHTML=`<option value="">（保存していない設定）</option>`+Object.keys(SETS).map(n=>`<option value="${esc(n)}"${n===S.set?" selected":""}>${esc(n)}</option>`).join("");$("setName").value=S.set||"";setDelArm=false;$("setDel").textContent="削除"}
+function applySet(pads,master){stopAll();S.pads=structuredClone(pads);if(master!=null){S.master=master;$("master").value=master;$("masterV").textContent=master+"%";if(AC)AC.mg.gain.value=master/100}selId=null;save();renderPads();renderEditor();syncShortcuts()}
+$("setSel").onchange=e=>{const n=e.target.value;if(!n){S.set="";save();renderSets();return}const o=SETS[n];if(!o)return;applySet(o.pads,o.master);S.set=n;save();renderSets();setMsg(`「${n}」に切り替えました`,"ok")};
+$("setNew").onclick=()=>{applySet(DEF.pads.map(p=>({...p,id:uid()})),DEF.master);S.set="";save();renderSets();$("setName").focus();setMsg("初期の設定に戻しました。音を設定したら、名前を入れて「この名前で保存」を押すとセットになります","ok")};
+$("setSave").onclick=()=>{const n=$("setName").value.trim();if(!n){setMsg("名前を入れてください","ng");$("setName").focus();return}
+  SETS[n]={pads:structuredClone(S.pads),master:S.master};S.set=n;save();const ok=saveSets();setMsg(ok?`「${n}」として保存しました`:"保存できませんでした",ok?"ok":"ng");renderSets()};
+$("setDel").onclick=()=>{const n=$("setSel").value;if(!n){setMsg("削除するセットを選んでください","ng");return}if(!setDelArm){setDelArm=true;$("setDel").textContent=`「${n}」を本当に削除`;return}
+  delete SETS[n];if(S.set===n)S.set="";save();saveSets();renderSets();setMsg(`「${n}」を削除しました`)};
+renderSets();
+/* ================= sound library: 配信ツール/効果音 folder ================= */
+const AUD=/\.(mp3|wav|m4a|ogg|aac|opus|flac)$/i;let libCache=null;
+async function libFiles(){if(libCache)return libCache;const root=await relayDir.getDirectoryHandle("効果音",{create:true}),out=[];
+  async function walk(d,pre,depth){for await(const [n,hd] of d.entries()){if(hd.kind==="directory"&&depth<3)await walk(hd,pre+n+"/",depth+1);else if(hd.kind==="file"&&AUD.test(n))out.push({name:n.replace(AUD,""),path:pre,h:hd});else if(hd.kind==="file"&&/\.zip$/i.test(n))await readZip(await hd.getFile(),pre)}}
+  // sound packs: a .zip (stored, not compressed) is read in place, no unzipping needed
+  async function readZip(file,pre){try{const tail=new DataView(await file.slice(Math.max(0,file.size-66000)).arrayBuffer());let e=-1;for(let i=tail.byteLength-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return;
+    const cnt=tail.getUint16(e+10,true),cdSize=tail.getUint32(e+12,true),cdOff=tail.getUint32(e+16,true);const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer()),td=new TextDecoder();let o=0;
+    for(let k=0;k<cnt&&o+46<=cd.byteLength;k++){if(cd.getUint32(o,true)!==0x02014b50)break;const meth=cd.getUint16(o+10,true),size=cd.getUint32(o+20,true),nl=cd.getUint16(o+28,true),xl=cd.getUint16(o+30,true),cl=cd.getUint16(o+32,true),lo=cd.getUint32(o+42,true);
+      const nm=td.decode(new Uint8Array(cd.buffer,cd.byteOffset+o+46,nl));o+=46+nl+xl+cl;if(meth!==0||!AUD.test(nm))continue;
+      const parts=nm.split("/"),base=parts.pop();out.push({name:base.replace(AUD,""),path:pre+parts.join("/")+(parts.length?"/":""),h:{getFile:async()=>{const lh=new DataView(await file.slice(lo,lo+30).arrayBuffer());const s=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);return new File([file.slice(s,s+size)],base,{type:"audio/mpeg"})}}})}}catch(err){}}
+  await walk(root,"",0);out.sort((a,b)=>(a.path+a.name).localeCompare(b.path+b.name,"ja"));libCache=out;return out}
+async function useAudioFile(p,file,quiet){const buf=await masterGain().decodeAudioData(await file.arrayBuffer());const wav=toWav(buf,0,Math.min(buf.duration,60));
+  if(clipUsedBySet(p.id)){const old=p.id;p.id=uid();if(selId===old)selId=p.id}await putClip(p.id,wav);p.src="file";p.trimS=0;p.trimE=0;p.ver=(p.ver||0)+1;save();return buf}
+async function renderLib(p){const lb=$("libBox");if(!lb)return;
+  if(!relayOn){lb.innerHTML=`<div class="drop" style="cursor:default;margin-bottom:8px">📁 <b>効果音フォルダ</b>から選べます<br><small>デスクトップの「配信ツール」→「効果音」フォルダに入れた音が、ここに一覧で出ます</small><br><button class="btn sm acc" id="libOn" type="button" style="margin-top:8px">効果音フォルダを使えるようにする</button></div>`;
+    $("libOn").onclick=async()=>{await $("relayBtn").onclick();libCache=null;renderLib(p)};return}
+  lb.innerHTML='<p class="msg">効果音フォルダを読み込み中…</p>';
+  let list=[];try{list=await libFiles()}catch(e){lb.innerHTML='<p class="msg ng">効果音フォルダを読めませんでした</p>';return}
+  if(selId!==p.id||!$("libBox"))return;
+  lb.innerHTML=`<div style="margin-bottom:8px"><div class="row" style="margin-bottom:6px"><b style="font-size:13px">📁 効果音フォルダ（${list.length}個）</b><span class="sp"></span><button class="btn sm" id="libRe" type="button">読み込み直す</button></div>
+    ${list.length?`<input id="libQ" type="text" placeholder="名前で検索" aria-label="効果音フォルダを検索" style="width:100%;min-height:36px;margin-bottom:6px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2)">
+    <div id="libList" style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px">${list.map((f,i)=>`<div class="librow" data-i="${i}" style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-top:1px solid #1d1d24"><button class="btn sm" data-a="pv" type="button" aria-label="${esc(f.name)}を試聴">▶</button><span style="flex:1;font-size:13px;word-break:break-all">${f.path?`<small style="color:var(--sub)">${esc(f.path)}</small>`:""}${esc(f.name)}</span><button class="btn sm acc" data-a="use" type="button">使う</button></div>`).join("")}</div>`
+    :`<p class="msg">まだ空っぽです。デスクトップの「配信ツール」→「効果音」フォルダに mp3 などを入れて「読み込み直す」を押してください。</p>`}</div>`;
+  $("libRe").onclick=()=>{libCache=null;renderLib(p)};
+  if(!list.length)return;
+  $("libQ").oninput=e=>{const q=e.target.value.trim().toLowerCase();lb.querySelectorAll(".librow").forEach(r=>{const f=list[+r.dataset.i];r.hidden=q&&!(f.path+f.name).toLowerCase().includes(q)})};
+  let pv=null;
+  $("libList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const f=list[+b.closest(".librow").dataset.i];const file=await f.h.getFile();
+    if(b.dataset.a==="pv"){try{pv&&pv.pause()}catch(_){}pv=new Audio(URL.createObjectURL(file));pv.volume=Math.min(1,(p.vol??100)/100*S.master/100);pv.play().catch(()=>{});return}
+    try{if(/^新しい音$/.test(p.name)){p.name=f.name.slice(0,20);$("eName").value=p.name}const buf=await useAudioFile(p,file);renderPads();
+      const m=$("srcMsg");m.className="msg ok";m.textContent=`「${f.name}」にしました`;showWave(p,buf,false);play(p,"試聴")}
+    catch(err){const m=$("srcMsg");m.className="msg ng";m.textContent="この音は読み込めませんでした"}}}
+async function bulkAdd(files){let n=0;for(const f of files){const p={id:uid(),name:f.name.replace(/\.[^.]+$/,"").slice(0,20),src:"file",vol:90,key:"",gift:"",perCount:false,mode:"restart"};
+  try{const buf=await masterGain().decodeAudioData(await f.arrayBuffer());await putClip(p.id,toWav(buf,0,Math.min(buf.duration,60)));S.pads.push(p);n++}catch(e){}}
+  save();renderPads();log(`${n}個の音を追加しました`)}
+/* ================= recording ================= */
+let rec=null;
+async function toggleRec(p){
+  const btn=$("recBtn"),m=$("srcMsg");
+  if(rec){rec.mr.stop();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){m.className="msg ng";m.textContent="マイクが使えません。ブラウザの上に出る「許可」を押すか、マイクがつながっているか確認してください";return}
+  const mr=new MediaRecorder(stream),chunks=[],t0=Date.now();rec={mr};
+  btn.classList.add("on");btn.textContent="■ 止める（録音中）";
+  const tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$("recT")&&($("recT").textContent=`録音中… ${s.toFixed(1)}秒`);if(s>=60)mr.stop()},100);
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=async()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());rec=null;btn.classList.remove("on");btn.textContent="● もう一度録音";
+    try{const buf=await masterGain().decodeAudioData(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer());
+      if(/^新しい音$/.test(p.name)){p.name="自分の声";$("eName").value=p.name;renderPads()}
+      showWave(p,buf,true);m.className="msg";m.textContent=`${buf.duration.toFixed(1)}秒録音しました。黄色い線で使う部分を選んで「この部分を保存」を押してください。`;$("recT").textContent=""}
+    catch(e){m.className="msg ng";m.textContent="録音を読み込めませんでした。もう一度試してください"}};
+  mr.start();
+}
+/* ================= visuals (image / video on the stream) ================= */
+const POS={c:[50,50],t:[50,18],b:[50,80],tl:[27,16],tr:[73,16],bl:[27,82],br:[73,82]};
+const POSN=[["c","真ん中"],["t","上"],["b","下"],["tl","左上"],["tr","右上"],["bl","左下"],["br","右下"]];
+function visEl(v,url,muted,onEnd){const d=document.createElement("div");d.className="vis a-"+(v.anim||"pop");const [x,y]=POS[v.pos]||POS.c;d.style.left=x+"%";d.style.top=y+"%";d.style.width=(v.size||70)+"%";
+  let m;if(v.type==="video"){m=document.createElement("video");m.src=url;m.muted=true;m.playsInline=true;m.autoplay=true;m.onended=onEnd;m.onerror=onEnd;m.play().catch(()=>{})}else{m=document.createElement("img");m.src=url;m.alt="";setTimeout(onEnd,(v.dur||3)*1000)}
+  d.append(m);return d}
+function showIn(box,v,url,muted){if(!box||!url)return;const d=visEl(v,url,muted,()=>{d.classList.add("out");setTimeout(()=>d.remove(),320)});box.append(d);setTimeout(()=>d.isConnected&&(d.classList.add("out"),setTimeout(()=>d.remove(),320)),62000)}
+const visURL=new Map();
+async function localURL(p){const k=p.id+":"+(p.vis.ver||0);if(visURL.has(k))return visURL.get(k);const b=await getClip("vis:"+p.id);if(!b)return null;const u=URL.createObjectURL(b);visURL.set(k,u);return u}
+async function showLocal(p){const u=await localURL(p);if(u)showIn($("pvw"),p.vis,u,true)}
+function renderVis(p){
+  const box=$("visBox");if(!box)return;
+  if(!p.vis){box.innerHTML='<p class="msg">鳴らした時に、配信画面へ画像や動画（GIFも）を出せます。</p>';return}
+  const v=p.vis,isV=v.type==="video";
+  box.innerHTML=`<label class="drop" id="vDrop">${isV?"動画（mp4・webm など）":"画像（png・jpg・gif・webp）"}をここにドロップ、または押して選ぶ<input id="vIn" type="file" accept="${isV?"video/*,.mp4,.webm,.mov":"image/*,.png,.jpg,.jpeg,.gif,.webp"}"></label>
+    <div id="vThumb"></div><div class="msg" id="vMsg"></div>
+    ${isV?`<label class="chk"><input type="checkbox" id="vAud" ${v.aud?"checked":""}> この動画の音も鳴らす（上の「音」が動画の音になります）</label>`:""}
+    <div class="row" style="margin-top:6px"><label style="font-size:12px;color:var(--sub)">場所</label><select id="vPos" style="min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 8px">${POSN.map(([k,n])=>`<option value="${k}"${v.pos===k?" selected":""}>${n}</option>`).join("")}</select>
+      <label style="font-size:12px;color:var(--sub)">出かた</label><select id="vAnim" style="min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 8px"><option value="pop"${v.anim==="pop"?" selected":""}>ポンッ</option><option value="fade"${v.anim==="fade"?" selected":""}>ふわっ</option><option value="up"${v.anim==="up"?" selected":""}>下から</option></select></div>
+    <div class="rng" style="margin-top:6px"><span style="font-size:12px;color:var(--sub);width:4em">大きさ</span><input id="vSize" type="range" min="15" max="100" value="${v.size||70}"><b id="vSizeV">${v.size||70}%</b></div>
+    ${isV?"":`<div class="rng"><span style="font-size:12px;color:var(--sub);width:4em">出す時間</span><input id="vDur" type="range" min="1" max="15" step=".5" value="${v.dur||3}"><b id="vDurV">${v.dur||3}秒</b></div>`}
+    <div class="pvw" id="pvw" title="配信画面のプレビュー"></div>
+    <div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" id="vTest" type="button">▶ 画面だけ試す</button></div>`;
+  const thumb=async()=>{const u=v.ext?await localURL(p):null;$("vThumb").innerHTML=u?(isV?`<video class="thumb" src="${u}" muted playsinline></video>`:`<img class="thumb" src="${u}" alt="">`):""};thumb();
+  const load=async f=>{const m=$("vMsg");if(f.size>200*1024*1024){m.className="msg ng";m.textContent="大きすぎます（200MBまで）";return}
+    if(isV!==/^video\//.test(f.type)&&f.type){m.className="msg ng";m.textContent=isV?"動画ファイルを選んでください":"画像ファイルを選んでください";return}
+    const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,isV?"mp4":"png"])[1].toLowerCase();await putClip("vis:"+p.id,f);v.ext=ext;v.ver=(v.ver||0)+1;save();
+    m.className="msg ok";m.textContent="入れました"+(relayOn?"（配信画面にも送りました）":"");thumb();relayMedia(p);
+    if(isV&&v.aud)await videoAudio(p,f);
+    if(/^新しい音$/.test(p.name)){p.name=f.name.replace(/\.[^.]+$/,"").slice(0,20);$("eName").value=p.name}renderPads();showLocal(p)};
+  const inp=$("vIn"),drop=$("vDrop");inp.onchange=()=>inp.files[0]&&load(inp.files[0]);
+  drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");const f=e.dataTransfer.files[0];if(f)load(f)});
+  $("vPos").onchange=e=>{v.pos=e.target.value;save();showLocal(p)};$("vAnim").onchange=e=>{v.anim=e.target.value;save();showLocal(p)};
+  $("vSize").oninput=e=>{v.size=+e.target.value;$("vSizeV").textContent=v.size+"%";save()};$("vSize").onchange=()=>showLocal(p);
+  if($("vDur"))$("vDur").oninput=e=>{v.dur=+e.target.value;$("vDurV").textContent=v.dur+"秒";save()};
+  if($("vAud"))$("vAud").onchange=async e=>{v.aud=e.target.checked;save();if(v.aud&&v.ext){const b=await getClip("vis:"+p.id);if(b)await videoAudio(p,b)}};
+  $("vTest").onclick=()=>{if(!v.ext){$("vMsg").className="msg ng";$("vMsg").textContent="先に"+(isV?"動画":"画像")+"を入れてください";return}showLocal(p);relayGo(p)};
+}
+async function videoAudio(p,blob){const m=$("vMsg");try{const buf=await masterGain().decodeAudioData(await blob.arrayBuffer());const wav=toWav(buf,0,Math.min(buf.duration,60));
+  if(clipUsedBySet(p.id)){const old=p.id;p.id=uid();if(selId===old)selId=p.id}await putClip(p.id,wav);p.src="video";p.trimS=0;p.trimE=0;p.ver=(p.ver||0)+1;save();
+  if(m){m.className="msg ok";m.textContent="動画の音も使うようにしました"}document.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.src==="video")));renderSrc(p)}
+  catch(e){if(m){m.className="msg ng";m.textContent="この動画には音が入っていないようです"}}}
+/* ================= send to the stream page (writes files into the 配信ツール folder) ================= */
+let relayDir=null,relayOn=false;
+const ldb=()=>new Promise((res,rej)=>{const q=indexedDB.open("liveTools.dir",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const ldbGet=async()=>{const d=await ldb();return new Promise(res=>{const q=d.transaction("h").objectStore("h").get("dir");q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})};
+const ldbPut=async v=>{const d=await ldb();return new Promise(res=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,"dir");t.oncomplete=res;t.onerror=res})};
+function relayPaint(t,c){$("relayBtn").textContent=relayOn?"✓ オン":"オンにする";$("relayBtn").className="btn sm "+(relayOn?"":"acc");if(t!=null){$("relayMsg").textContent=t;$("relayMsg").className="msg "+(c||"")}}
+async function writeFile(path,data){const parts=path.split("/");let d=relayDir;for(const x of parts.slice(0,-1))d=await d.getDirectoryHandle(x,{create:true});const fh=await d.getFileHandle(parts.pop(),{create:true});const w=await fh.createWritable();await w.write(data);await w.close()}
+const mediaPath=p=>`sb_media/${p.id}-${p.vis.ver||0}.${p.vis.ext}`;
+const obsOn=()=>!!(window.LiveGifts&&LiveGifts.obsReady());
+window.relayCfg=async()=>{const pads=S.pads.map(p=>({id:p.id,name:p.name,gift:p.gift,perCount:p.perCount,onFollow:!!p.onFollow,vis:p.vis&&p.vis.ext?{...p.vis,url:mediaPath(p)}:null}));
+  if(obsOn())LiveGifts.obsPush({sb:"cfg",pads});
+  if(!relayOn)return;
+  try{await writeFile("live/soundboard.js","window.__sbCfg&&window.__sbCfg("+JSON.stringify({v:Date.now(),pads})+");")}catch(e){relayOn=false;relayPaint("書き込めませんでした。もう一度「オンにする」を押してください","ng")}};
+const toDataURL=b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(b)});
+async function relayMedia(p){if(!p.vis||!p.vis.ext)return;try{const b=await getClip("vis:"+p.id);if(!b)return;
+  if(obsOn()&&b.size<25*1024*1024){const url=await toDataURL(b);if(url)LiveGifts.obsPush({sb:"media",id:p.id,ver:p.vis.ver||0,url})}
+  if(relayOn)await writeFile(mediaPath(p),b);relayCfg()}catch(e){}}
+let goN=0;async function relayGo(p){if(obsOn())LiveGifts.obsPush({sb:"go",id:p.id});if(!relayOn)return;try{await writeFile("live/soundboard_go.js","window.__sbGo&&window.__sbGo("+JSON.stringify({v:Date.now()+"-"+(++goN),id:p.id})+");")}catch(e){}}
+async function relayAll(){for(const p of S.pads)if(p.vis&&p.vis.ext)await relayMedia(p);await relayCfg()}
+$("relayBtn").onclick=async()=>{
+  if(location.protocol!=="file:"){relayPaint("ここ（Claudeのページ）では使えません。デスクトップの「サウンドボードを開く」から開いてください","ng");return}
+  try{
+    if(relayDir&&!relayOn&&(await relayDir.requestPermission({mode:"readwrite"}))==="granted"){relayOn=true;relayPaint("オン：画像・動画が配信画面に出ます","ok");relayAll();return}
+    const d=await window.showDirectoryPicker({id:"haishin",mode:"readwrite",startIn:"desktop"});let ok=true;try{await d.getFileHandle("soundboard.html")}catch(e){ok=false}
+    if(!ok){relayPaint("このフォルダではありません。デスクトップの「配信ツール」フォルダを選んでください","ng");return}
+    relayDir=d;relayOn=true;await ldbPut(d);relayPaint("オン：画像・動画が配信画面に出ます","ok");relayAll();
+  }catch(e){if(e&&e.name!=="AbortError")relayPaint("フォルダを使えませんでした","ng")}};
+$("relayObs").onclick=async()=>{if(!obsOn()){relayPaint("先に左下の「OBS連動」でOBSとつないでください","ng");return}const r=await LiveGifts.obsAdd("サウンドボード（画像・動画）");
+  relayPaint(r==="added"?"OBSの今のシーンに入れました。画像・動画はOBSにそのまま送られます（フォルダ選びは不要）":r==="exists"?"OBSにはもう入っています":"OBSに入れられませんでした（"+r+"）",r==="added"||r==="exists"?"ok":"ng");if(r==="added"||r==="exists")setTimeout(relayAll,2500)};
+$("relayLink").onclick=async()=>{const url=location.href.split(/[?#]/)[0]+"?stream=1";let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch(e){}
+  relayPaint(ok?"コピーしました。OBSやLIVE Studioで「ブラウザ／リンク」を追加して貼ってください（幅1080・高さ1920）":"コピーできませんでした："+url,ok?"ok":"ng")};
+if(!STREAM){let was=false;setInterval(()=>{const now=obsOn();if(now&&!was)relayAll();was=now},2000)}
+if(!STREAM)(async()=>{try{relayDir=await ldbGet();if(relayDir&&(await relayDir.queryPermission({mode:"readwrite"}))==="granted"){relayOn=true;relayPaint("オン：画像・動画が配信画面に出ます","ok");relayAll()}else relayPaint(relayDir?"「オンにする」を押すとオンになります（ブラウザを開き直すたびに1回）":"オフ（画像・動画を配信に出す時だけオンにしてください）")}catch(e){relayPaint("オフ")}})();
+/* ================= stream page: shows visuals only ================= */
+let streamPads=[];
+const obsMedia=new Map();
+function showStream(p){const sp=streamPads.find(x=>x.id===p.id)||p;if(!sp.vis)return;const viaObs=obsMedia.get(sp.id+":"+(sp.vis.ver||0));const url=viaObs||(sp.vis.url?sp.vis.url+"?"+(sp.vis.ver||0):null);if(url)showIn($("stage"),sp.vis,url,true)}
+if(STREAM)addEventListener("liveToolsLive",e=>{const o=e.detail||{};if(o.sb==="cfg"){streamPads=o.pads||[];S.pads=streamPads.map(x=>({...x,src:"sfx"}))}else if(o.sb==="media"&&o.url){obsMedia.set(o.id+":"+o.ver,o.url)}else if(o.sb==="go"){const p=streamPads.find(x=>x.id===o.id);if(p)showStream(p)}});
+if(STREAM){
+  document.documentElement.style.background="transparent";document.documentElement.style.colorScheme="normal";
+  let lastCfg=0,lastGo=null;
+  window.__sbCfg=o=>{if(!o||o.v===lastCfg)return;lastCfg=o.v;streamPads=o.pads||[];S.pads=streamPads.map(x=>({...x,src:"sfx"}))};
+  window.__sbGo=o=>{if(!o||o.v===lastGo)return;const first=lastGo===null;lastGo=o.v;if(first&&Date.now()-parseInt(o.v)>3000)return;const p=streamPads.find(x=>x.id===o.id);if(p)showStream(p)};
+  const poll=(name,ms)=>{let el=null;const go=()=>{if(el)el.remove();el=document.createElement("script");el.src="live/"+name+".js?"+Date.now();el.onerror=()=>{};document.head.appendChild(el)};go();setInterval(go,ms)};
+  if(location.protocol==="file:"){poll("soundboard",1500);poll("soundboard_go",250)}
+}
+renderPads();renderEditor();
+}
+</script>
+</body>
+</html>

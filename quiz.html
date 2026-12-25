@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<script src="quiz_more.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイズ大会</title>
+<meta name="claude:search" content="TikTok LIVEのコメントで答える数学クイズ大会。上に問題文、真ん中に回答した人のアイコン・名前・秒数、下にランキングとポイント。制限時間（初期15秒）、問題数、難しさ、得点の付け方を設定できるポップな配信ツール。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--pink:#ff4f9a;--yel:#ffd23f;--blue:#38bdf8;--pur:#7c4dff;--mint:#2ee6a6;--ink:#2b1a4a;--sub:#7a6a99}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff4fa;color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:3px solid #ffd6ea}
+.top h1{margin:0;font-size:22px;line-height:1.1;color:var(--pink);flex:1 1 auto}
+.top small{display:block;font:800 12px/1.4 "M PLUS Rounded 1c",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;font-weight:800;text-decoration:none;padding:10px 4px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:3px solid var(--ink);background:#fff;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--pur);outline-offset:2px}
+.btn.pk{background:var(--pink);color:#fff}.btn.ye{background:var(--yel)}.btn.bl{background:var(--blue);color:#fff}
+.btn.sm{min-height:38px;padding:0 14px;font-size:13px}
+.conn{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:2px solid #e3d6f0;color:var(--sub)}
+.conn.ok{color:#0a8a5a;border-color:#7fe0b8;background:#e6fff4}
+body.stream .top,body.stream .below{display:none}
+body.stream{background:transparent}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← ツール一覧</a>
+  <h1 class="dg">クイズ大会<small>コメントで数字を答えよう！早く正解するほど高得点</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn" id="streamBtn" type="button">配信モード</button>
+  <button class="btn ye" id="openSet" type="button">設定</button>
+</header>
+
+<style>
+.stage{max-width:600px;margin:0 auto;padding:10px}
+body.stream .stage{padding:0;max-width:none}
+.wrap{position:relative;width:100%;overflow:hidden;border-radius:26px}
+body.stream .wrap{border-radius:0;margin:0 auto}
+.view{position:absolute;left:0;top:0;width:600px;height:960px;transform-origin:0 0;overflow:hidden;padding:16px;display:grid;grid-template-rows:286px 1fr 272px;gap:12px;
+  background:radial-gradient(circle at 15% 10%,#ffe3f1 0 120px,transparent 121px),radial-gradient(circle at 90% 30%,#dff4ff 0 90px,transparent 91px),radial-gradient(circle at 10% 80%,#fff3c4 0 110px,transparent 111px),linear-gradient(160deg,#ff8fc4,#b18cff 50%,#6cc8ff)}
+body.bg-clear .view{background:transparent}body.bg-green .view{background:#00ff00}
+.dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.35) 2px,transparent 2.5px);background-size:22px 22px;animation:drift 20s linear infinite}
+body.bg-clear .dots,body.bg-green .dots{display:none}
+@keyframes drift{to{background-position:220px 220px}}
+.card{position:relative;background:#fff;border-radius:26px;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);overflow:hidden}
+/* question */
+.qbox{display:flex;flex-direction:column;padding:14px 18px 16px}
+.qhead{display:flex;align-items:center;gap:8px}
+.qno{padding:4px 14px;border-radius:999px;background:var(--pur);color:#fff;font:400 22px/1.2 "Dela Gothic One",sans-serif;box-shadow:0 3px 0 var(--ink)}
+.chip{padding:4px 12px;border-radius:999px;background:var(--yel);border:3px solid var(--ink);font-weight:900;font-size:15px}
+.lvchip{padding:4px 12px;border-radius:999px;background:#e9fbff;border:3px solid var(--ink);font-weight:900;font-size:13px}
+.timer{margin-left:auto;position:relative;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pink) calc(var(--p,1)*360deg),#ffe3f1 0);border:4px solid var(--ink)}
+.timer::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.timer b{position:relative;font:400 30px/1 "Dela Gothic One",sans-serif}
+.timer.hurry{animation:wob .5s ease-in-out infinite}.timer.hurry b{color:var(--pink)}
+@keyframes wob{25%{transform:rotate(-8deg) scale(1.08)}75%{transform:rotate(8deg) scale(1.08)}}
+.qtext{flex:1;display:grid;place-items:center;text-align:center;padding:4px 0 0;min-height:0}
+.qtext p{margin:0;font:400 52px/1.2 "Dela Gothic One",sans-serif;letter-spacing:.02em;word-break:keep-all;overflow-wrap:anywhere}
+.qtext p.mid{font-size:42px}.qtext p.long{font-size:34px}.qtext p.xl{font-size:27px}
+.qtext small{display:block;font:900 18px/1.4 "M PLUS Rounded 1c",sans-serif;color:var(--sub);margin-top:6px}
+.qtext .pop{animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popin{0%{transform:scale(.3) rotate(-6deg);opacity:0}100%{transform:none;opacity:1}}
+.ans{display:inline-block;margin-top:4px;padding:2px 26px;border-radius:20px;background:var(--mint);border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);font:400 50px/1.25 "Dela Gothic One",sans-serif}
+.slot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.slot .lab{font:900 18px/1 "M PLUS Rounded 1c",sans-serif;color:var(--sub)}
+.reel{position:relative;width:340px;height:92px;border-radius:22px;border:5px solid var(--ink);background:#fff;box-shadow:0 6px 0 var(--ink),inset 0 10px 14px rgba(0,0,0,.12);overflow:hidden;display:grid;place-items:center}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:22px;z-index:1;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(#fff,transparent)}.reel::after{bottom:0;background:linear-gradient(transparent,#fff)}
+.reel b{font:400 52px/1 "Dela Gothic One",sans-serif;color:var(--c);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;animation:roll .08s linear}
+.reel.done{animation:hit .5s cubic-bezier(.2,1.6,.4,1)}
+.reel.done b{animation:none}
+@keyframes roll{from{transform:translateY(-60%);opacity:.3}to{transform:none;opacity:1}}
+@keyframes hit{0%{transform:scale(1)}40%{transform:scale(1.15) rotate(-3deg)}100%{transform:none}}
+.stars{font-size:26px;letter-spacing:4px;color:#ffc400;-webkit-text-stroke:1.5px var(--ink);min-height:30px}
+.mult{display:inline-block;padding:2px 14px;border-radius:999px;background:var(--pink);color:#fff;font:400 22px/1.4 "Dela Gothic One",sans-serif;border:3px solid var(--ink);opacity:0;transform:scale(.4)}
+.mult.on{opacity:1;transform:none;transition:all .4s cubic-bezier(.2,1.6,.4,1)}
+.feed li.wait{background:#fff}
+.feed .od{flex:none;width:30px;font:400 18px/1 "Dela Gothic One",sans-serif;color:var(--pur);text-align:center}
+.feed li .fp,.feed li .mk{transition:opacity .3s,transform .3s}
+.feed li.wait .fp,.feed li.wait .mk{opacity:0;transform:scale(.3)}
+.feed li.rv{animation:flip .45s ease-out}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.more{flex:none;text-align:center;font-weight:900;color:var(--sub);font-size:15px;list-style:none}
+.qtext p.cq{margin:0;font:400 24px/1.3 "Dela Gothic One",sans-serif;text-align:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px;width:100%}
+.opt{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:17px;line-height:1.2;text-align:left;transition:opacity .3s,transform .3s}
+.opt b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pur);color:#fff;font:400 17px/1 "Dela Gothic One",sans-serif}
+.opt:nth-child(2) b{background:var(--pink)}.opt:nth-child(3) b{background:#10b77a}.opt:nth-child(4) b{background:#f59e0b}
+.opt span{overflow:hidden;text-overflow:ellipsis}
+.opt.right{background:#d9fff0;transform:scale(1.04);box-shadow:0 0 0 4px var(--mint)}
+.opt.dim{opacity:.35}
+.ic{display:flex;gap:12px;align-items:center;width:100%}
+.icimg{flex:none}.icimg img{display:block;height:156px;width:auto;max-width:140px;object-fit:contain;border-radius:10px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:#222}
+.icr{flex:1;display:flex;flex-direction:column;gap:5px}
+.icr .cq{font-size:19px!important;line-height:1.2!important;text-align:left!important}
+.opts.one{grid-template-columns:1fr;gap:4px;margin:0}
+.opts.one .opt{padding:1px 8px;font-size:15px;min-height:30px;white-space:nowrap}
+.opts.one .opt b{width:22px;height:22px;font-size:13px}
+.okbar{margin-top:2px;font-weight:900;font-size:17px;color:#0a8a5a}
+.imgq{display:grid;place-items:center;height:128px}
+.imgq svg{height:124px;width:auto;border-radius:12px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.imgq .emo{font-size:104px;line-height:1;filter:drop-shadow(0 5px 0 rgba(43,26,74,.25))}
+.imgq.sm{height:74px}.imgq.sm svg{height:74px}.imgq.sm .emo{font-size:62px}
+.qtext small.it{font-size:19px;color:var(--ink);margin-top:6px}
+.ans.sm{font-size:34px}
+.bd{font-style:normal;display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font:900 12px/1.6 "M PLUS Rounded 1c",sans-serif;vertical-align:middle;border:2px solid var(--ink)}
+.bd.fire{background:#ffe1cc}.bd.dbl{background:var(--pink);color:#fff}.bd.sh{background:#dff4ff}
+.rrow.down{background:#ffe3ea}
+.rrow .gain.neg{background:#6b5a8a}
+.toasts{position:absolute;left:30px;right:30px;top:300px;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:3}
+.toast{padding:10px 16px;border-radius:18px;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:#fff;font-weight:900;font-size:19px;line-height:1.35;text-align:center;animation:tin .5s cubic-bezier(.2,1.5,.4,1)}
+.toast em{font-style:normal;font-family:"Dela Gothic One",sans-serif;font-size:24px}
+.toast.plus{background:#e6fff4}.toast.dbl{background:#ffe3f1}.toast.dbl em{color:var(--pink)}.toast.sh{background:#e2f5ff}.toast.atk{background:#2b1a4a;color:#fff}.toast.atk em{color:#ff8aa8}
+.toast.out{opacity:0;transform:translateY(-10px);transition:all .4s}
+@keyframes tin{0%{opacity:0;transform:scale(.6) translateY(20px)}100%{opacity:1;transform:none}}
+.view.shk{animation:shk .45s linear}
+@keyframes shk{20%{translate:-8px 3px}40%{translate:7px -4px}60%{translate:-5px 2px}80%{translate:3px -1px}}
+.grule{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.4fr) 80px auto;gap:6px;align-items:end;padding:8px;border:3px solid #f0e3f6;border-radius:16px;margin-bottom:6px}
+.crule{display:grid;grid-template-columns:110px 80px minmax(0,2fr) minmax(0,1.2fr) auto;gap:6px;align-items:end;padding:8px;border:3px solid #f0e3f6;border-radius:16px;margin-bottom:6px}
+.crule .full{grid-column:3/5}
+@media(max-width:640px){.grule,.crule{grid-template-columns:1fr 1fr}.crule .full{grid-column:1/-1}}
+.grule .field,.crule .field{margin:0}
+.hintbar{position:absolute;left:0;right:0;bottom:0;height:8px;background:#ffe3f1}
+.hintbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yel));transform-origin:left}
+/* feed */
+.fbox{display:flex;flex-direction:column;padding:10px 12px}
+.ftitle{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:16px;padding:0 4px 6px}
+.ftitle b{font-family:"Dela Gothic One",sans-serif;font-weight:400;color:var(--pink)}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;overflow:hidden;flex:1}
+.feed li{display:flex;align-items:center;gap:10px;padding:3px 10px;flex:none;border-radius:16px;border:3px solid var(--ink);background:#f3fff9;animation:slide .45s cubic-bezier(.2,1.4,.4,1)}
+.feed li.ng{background:#f5f2fa;opacity:.7}
+.feed li.first{background:linear-gradient(90deg,#fff6c8,#ffe08a)}
+@keyframes slide{0%{transform:translateX(-60px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.av{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--c,#ffb3d6) center/cover;display:grid;place-items:center;font:400 20px/1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.feed .av{width:38px;height:38px;font-size:17px}
+.fn{flex:1;font-weight:900;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn small{display:block;font-size:12px;color:var(--sub);font-weight:800}
+.ft{font:400 22px/1 "Dela Gothic One",sans-serif;white-space:nowrap}
+.ft small{font-size:13px}
+.fp{min-width:64px;text-align:center;padding:4px 8px;border-radius:999px;background:var(--pink);color:#fff;font:400 17px/1.2 "Dela Gothic One",sans-serif}
+.ng .fp{background:#c9bfdc}
+.mk{font:400 22px/1 "Dela Gothic One",sans-serif;width:30px;text-align:center}
+.ok .mk{color:#10b77a}.ng .mk{color:#b6a9cf}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--sub);font-weight:900;font-size:20px}
+.empty b{display:block;font:400 34px/1.3 "Dela Gothic One",sans-serif;color:var(--pur)}
+/* ranking */
+.rbox{padding:10px 12px}
+.rtitle{display:flex;align-items:center;gap:8px;font:400 22px/1 "Dela Gothic One",sans-serif;padding:2px 4px 8px}
+.rtitle small{font:900 13px "M PLUS Rounded 1c",sans-serif;color:var(--sub);margin-left:auto}
+.rank{position:relative;height:220px}
+.rrow{position:absolute;left:0;right:0;height:40px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-radius:14px;border:3px solid var(--ink);background:#fff;transition:transform .7s cubic-bezier(.3,1.3,.5,1),background .3s}
+.rrow.up{background:#e6fff4}
+.rrow .no{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font:400 18px/1 "Dela Gothic One",sans-serif;background:#efe8fb}
+.rrow:nth-child(n) .no{}
+.rrow.r1 .no{background:linear-gradient(180deg,#fff2a8,#f5b800);box-shadow:inset 0 0 0 2px #fff}
+.rrow.r2 .no{background:linear-gradient(180deg,#f4f6fb,#b5bfd0)}
+.rrow.r3 .no{background:linear-gradient(180deg,#ffd9b8,#d4823e)}
+.rrow.r1{background:#fff8d6}
+.rrow .av{width:32px;height:32px;font-size:15px;border-width:2px}
+.rrow .nm{flex:1;font-weight:900;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .pt{font:400 22px/1 "Dela Gothic One",sans-serif;color:var(--pur)}
+.rrow .pt small{font-size:12px;margin-left:2px}
+.rrow .gain{position:absolute;right:90px;top:6px;padding:2px 8px;border-radius:999px;background:var(--pink);color:#fff;font:400 14px/1.3 "Dela Gothic One",sans-serif;animation:gain 1.6s ease-out forwards}
+@keyframes gain{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+/* overlays */
+.big{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
+.big p{margin:0;font:400 92px/1.05 "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink);opacity:0}
+.big p small{display:block;font-size:30px;-webkit-text-stroke:4px var(--ink);margin-top:10px}
+.big p.go{animation:bigpop 1.8s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes bigpop{0%{opacity:0;transform:scale(.3) rotate(-10deg)}15%{opacity:1;transform:scale(1.1) rotate(3deg)}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
+.podium{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(43,26,74,.55);backdrop-filter:blur(3px)}
+.podium.on{display:flex;animation:fadein .4s}
+@keyframes fadein{from{opacity:0}}
+.podium h2{margin:0;font:400 54px/1.1 "Dela Gothic One",sans-serif;color:var(--yel);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
+.pods{display:flex;align-items:flex-end;gap:10px}
+.pod{width:170px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:rise .8s cubic-bezier(.2,1.4,.4,1) both}
+.pod .av{width:84px;height:84px;font-size:36px;border-width:4px}
+.pod .nm{max-width:100%;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .blk{width:100%;border-radius:18px 18px 0 0;border:4px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:10px;font:400 44px/1 "Dela Gothic One",sans-serif}
+.pod .blk small{font-size:20px;margin-top:6px}
+.pod.p1 .blk{height:220px;background:linear-gradient(180deg,#fff2a8,#f5b800)}
+.pod.p2 .blk{height:160px;background:linear-gradient(180deg,#f4f6fb,#b5bfd0)}
+.pod.p3 .blk{height:120px;background:linear-gradient(180deg,#ffd9b8,#d4823e)}
+.pod.p1{animation-delay:.5s}.pod.p2{animation-delay:.25s}
+@keyframes rise{from{opacity:0;transform:translateY(80px)}}
+.podium .nx{font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 var(--ink)}
+#fx{position:absolute;inset:0;width:600px;height:960px;pointer-events:none}
+</style>
+<main class="stage">
+  <div class="wrap" id="wrap">
+    <div class="view" id="view">
+      <div class="dots"></div>
+      <section class="card qbox" aria-label="問題">
+        <div class="qhead"><span class="qno" id="qno">Q1</span><span class="chip" id="subjChip">クイズ</span><span class="lvchip" id="lvchip">ふつう</span><div class="timer" id="timer"><b id="tsec">15</b></div></div>
+        <div class="qtext" id="qtext"></div>
+        <div class="hintbar"><i id="tbar"></i></div>
+      </section>
+      <section class="card fbox" aria-label="回答した人">
+        <div class="ftitle"><span>回答した人（早い順）</span><span id="feedCnt"></span></div>
+        <ul class="feed" id="feed"></ul>
+      </section>
+      <section class="card rbox" aria-label="ランキング">
+        <div class="rtitle">ランキング<small id="rsub">ポイント</small></div>
+        <div class="rank" id="rank"></div>
+      </section>
+      <div class="toasts" id="toasts"></div>
+      <div class="big"><p id="big"></p></div>
+      <div class="podium" id="podium"><h2>結果発表！</h2><div class="pods" id="pods"></div><p class="nx" id="nx"></p></div>
+      <canvas id="fx" width="600" height="960"></canvas>
+    </div>
+  </div>
+
+<style>
+.below{margin-top:14px;padding:14px;border-radius:20px;background:#fff;border:3px solid #ffd6ea}
+.below h2{margin:0 0 10px;font-size:15px;color:var(--sub);font-weight:900}
+.trow{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:12px;color:var(--sub);margin:10px 0 0;font-weight:800}
+.log{list-style:none;margin:0;padding:0;font-size:13px;max-height:120px;overflow:auto;font-weight:800;color:#5a4a78}
+.log li{padding:4px 0;border-bottom:1px solid #f3e6f7}
+</style>
+  <section class="below">
+    <h2>進行</h2>
+    <div class="trow">
+      <button class="btn pk" type="button" id="startBtn">スタート</button>
+      <button class="btn sm" type="button" id="skipBtn">次の問題へ</button>
+      <button class="btn sm" type="button" id="stopBtn">止める</button>
+      <button class="btn sm" type="button" id="resetBtn">ポイントを0に戻す</button>
+    </div>
+    <h2 style="margin-top:14px">テスト（コメントの代わり）</h2>
+    <div class="trow">
+      <button class="btn sm bl" type="button" id="tOk">だれかが正解</button>
+      <button class="btn sm" type="button" id="tNg">だれかが不正解</button>
+      <button class="btn sm" type="button" id="tMany">10人が回答</button>
+    </div>
+    <h2 style="margin-top:14px">ギフトのテスト</h2>
+    <div class="trow" id="giftTests"></div>
+    <p class="note">最初に入っている設定はサンプルです。設定から変えられます。</p>
+  </section>
+  <section class="below"><h2>ログ</h2><ul class="log" id="log"></ul></section>
+</main>
+
+<style>
+.set{position:fixed;inset:0;z-index:20;display:none;background:rgba(43,26,74,.5);backdrop-filter:blur(6px);overflow:auto;padding:16px}
+.set.on{display:block}
+.sbox{max-width:720px;margin:0 auto;background:#fff;border:4px solid var(--ink);border-radius:26px;padding:18px;box-shadow:0 8px 0 var(--ink)}
+.shead{display:flex;align-items:center;gap:10px}
+.sbox h2{margin:0;font-size:28px;color:var(--pink);flex:1}
+.sbox h3{margin:22px 0 6px;font-size:18px;font-weight:900}
+.hint{margin:0 0 10px;font-size:13px;color:var(--sub);font-weight:800}
+.field{margin-bottom:10px}
+.field label{font-size:12px;color:var(--sub);display:block;line-height:1.3;margin-bottom:3px;font-weight:900}
+.field input,.field select{min-height:44px;font-size:16px;padding:0 12px;border-radius:14px;border:3px solid #e3d6f0;background:#fff;width:100%;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 10px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--sub);font-weight:800}.status.ok{color:#0a8a5a}.status.ng{color:#d0245a}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:3px dashed #f0e3f6}
+.hide,[hidden]{display:none!important}
+</style>
+<div class="set" id="set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sbox">
+    <div class="shead"><h2 class="dg" id="setTitle">設定</h2><button class="btn ye" id="closeSet" type="button">閉じる</button></div>
+
+    <h3>セット</h3>
+    <p class="hint">今の設定に名前を付けて保存しておくと、選ぶだけでその設定に切り替わります（TikTokとのつなぎ方とポイントは含みません）。</p>
+    <div class="grid2">
+      <div class="field"><label for="psel">保存したセット</label><select id="psel"></select></div>
+      <div class="field"><label for="pname">セットの名前</label><input id="pname" type="text" placeholder="例：むずかしい10問"></div>
+    </div>
+    <div class="row2"><button class="btn sm pk" id="psave" type="button">この名前で保存</button><button class="btn sm" id="pdel" type="button">選んだセットを削除</button><span class="status" id="pstat"></span></div>
+
+    <h3>科目</h3>
+    <p class="hint">数字が大きいほど出やすくなります。0にするとその科目は出ません。2つ以上の科目が出るときは、毎問「ジャンルスロット」が回ります。</p>
+    <div class="grid2" id="sws"></div>
+    <div class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>同じ問題は出ません（そのジャンルを全部出し切ったら最初から）</span><button type="button" class="btn" id="usedReset">出題履歴をリセット</button><span id="usedInfo"></span></div>
+
+    <h3>問題</h3>
+    <div class="grid2">
+      <div class="field"><label for="secs">制限時間（秒）</label><input id="secs" type="number" min="5" max="120"></div>
+      <div class="field"><label for="count">全何問（1ラウンド）</label><select id="count"><option value="5">5問</option><option value="10">10問</option><option value="15">15問</option><option value="20">20問</option><option value="30">30問</option><option value="50">50問</option></select></div>
+      <div class="field"><label for="diffMode">難易度の決め方</label><select id="diffMode"><option value="slot">スロットで毎問決める</option><option value="fixed">ずっと同じ難易度（全科目）</option></select></div>
+      <div class="field" id="fFixed"><label for="fixedLv">難易度</label><select id="fixedLv"><option value="1">超簡単</option><option value="2">簡単</option><option value="3">普通</option><option value="4">激ムズ</option><option value="5">超激ムズ</option></select></div>
+      <div class="field"><label for="gap">答えを見せる時間（秒）</label><input id="gap" type="number" min="2" max="30"></div>
+      <div class="field"><label for="after">ラウンドが終わったら</label><select id="after"><option value="auto">結果を見せて、自動で次のラウンド</option><option value="stop">結果を見せて止まる</option></select></div>
+      <div class="field"><label for="carry">次のラウンドのポイント</label><select id="carry"><option value="0">0からやり直し</option><option value="1">引き継ぐ</option></select></div>
+    </div>
+
+    <div id="secWt">
+    <h3>難易度の出る確率</h3>
+    <p class="hint">全部の科目に効きます。数字の割合で出やすさが決まり、0にするとその難易度は出ません（右の％が実際の確率）。その科目にその難易度の問題がないときは、いちばん近い難易度が出ます。</p>
+    <div class="grid2" id="wts"></div>
+    <p class="status" id="wtSum"></p>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="mult">難しいほどポイントアップ</label><select id="mult"><option value="1">する（超簡単×1・簡単×1.5・普通×2・激ムズ×3・超激ムズ×5）</option><option value="0">しない</option></select></div>
+      <div class="field"><label for="extra">難しい問題は制限時間をのばす</label><select id="extra"><option value="0">のばさない</option><option value="1">のばす（普通＋5秒・激ムズ＋10秒・超激ムズ＋15秒）</option></select></div>
+    </div>
+
+    <h3>ポイント</h3>
+    <p class="hint">正解すると「基本」＋「早さボーナス（残り時間が多いほど多い）」。いちばん早く正解した人には「1着ボーナス」も付きます。1問につき、最初のコメントだけが回答になります。</p>
+    <div class="grid2">
+      <div class="field"><label for="base">基本ポイント</label><input id="base" type="number" min="0" max="1000"></div>
+      <div class="field"><label for="speed">早さボーナス（最大）</label><input id="speed" type="number" min="0" max="1000"></div>
+      <div class="field"><label for="first">1着ボーナス</label><input id="first" type="number" min="0" max="1000"></div>
+      <div class="field"><label for="rankN">ランキングに出す人数</label><select id="rankN"><option value="3">3人</option><option value="5">5人</option></select></div>
+    </div>
+
+    <div class="grid2">
+      <div class="field"><label for="minus">まちがえたときのマイナス</label><input id="minus" type="number" min="0" max="1000"></div>
+      <div class="field"><label for="streakBonus">連続正解ボーナス（1連続ごと）</label><input id="streakBonus" type="number" min="0" max="1000"></div>
+    </div>
+    <p class="hint">連続正解ボーナス：2連続目から「ボーナス×(連続数−1)」が足されます。まちがえると連続記録が0に戻ります（ポイントは0より下になりません）。</p>
+
+    <h3>ギフトで起こるイベント</h3>
+    <p class="hint">「ギフト名」はTikTokでの英語名（例：Rose）。イベントの種類：<br>・<b>ポイントプラス</b>：送った人に＋数値pt<br>・<b>次の正解ポイント2倍</b>：送った人が次に答えた問題で正解すると2倍<br>・<b>連続記録キープ</b>：送った人が次にまちがえても連続記録が消えない（1回分）<br>・<b>上位の人を妨害</b>：送った人以外でいちばん上の人から−数値pt</p>
+    <div id="grules"></div>
+    <button class="btn sm" id="addGift" type="button">＋ ギフトを追加</button>
+
+    <h3>自分で問題を追加</h3>
+    <p class="hint">「答え」にカンマで区切って別の言い方も書くと、どれでも正解になります（例：ネッシー,ねっしー）。「選択肢」に答え以外を3つカンマ区切りで書くと、4択問題になります。ブロスタのステージ名などを足すのにどうぞ。</p>
+    <div id="crules"></div>
+    <button class="btn sm" id="addCustom" type="button">＋ 問題を追加</button>
+
+    <h3>見た目と音</h3>
+    <div class="grid2">
+      <div class="field"><label for="bgSel">背景</label><select id="bgSel"><option value="pop">ポップ（そのまま）</option><option value="clear">透明（配信に重ねる）</option><option value="green">グリーンバック</option></select></div>
+      <div class="field"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+    </div>
+
+    <h3>TikTok LIVEとつなぐ</h3>
+    <p class="hint">このファイルを自分のPCで開いて（OBSのブラウザソースなど）、ここから接続します。Claudeのページの中では接続できません。</p>
+    <div class="grid2">
+      <div class="field"><label for="cmode">つなぎ方</label>
+        <select id="cmode"><option value="tikfinity">TikFinity（PCアプリ）</option><option value="tiktool">TikTool API（ユーザー名とAPIキー）</option><option value="custom">URLを直接入れる</option></select></div>
+      <div class="field" id="fUrl"><label for="wsUrl">WebSocketのURL</label><input id="wsUrl" type="text" spellcheck="false"></div>
+      <div class="field hide" id="fUser"><label for="ttUser">TikTokのユーザー名（@なし）</label><input id="ttUser" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="field hide" id="fKey"><label for="ttKey">APIキー</label><input id="ttKey" type="password" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="row2"><button class="btn sm pk" id="wsBtn" type="button">接続する</button><label class="row2" style="gap:6px;font-size:13px;color:var(--sub);font-weight:800"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+
+    <div class="sfoot"><button class="btn sm" id="resetAll" type="button">最初の設定に戻す</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="quizShow.v1";
+const DEF={sw:{math:30,eng:10,anime:10,bs:10,home:10,fruit:10,flag:10,uma:10,geo:10,hist:10,sci:10,kanji:10,kotowaza:10,trivia:10,sports:10,nazo:10},minus:20,streakBonus:10,
+  gifts:[{gift:"Rose",label:"バラ",ev:"plus",v:10},{gift:"Doughnut",label:"ドーナツ",ev:"double",v:0},{gift:"Hand Hearts",label:"ハンドハート",ev:"shield",v:0},{gift:"Perfume",label:"香水",ev:"attack",v:50}],custom:[],
+  secs:15,count:"10",diffMode:"slot",fixedLv:"3",wt:[15,25,30,20,10],mult:"1",extra:"0",gap:5,after:"auto",carry:"0",base:50,speed:50,first:20,rankN:"5",bg:"pop",sound:"on",
+  cmode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S={...structuredClone(DEF),...(S||{})};S.sw={...DEF.sw,...S.sw};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);S.sw={...DEF.sw,...S.sw};save()}}
+
+/* ===== fit ===== */
+const view=$("view"),wrap=$("wrap");
+function fit(){const st=document.body.classList.contains("stream");let w=wrap.parentElement.clientWidth;if(st)w=Math.min(innerWidth,innerHeight*600/960);else w=Math.min(w,600);wrap.style.width=w+"px";wrap.style.height=w*1.6+"px";view.style.transform=`scale(${w/600})`}
+addEventListener("resize",fit);fit();
+
+/* ===== sound ===== */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+addEventListener("pointerdown",()=>ac(),{once:true});
+const on=()=>S.sound==="on"&&ac();
+function tones(list,type,gap,len,vol){if(!on())return;const now=AC.currentTime;list.forEach((f,i)=>{if(!f)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const t=now+i*gap;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.02)})}
+const sOk=()=>tones([1047,1568],"triangle",.07,.22,.12);
+const sNg=()=>tones([220,196],"square",.08,.14,.035);
+const sTick=()=>tones([1200],"square",0,.05,.04);
+const sQ=()=>tones([523,659,784,1047],"triangle",.07,.25,.1);
+const sEnd=()=>tones([784,659,523],"square",.1,.2,.04);
+const sAns=()=>tones([659,784,1047,1319],"triangle",.09,.35,.12);
+const sFan=()=>{tones([523,659,784,1047,784,1047,1319,1568],"square",.12,.4,.05);tones([262,330,392,523,392,523,659,784],"triangle",.12,.6,.1)};
+
+/* ===== questions (math, 5 levels) ===== */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.random()*a.length|0];
+const OPS=s=>s.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−").replace(/\s*([+−×÷=])\s*/g," $1 ");
+const Qx=(t,a,s)=>({t:OPS(t),a,s});
+const neg=n=>n<0?`(${n})`:`${n}`;
+const GEN={
+  1:[()=>{const a=ri(1,9),b=ri(1,9);return Qx(`${a}+${b}`,a+b)},
+     ()=>{const a=ri(6,18),b=ri(1,Math.min(9,a-1));return Qx(`${a}-${b}`,a-b)},
+     ()=>{const a=ri(1,5),b=ri(1,5);return Qx(`${a}*${b}`,a*b)},
+     ()=>{const b=ri(1,9);return Qx(`10-${b}`,10-b)},
+     ()=>{const a=ri(10,20),b=ri(1,9);return Qx(`${a}+${b}`,a+b)}],
+  2:[()=>{const a=ri(11,60),b=ri(11,39);return Qx(`${a}+${b}`,a+b)},
+     ()=>{const a=ri(40,99),b=ri(11,a-5);return Qx(`${a}-${b}`,a-b)},
+     ()=>{const a=ri(2,9),b=ri(2,9);return Qx(`${a}*${b}`,a*b)},
+     ()=>{const b=ri(2,9),q=ri(2,9);return Qx(`${b*q}/${b}`,q)},
+     ()=>{const a=ri(10,40),b=ri(5,30),c=ri(1,Math.min(30,a+b-1));return Qx(`${a}+${b}-${c}`,a+b-c)},
+     ()=>{const a=ri(30,60),b=ri(5,20),c=ri(5,20);return Qx(`${a}-${b}+${c}`,a-b+c)}],
+  3:[()=>{const a=ri(2,30),b=ri(2,9),c=ri(2,9);return Qx(`${a}+${b}*${c}`,a+b*c)},
+     ()=>{const b=ri(2,9),c=ri(2,9),a=b*c+ri(1,40);return Qx(`${a}-${b}*${c}`,a-b*c)},
+     ()=>{const a=ri(2,15),b=ri(2,15),c=ri(2,9);return Qx(`(${a}+${b})*${c}`,(a+b)*c)},
+     ()=>{const b=ri(2,12),a=b+ri(2,12),c=ri(2,9);return Qx(`(${a}-${b})*${c}`,(a-b)*c)},
+     ()=>{const b=ri(2,9),q=ri(2,12),c=ri(2,30);return Qx(`${b*q}/${b}+${c}`,q+c)},
+     ()=>{const c=ri(2,9),q=ri(2,9),a=q+ri(5,50);return Qx(`${a}-${c*q}/${c}`,a-q)},
+     ()=>{const a=ri(20,90),b=ri(20,90),c=ri(10,Math.min(90,a+b-1));return Qx(`${a}+${b}-${c}`,a+b-c)},
+     ()=>{const a=ri(12,49),b=ri(3,9);return Qx(`${a}*${b}`,a*b)},
+     ()=>{const p=pick([10,20,25,50,75]),n=pick([40,60,80,120,200,240,400]);return{t:`${n} の ${p}% は？`,a:n*p/100}}],
+  4:[()=>{const a=ri(3,12),b=ri(3,12),d=ri(2,9),q=ri(2,Math.min(9,a*b-1));return Qx(`${a}*${b}-${d*q}/${d}`,a*b-q)},
+     ()=>{const c=ri(3,9),k=ri(3,12),a=ri(5,c*k-5),d=ri(1,k-1);return Qx(`(${a}+${c*k-a})/${c}-${d}`,k-d)},
+     ()=>{const b=ri(3,9),c=ri(3,9),a=b*c+ri(10,80),d=ri(5,40);return Qx(`${a}-${b}*${c}+${d}`,a-b*c+d)},
+     ()=>{const p=ri(2,9),r=ri(2,10),q=r+ri(2,10),t=ri(2,9),k=ri(2,9);return Qx(`${p}*(${q}-${r})+${t*k}/${t}`,p*(q-r)+k)},
+     ()=>{const a=ri(12,39),b=ri(11,19);return Qx(`${a}*${b}`,a*b)},
+     ()=>{const x=ri(2,15),a=ri(2,9),b=ri(1,30);return Qx(`${a}x+${b}=${a*x+b}`,x,"x はいくつ？")},
+     ()=>{const a=ri(11,20),b=ri(2,9);return Qx(`${a}²-${b}²`,a*a-b*b)},
+     ()=>{const a=ri(2,9),b=ri(3,9),c=ri(10,60);return{t:`(−${a}) × ${b} + ${c}`,a:-a*b+c}}],
+  5:[()=>{const b=ri(2,9),q=ri(2,9),c=ri(1,9),d=ri(2,9),X=(q+c)*d,f=ri(2,6),e=X%f+f*ri(1,Math.max(1,Math.floor((X-1)/f)-1));if(e>=X)return GEN[5][1]();return Qx(`{(${b*q}/${b}+${c})*${d}-${e}}/${f}`,(X-e)/f)},
+     ()=>{const x=ri(2,15),c=ri(1,6),a=c+ri(1,5),b=ri(1,20),d=(a-c)*x-b;if(d<=0)return GEN[5][1]();return Qx(`${a}x-${b}=${c}x+${d}`,x,"x はいくつ？")},
+     ()=>{const a=ri(101,399),b=ri(11,29);return Qx(`${a}*${b}`,a*b)},
+     ()=>{const n=ri(8,11),m=ri(3,5);const sup=v=>String(v).replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);return{t:`2${sup(n)} − 3${sup(m)}`,a:2**n-3**m}},
+     ()=>{const a=ri(5,15),b=ri(5,15),c=ri(3,Math.min(14,Math.floor(Math.sqrt(a*a+b*b))));return Qx(`${a}²+${b}²-${c}²`,a*a+b*b-c*c)},
+     ()=>{const d=ri(3,9),k=ri(3,15),c=ri(3,20),ab=d*k+c,a=pick([2,3,4,5,6,7,8].filter(v=>ab%v===0))||1,e=ri(2,9);return Qx(`(${a}*${ab/a}-${c})/${d}+${e}²`,k+e*e)},
+     ()=>{const n=ri(30,100);return{t:`1 から ${n} まで全部たすと？`,a:n*(n+1)/2}},
+     ()=>{const a=ri(8,15),b=ri(3,9),c=ri(2,9);return Qx(`√${a*a}*√${b*b}-√${c*c}`,a*b-c)},
+     ()=>{const n1=pick([400,600,800,1200]),p1=pick([15,25,35,45]),n2=pick([80,120,200,240]),p2=pick([10,25,50]);return{t:`${n1} の ${p1}% − ${n2} の ${p2}%`,a:n1*p1/100-n2*p2/100}}]
+};
+const LV=[null,{n:"超簡単",c:"#2ee6a6",m:1},{n:"簡単",c:"#38bdf8",m:1.5},{n:"普通",c:"#ffd23f",m:2},{n:"激ムズ",c:"#ff7a3c",m:3},{n:"超激ムズ",c:"#a23cff",m:5}];
+function pickLevel(){
+  if(S.diffMode==="fixed")return +S.fixedLv||3;
+  const w=S.wt.map(v=>Math.max(0,+v||0)),tot=w.reduce((a,b)=>a+b,0);
+  if(!tot)return 3;let r=Math.random()*tot;for(let i=0;i<5;i++){r-=w[i];if(r<0)return i+1}return 5;
+}
+function makeQ(lv){let q;for(let i=0;i<60;i++){q=pick(GEN[lv])();if(!USED.has(qid("math",q)))break}markUsed("math",q);q.lv=lv;return q}
+
+/* ===== subject banks ===== */
+const SUBJ=[
+  {k:"math",n:"数学",ic:"🔢",c:"#ffd23f"},
+  {k:"eng",n:"英語",ic:"🔤",c:"#38bdf8"},
+  {k:"anime",n:"アニメ",ic:"📺",c:"#ff6fae"},
+  {k:"bs",n:"ブロスタ",ic:"💥",c:"#ffb020"},
+  {k:"home",n:"家庭科",ic:"🍳",c:"#2ee6a6"},
+  {k:"fruit",n:"フルーツ",ic:"🍓",c:"#ff7a7a"},
+  {k:"flag",n:"国旗",ic:"🚩",c:"#7c9cff"},
+  {k:"uma",n:"UMA",ic:"👣",c:"#a23cff"}
+];
+if(window.QUIZ_MORE)SUBJ.push(...QUIZ_MORE.subj);
+const SUBJ_BY=Object.fromEntries(SUBJ.map(s=>[s.k,s]));
+/* choice: [stars, question, correct, wrong1, wrong2, wrong3] */
+const CHOICE={
+anime:[
+ [4,"ルフィに初めてかけられた懸賞金は？","3000万ベリー","1億ベリー","500万ベリー","8000万ベリー"],
+ [4,"麦わらの一味で3番目に仲間になったのは？","ウソップ","ナミ","サンジ","チョッパー"],
+ [4,"サンジの本当の名字は？","ヴィンスモーク","ドンキホーテ","シャーロット","ネフェルタリ"],
+ [5,"ゾロの刀「和道一文字」はもともと誰のもの？","くいな","コウシロウ","ミホーク","リューマ"],
+ [5,"ゴムゴムの実の本当の名前は？","ヒトヒトの実 モデル“ニカ”","ゴロゴロの実 モデル“雷神”","ヒトヒトの実 モデル“大仏”","ホビホビの実 モデル“太陽”"],
+ [4,"『鬼滅の刃』炭治郎の日輪刀の色は？","黒","青","赤","緑"],
+ [4,"『鬼滅の刃』上弦の壱の鬼は？","黒死牟","猗窩座","童磨","半天狗"],
+ [3,"煉獄杏寿郎が無限列車編で戦った上弦の鬼は？","猗窩座","童磨","黒死牟","妓夫太郎"],
+ [3,"嘴平伊之助が使う呼吸は？","獣の呼吸","風の呼吸","岩の呼吸","蛇の呼吸"],
+ [3,"虎杖悠仁の体に宿っている呪いの王は？","両面宿儺","真人","漏瑚","花御"],
+ [4,"五条悟の術式は？","無下限呪術","十種影法術","赤血操術","投射呪法"],
+ [5,"伏黒恵の術式は？","十種影法術","無下限呪術","芻霊呪法","呪霊操術"],
+ [4,"『進撃の巨人』アルミンが受け継いだ巨人は？","超大型巨人","女型の巨人","鎧の巨人","獣の巨人"],
+ [3,"リヴァイが所属している兵団は？","調査兵団","駐屯兵団","憲兵団","訓練兵団"],
+ [3,"『NARUTO』第七班の担当上忍は？","はたけカカシ","自来也","マイト・ガイ","猿飛アスマ"],
+ [4,"ナルトの父親は？","波風ミナト","自来也","猿飛ヒルゼン","千手柱間"],
+ [4,"工藤新一を小さくした薬の名前は？","APTX4869","APTX4768","NTR3020","SKT1412"],
+ [4,"工藤新一に薬を飲ませた黒ずくめの男は？","ジン","ウォッカ","ベルモット","バーボン"],
+ [3,"孫悟空のサイヤ人としての名前は？","カカロット","ラディッツ","バーダック","ターレス"],
+ [4,"『HUNTER×HUNTER』ゴンの父親の名前は？","ジン","ヒソカ","クロロ","ネテロ"],
+ [3,"キルアの家は何の一家？","暗殺一家","海賊一家","忍者一家","マフィア一家"],
+ [4,"『SPY×FAMILY』ロイドのコードネームは？","黄昏","いばら姫","夜明け","宵闇"],
+ [4,"ヨル・フォージャーの殺し屋としての呼び名は？","いばら姫","黄昏","黒薔薇","月下美人"],
+ [4,"『推しの子』アイがいたアイドルグループの名前は？","B小町","ハニーキャッツ","スターライツ","苺プロ組"],
+ [3,"ちびまる子ちゃんの本名は？","さくらももこ","さくらまるこ","さくらさきこ","ほなみまるこ"],
+ [3,"ポケモン図鑑No.001のポケモンは？","フシギダネ","ピカチュウ","ヒトカゲ","ミュウ"],
+ [3,"ピカチュウの進化前のポケモンは？","ピチュー","ピィ","パチリス","マリル"],
+ [4,"『ジョジョの奇妙な冒険』第3部の主人公は？","空条承太郎","ジョナサン・ジョースター","東方仗助","ジョルノ・ジョバァーナ"],
+ [3,"『ハイキュー!!』日向翔陽が通う高校は？","烏野高校","青葉城西高校","音駒高校","白鳥沢学園高校"],
+ [3,"『SLAM DUNK』桜木花道が通う高校は？","湘北高校","陵南高校","海南大附属高校","翔陽高校"],
+ [5,"『銀魂』坂田銀時の木刀に彫られている文字は？","洞爺湖","阿寒湖","摩周湖","屈斜路湖"],
+ [5,"『鋼の錬金術師』エドワードが失った体の部分は？","右腕と左脚","左腕と右脚","両脚","右目と右腕"],
+ [3,"『僕のヒーローアカデミア』緑谷出久の個性は？","ワン・フォー・オール","オール・フォー・ワン","半冷半燃","爆破"],
+ [4,"『東京リベンジャーズ』マイキーの本名は？","佐野万次郎","龍宮寺堅","花垣武道","場地圭介"],
+ [5,"ドラえもんの誕生日は？","2112年9月3日","2012年9月3日","2112年3月9日","2212年9月3日"],
+ [5,"ドラえもんの体重は？","129.3kg","100kg","154.3kg","93.1kg"],
+ [4,"『チェンソーマン』ポチタは何の悪魔？","チェンソーの悪魔","銃の悪魔","血の悪魔","支配の悪魔"],
+ [3,"毛利蘭が得意な格闘技は？","空手","柔道","合気道","剣道"]],
+bs:[
+ [4,"エメラルドハントのカウントダウンは何秒？","15秒","10秒","20秒","30秒"],
+ [4,"キャラクターの最大パワーレベルは？","パワー11","パワー10","パワー9","パワー12"],
+ [5,"ブロスタが世界で正式リリースされたのは何年？","2018年","2016年","2017年","2019年"],
+ [5,"Supercellの本社がある国は？","フィンランド","スウェーデン","アメリカ","日本"],
+ [4,"スパイクのスーパースキルの範囲に入った相手はどうなる？","動きが遅くなる","気絶する","引き寄せられる","回復できなくなる"],
+ [4,"クロウの攻撃が相手に与えるのは？","毒","やけど","凍結","気絶"],
+ [4,"エル・プリモのスーパースキルは？","ジャンプして相手に飛びかかる","ダッシュで突進する","回復エリアを出す","ロケットを撃つ"],
+ [4,"ガジェットが使えるようになるパワーレベルは？","パワー7","パワー5","パワー8","パワー9"],
+ [5,"スターパワーが使えるようになるパワーレベルは？","パワー9","パワー7","パワー10","パワー11"],
+ [5,"ハイパーチャージが使えるようになるパワーレベルは？","パワー11","パワー9","パワー10","パワー8"],
+ [4,"1人のキャラクターが持てるスターパワーは何種類？","2種類","1種類","3種類","4種類"],
+ [4,"ガジェットは1試合に何回まで使える？","3回","1回","2回","5回"],
+ [4,"ノックアウトは何ラウンド先取で勝ち？","2ラウンド","3ラウンド","1ラウンド","4ラウンド"],
+ [4,"ソロバトルロイヤルは何人で戦う？","10人","8人","12人","6人"],
+ [3,"バトルロイヤルで拾うと強くなるアイテムは？","パワーキューブ","エメラルド","ジェムボックス","スター"],
+ [4,"弾が壁ではね返る攻撃をするキャラクターは？","リコ","コルト","ブロック","ベル"],
+ [4,"スーパースキルで樽のように転がって突進するキャラクターは？","ダリル","ブル","エル・プリモ","ダイナマイク"],
+ [5,"コルトが1回の通常攻撃で撃つ弾の数は？","6発","4発","5発","8発"],
+ [4,"ジーンのスーパースキルの効果は？","相手を引き寄せる","相手を押し返す","透明になる","味方を回復する"],
+ [4,"ゲイルのスーパースキルの効果は？","風で相手を押し返す","相手を引き寄せる","砂嵐を起こす","壁を作る"],
+ [4,"マックスのスーパースキルの効果は？","味方の移動速度を上げる","味方を回復する","透明になる","相手を遅くする"],
+ [4,"サンディのスーパースキルの効果は？","砂嵐で味方を見えなくする","相手を眠らせる","味方を回復する","壁を作る"],
+ [4,"通常攻撃で味方を回復し、相手にはダメージを与えるキャラクターは？","バイロン","パム","ポコ","ジーン"],
+ [4,"通常攻撃でダメージを与えると体力が回復するキャラクターは？","エドガー","モーティス","クロウ","ブル"],
+ [4,"スーパースキルで相手を気絶させるキャラクターは？","フランケン","ブル","ダリル","ローサ"],
+ [4,"スーパースキルで壁を作るキャラクターは？","スプラウト","ゲイル","サンディ","ペニー"],
+ [4,"スーパースキルで受けるダメージを減らすキャラクターは？","ローサ","エル・プリモ","ブル","フランケン"],
+ [5,"レジェンダリーではないキャラクターは？","モーティス","スパイク","クロウ","レオン"],
+ [4,"自分の頭を投げて爆発させるキャラクターは？","ティック","8ビット","ダイナマイク","バーリー"],
+ [5,"ニタが呼び出すクマの名前は？","ブルース","テディ","ボブ","ベアード"],
+ [4,"8ビットのスーパースキルで置くものは？","味方のダメージを上げる砲台","回復するタレット","攻撃するタレット","地雷"],
+ [4,"ボウのスーパースキルで置くものは？","地雷","大砲","回復するタレット","壁"],
+ [4,"ボックスの代わりに登場した、色でレア度が変わる報酬は？","スターリードロップ","メガボックス","ブロスタパス","トロフィーロード"],
+ [3,"エメラルドハントで、エメラルドが出てくる場所は？","真ん中の鉱山","味方の陣地","マップの四すみ","ランダムな草むら"]],
+uma:[
+ [1,"ネス湖の怪獣の愛称は？","ネッシー","ビッグフット","イエティ","ツチノコ"],
+ [2,"ネッシーはどんな姿だと言われている？","首の長い恐竜のような姿","大きなサルのような姿","太いヘビのような姿","翼のある人のような姿"],
+ [2,"ネッシーがいると言われるネス湖がある国は？","イギリス","アメリカ","日本","オーストラリア"],
+ [1,"ヒマラヤの「雪男」と呼ばれるUMAは？","イエティ","ビッグフット","モスマン","カッパ"],
+ [2,"アメリカの森にいるという、大きな足あとで有名なUMAは？","ビッグフット","イエティ","チュパカブラ","ツチノコ"],
+ [1,"ビールびんのような太い胴のヘビで、日本で有名なUMAは？","ツチノコ","ネッシー","イエティ","モスマン"],
+ [3,"ツチノコを見つけると、どうなると言われている？","賞金がもらえる","願いが1つかなう","幸せになれる","雨が降る"],
+ [2,"家畜の血を吸うと言われるUMAは？","チュパカブラ","ツチノコ","ネッシー","イエティ"],
+ [3,"赤く光る目と大きな翼を持ち、アメリカで目撃されたUMAは？","モスマン","ビッグフット","チュパカブラ","ネッシー"],
+ [3,"船をおそうと言われる、巨大なタコやイカの怪物は？","クラーケン","ネッシー","モスマン","イエティ"],
+ [3,"写真やビデオに一瞬だけ写る、棒のような空飛ぶUMAは？","スカイフィッシュ","モスマン","クラーケン","ツチノコ"],
+ [3,"ウサギに鹿のような角が生えたUMAは？","ジャッカロープ","チュパカブラ","ツチノコ","イエティ"],
+ [1,"頭にお皿があって、川にすむと言われる日本の妖怪は？","カッパ","天狗","鬼","ろくろ首"],
+ [2,"カッパの大好物と言われる食べ物は？","きゅうり","にんじん","りんご","おもち"],
+ [2,"イエティが住んでいると言われる場所は？","雪山","砂漠","ジャングル","海の底"]],
+home:[
+ [1,"料理の「さしすせそ」の「さ」は？","砂糖","塩","酒","酢"],
+ [2,"料理の「さしすせそ」の「せ」は？","しょうゆ","酢","せん茶","塩"],
+ [1,"大さじ1杯は何mL？","15mL","5mL","10mL","20mL"],
+ [2,"小さじ1杯は何mL？","5mL","3mL","10mL","15mL"],
+ [2,"計量カップ1杯は何mL？","200mL","100mL","250mL","500mL"],
+ [3,"体をつくるもとになる「赤の食品」に多い栄養素は？","たんぱく質","炭水化物","ビタミン","脂質"],
+ [3,"エネルギーのもとになる「黄の食品」に入らないのは？","ほうれん草","ごはん","パン","バター"],
+ [4,"五大栄養素に入らないのは？","食物繊維","ビタミン","無機質","脂質"],
+ [5,"脂質1gのエネルギーは約何kcal？","9kcal","4kcal","7kcal","2kcal"],
+ [3,"半月形をさらに半分にした切り方は？","いちょう切り","半月切り","輪切り","乱切り"],
+ [3,"縫い終わりに糸がほどけないようにするのは？","玉どめ","玉結び","返し縫い","まつり縫い"],
+ [2,"ビタミンCが特に多い食べ物は？","キウイフルーツ","白米","バター","牛乳"],
+ [2,"牛乳に多く含まれる無機質は？","カルシウム","鉄","ナトリウム","ヨウ素"],
+ [4,"ごはんを炊くとき、水の量は米の体積の約何倍？","1.2倍","0.5倍","2倍","3倍"],
+ [3,"洗濯表示で「桶（おけ）」のマークが表すのは？","家庭での洗い方","干し方","アイロン","漂白"],
+ [1,"包丁を使うとき、食材をおさえる手の形は？","ねこの手","いぬの手","グー","パー"]]
+};
+/* typed answers: [stars, question, display answer, ...other accepted] */
+const TYPED={
+eng:[
+ [1,"「りんご」を英語で？","apple"],[1,"「いぬ」を英語で？","dog"],[1,"「ねこ」を英語で？","cat"],[1,"「本」を英語で？","book"],
+ [1,"「水」を英語で？","water"],[2,"「学校」を英語で？","school"],[2,"「先生」を英語で？","teacher"],[2,"「友だち」を英語で？","friend"],
+ [2,"「月曜日」を英語で？","Monday"],[1,"「赤」を英語で？","red"],[2,"「夏」を英語で？","summer"],[1,"「鳥」を英語で？","bird"],
+ [3,"「図書館」を英語で？","library"],[3,"「誕生日」を英語で？","birthday"],[3,"「朝ごはん」を英語で？","breakfast"],[4,"「美しい」を英語で？","beautiful"],
+ [3,"「天気」を英語で？","weather"],[4,"「冒険」を英語で？","adventure"],[4,"「恐竜」を英語で？","dinosaur"],[5,"「宇宙」を英語で？","universe","space"],
+ [1,"「happy」の意味は？","うれしい","幸せ","しあわせ","楽しい","たのしい"],[2,"「library」の意味は？","図書館","としょかん"],
+ [2,"「beautiful」の意味は？","美しい","うつくしい","きれい","綺麗"],[3,"「important」の意味は？","大切","たいせつ","重要","じゅうよう"],
+ [2,"「go」の過去形は？","went"],[2,"「eat」の過去形は？","ate"],[3,"「see」の過去形は？","saw"],[3,"「take」の過去形は？","took"],
+ [4,"「buy」の過去形は？","bought"],[3,"「run」の過去形は？","ran"],[4,"「write」の過去形は？","wrote"],[5,"「think」の過去形は？","thought"]]
+};
+/* picture answers: fruit (emoji) */
+if(window.QUIZ_MORE){for(const[k,v]of Object.entries(QUIZ_MORE.choice||{}))CHOICE[k]=(CHOICE[k]||[]).concat(v);
+  for(const[k,v]of Object.entries(QUIZ_MORE.typed||{}))TYPED[k]=(TYPED[k]||[]).concat(v)}
+/* ===== no-repeat: remember every question already asked ===== */
+const USEDK="quizShow.used"+(/[?&]stream=1/.test(location.search)?".stream":"");
+let USED=new Set();try{USED=new Set(JSON.parse(localStorage.getItem(USEDK))||[])}catch(e){}
+const saveUsed=()=>{try{let a=[...USED];if(a.length>6000)a=a.slice(-6000);localStorage.setItem(USEDK,JSON.stringify(a))}catch(e){}};
+const qid=(k,x)=>k+"|"+(x.t||"")+"|"+(x.ans?x.ans[0]:x.opts?x.opts[0]:x.a);
+function markUsed(k,x){USED.add(qid(k,x));saveUsed()}
+function resetUsed(k){for(const u of [...USED])if(!k||u.startsWith(k+"|"))USED.delete(u);saveUsed()}
+const FRUIT=[
+ [1,"🍎","りんご","リンゴ","林檎","apple"],[1,"🍌","バナナ","banana"],[1,"🍇","ぶどう","葡萄","grape","マスカット"],[1,"🍓","いちご","苺","strawberry"],
+ [2,"🍑","もも","桃","peach"],[2,"🍒","さくらんぼ","チェリー","cherry","さくらんぼう"],[2,"🍍","パイナップル","パイン","pineapple"],[2,"🥝","キウイ","キウイフルーツ","kiwi","キーウィ"],
+ [1,"🍋","レモン","lemon"],[2,"🍊","みかん","オレンジ","蜜柑","orange"],[1,"🍉","すいか","西瓜","watermelon"],[2,"🍈","メロン","melon"],
+ [3,"🥭","マンゴー","mango"],[3,"🍐","洋なし","洋梨","なし","梨","ラフランス","pear"],[3,"🥥","ココナッツ","ココナツ","coconut","ヤシの実"],[3,"🥑","アボカド","アボガド","avocado"],[2,"🍅","トマト","tomato"]
+];
+/* flags drawn as SVG (3:2) */
+const FL=(inner)=>`<svg viewBox="0 0 300 200" class="flag">${inner}</svg>`;
+const V=(...c)=>c.map((x,i)=>`<rect x="${i*300/c.length}" y="0" width="${300/c.length+1}" height="200" fill="${x}"/>`).join("");
+const H=(...c)=>c.map((x,i)=>`<rect x="0" y="${i*200/c.length}" width="300" height="${200/c.length+1}" fill="${x}"/>`).join("");
+const NC=(bg,cr,in2)=>`<rect width="300" height="200" fill="${bg}"/><rect x="85" y="0" width="${in2?44:36}" height="200" fill="${cr}"/><rect x="0" y="${in2?78:82}" width="300" height="${in2?44:36}" fill="${cr}"/>`+(in2?`<rect x="96" y="0" width="22" height="200" fill="${in2}"/><rect x="0" y="89" width="300" height="22" fill="${in2}"/>`:"");
+const STAR=(cx,cy,r,fill,rot=0)=>{let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+rot+i*Math.PI/5,rr=i%2?r*.382:r;p.push((cx+Math.cos(a)*rr).toFixed(1)+","+(cy+Math.sin(a)*rr).toFixed(1))}return`<polygon points="${p.join(" ")}" fill="${fill}"/>`};
+const FLAG=[
+ [1,FL(`<rect width="300" height="200" fill="#fff"/><circle cx="150" cy="100" r="60" fill="#bc002d"/>`),"日本","にっぽん","にほん","ジャパン","japan"],
+ [1,FL(V("#0055a4","#fff","#ef4135")),"フランス","france"],
+ [2,FL(V("#009246","#fff","#ce2b37")),"イタリア","italy"],
+ [3,FL(V("#169b62","#fff","#ff883e")),"アイルランド","ireland"],
+ [3,FL(V("#000","#fdda24","#ef3340")),"ベルギー","belgium"],
+ [2,FL(H("#000","#dd0000","#ffce00")),"ドイツ","germany"],
+ [3,FL(H("#fff","#0039a6","#d52b1e")),"ロシア","russia"],
+ [3,FL(H("#ae1c28","#fff","#21468b")),"オランダ","netherlands","holland"],
+ [5,FL(H("#ce2939","#fff","#477050")),"ハンガリー","hungary"],
+ [5,FL(H("#fff","#00966e","#d62612")),"ブルガリア","bulgaria"],
+ [5,FL(H("#0072ce","#000","#fff")),"エストニア","estonia"],
+ [3,FL(H("#ce1126","#fff")),"インドネシア","indonesia"],
+ [3,FL(H("#fff","#dc143c")),"ポーランド","poland"],
+ [2,FL(H("#0057b7","#ffd700")),"ウクライナ","ukraine"],
+ [4,FL(H("#c8102e","#fff","#c8102e")),"オーストリア","austria"],
+ [4,FL(V("#002b7f","#fcd116","#ce1126")),"ルーマニア","romania"],
+ [4,FL(V("#008751","#fff","#008751")),"ナイジェリア","nigeria"],
+ [3,FL(`<rect width="300" height="200" fill="#a51931"/><rect y="33" width="300" height="134" fill="#f4f5f8"/><rect y="67" width="300" height="66" fill="#2d2a4a"/>`),"タイ","thailand"],
+ [3,FL(NC("#006aa7","#fecc00")),"スウェーデン","sweden"],
+ [4,FL(NC("#fff","#002f6c")),"フィンランド","finland"],
+ [3,FL(NC("#c8102e","#fff")),"デンマーク","denmark"],
+ [4,FL(NC("#ba0c2f","#fff","#00205b")),"ノルウェー","norway"],
+ [2,FL(`<rect width="300" height="200" fill="#d52b1e"/><rect x="135" y="45" width="30" height="110" fill="#fff"/><rect x="95" y="85" width="110" height="30" fill="#fff"/>`),"スイス","switzerland"],
+ [2,FL(`<rect width="300" height="200" fill="#da251d"/>${STAR(150,100,58,"#ffff00")}`),"ベトナム","vietnam"],
+ [1,FL(`<rect width="300" height="200" fill="#ee1c25"/>${STAR(50,50,30,"#ffff00")}${STAR(100,20,10,"#ffff00",.4)}${STAR(120,40,10,"#ffff00",.9)}${STAR(120,70,10,"#ffff00",0)}${STAR(100,90,10,"#ffff00",.4)}`),"中国","ちゅうごく","china"],
+ [2,FL(`<rect width="300" height="200" fill="#e30a17"/><circle cx="115" cy="100" r="50" fill="#fff"/><circle cx="128" cy="100" r="40" fill="#e30a17"/>${STAR(178,100,24,"#fff",-Math.PI/2)}`),"トルコ","turkey","türkiye"],
+ [4,FL(`<rect width="300" height="200" fill="#006a4e"/><circle cx="135" cy="100" r="60" fill="#f42a41"/>`),"バングラデシュ","bangladesh"],
+ [5,FL(`<rect width="300" height="200" fill="#4aadd6"/><circle cx="130" cy="100" r="55" fill="#ffde00"/>`),"パラオ","palau"],
+ [2,FL(`<rect width="300" height="200" fill="#fff"/><rect width="75" height="200" fill="#d80621"/><rect x="225" width="75" height="200" fill="#d80621"/><path d="M150 40l9 18 14-6-4 26 18-18 4 10 16-4-6 20 8 4-30 24 3 12-30-5v26h-4v-26l-30 5 3-12-30-24 8-4-6-20 16 4 4-10 18 18-4-26 14 6z" fill="#d80621"/>`),"カナダ","canada"],
+ [1,FL(`${[...Array(13)].map((_,i)=>`<rect y="${i*200/13}" width="300" height="${200/13+.5}" fill="${i%2?"#fff":"#b22234"}"/>`).join("")}<rect width="125" height="108" fill="#3c3b6e"/>${[...Array(9)].map((_,r)=>[...Array(r%2?5:6)].map((_,c)=>`<circle cx="${(r%2?20:10)+c*21}" cy="${8+r*11.5}" r="3.3" fill="#fff"/>`).join("")).join("")}`),"アメリカ","米国","べいこく","usa","america"],
+ [2,FL(`<rect width="300" height="200" fill="#012169"/><path d="M0 0L300 200M300 0L0 200" stroke="#fff" stroke-width="40"/><path d="M0 0L300 200M300 0L0 200" stroke="#c8102e" stroke-width="13"/><path d="M150 0V200M0 100H300" stroke="#fff" stroke-width="64"/><path d="M150 0V200M0 100H300" stroke="#c8102e" stroke-width="38"/>`),"イギリス","英国","uk","england","unitedkingdom"],
+ [2,FL(`<rect width="300" height="200" fill="#fff"/><circle cx="150" cy="100" r="50" fill="#0047a0"/><path d="M100 100a50 50 0 0 1 100 0a25 25 0 0 1-50 0a25 25 0 0 0-50 0z" fill="#cd2e3a" transform="rotate(34 150 100)"/>${[[60,48,-34],[240,152,-34],[240,48,34],[60,152,34]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})" fill="#000">${[-14,0,14].map(d=>`<rect x="${x-20}" y="${y+d-4}" width="40" height="8"/>`).join("")}</g>`).join("")}`),"韓国","かんこく","korea"],
+ [2,FL(`<rect width="300" height="200" fill="#009c3b"/><polygon points="150,22 278,100 150,178 22,100" fill="#ffdf00"/><circle cx="150" cy="100" r="44" fill="#002776"/><path d="M108 92q42-14 84 8" stroke="#fff" stroke-width="8" fill="none"/>`),"ブラジル","brazil"],
+ [2,FL(`${H("#ff9933","#fff","#138808")}<circle cx="150" cy="100" r="25" fill="none" stroke="#000080" stroke-width="4"/>${[...Array(12)].map((_,i)=>`<line x1="150" y1="100" x2="${150+25*Math.cos(i*Math.PI/6)}" y2="${100+25*Math.sin(i*Math.PI/6)}" stroke="#000080" stroke-width="2"/>`).join("")}`),"インド","india"],
+ [3,FL(`${[...Array(9)].map((_,i)=>`<rect y="${i*200/9}" width="300" height="${200/9+.5}" fill="${i%2?"#fff":"#0d5eaf"}"/>`).join("")}<rect width="111" height="111" fill="#0d5eaf"/><rect x="44" width="23" height="111" fill="#fff"/><rect y="44" width="111" height="23" fill="#fff"/>`),"ギリシャ","greece"],
+ [3,FL(`${V("#006847","#fff","#ce1126")}<circle cx="150" cy="100" r="24" fill="#8c5a2b"/><path d="M128 108q22 16 44 0" stroke="#3a7d2a" stroke-width="5" fill="none"/>`),"メキシコ","mexico"],
+ [3,FL(`${H("#74acdf","#fff","#74acdf")}<circle cx="150" cy="100" r="16" fill="#f6b40e"/>${[...Array(16)].map((_,i)=>`<line x1="${150+18*Math.cos(i*Math.PI/8)}" y1="${100+18*Math.sin(i*Math.PI/8)}" x2="${150+26*Math.cos(i*Math.PI/8)}" y2="${100+26*Math.sin(i*Math.PI/8)}" stroke="#f6b40e" stroke-width="3"/>`).join("")}`),"アルゼンチン","argentina"]
+];
+/* Brawl Stars maps (images in bs_maps/) */
+const MAPS=[["m01.png", "ごつごつ坑道", "エメラルドハント"], ["m02.png", "アンダーハーバー", "強奪"], ["m03.png", "エメラルドの要塞", "エメラルドハント"], ["m04.png", "オープニングムーブ", "ノックアウト"], ["m05.png", "クアトロクラッシュ", "カウンターライト"], ["m06.png", "サーチ&デストロイ", "カウンターライト"], ["m07.png", "ジャングルトップ", "ノックアウト"], ["m08.png", "ダンジョン列車", "エメラルドハント"], ["m09.png", "ツギハギ地獄", "カウンターライト"], ["m10.png", "トリプルダブル", "殲滅"], ["m11.png", "ブロスタクラッチ", "カウンターライト"], ["m12.png", "ブロスタジングルベル", "カウンターライト"], ["m13.png", "プリントストリーム", "強奪"], ["m14.png", "ポケットパス", "殲滅"], ["m15.png", "ミルフィーユ", ""], ["m16.png", "ワイワイカップ", "ブロストライカー"], ["m17.png", "乾燥地帯", "賞金稼ぎ"], ["m18.png", "交差点大乱闘", "カウンターライト"], ["m19.png", "天国と地獄", "バトルロイヤル"], ["m20.png", "封鎖地点", "プレゼント泥棒"], ["m21.png", "常勝街道", "デュエル"], ["m22.png", "恐怖の迷路", "プレゼント泥棒"], ["m23.png", "振り向き禁止", "賞金稼ぎ"], ["m24.png", "流れ星", "賞金稼ぎ"], ["m25.png", "熱砂のお散歩", "殲滅"], ["m26.png", "狭き門", "ブロストライカー"], ["m27.png", "真実", "バトルロイヤル"], ["m28.png", "空飛ぶ絨毯", "バトルロイヤル"], ["m29.png", "観測者の瞳", "賞金稼ぎ"], ["m30.png", "言い訳厳禁", "賞金稼ぎ"], ["m31.png", "錬金術", "デュエル"], ["m32.png", "隠れ家", "賞金稼ぎ"], ["m33.png", "隣り合わせ", "賞金稼ぎ"], ["m34.png", "需要高騰", "ブロストライカー"]];
+const MODES=["ブロストライカー","ノックアウト","エメラルドハント","殲滅","バトルロイヤル","強奪","プレゼント泥棒","デュエル","カウンターライト","賞金稼ぎ"];
+const MAPNAMES=[...new Set([...MAPS.map(m=>m[1]),"オープンフィールド"])];
+/* build a question of a subject */
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function bankQ(k,custom,want){
+  let pool=[];
+  if(CHOICE[k])CHOICE[k].forEach(r=>pool.push({kind:"choice",lv:r[0],t:r[1],opts:r.slice(2)}));
+  if(TYPED[k])TYPED[k].forEach(r=>pool.push({kind:"text",lv:r[0],t:r[1],ans:r.slice(2)}));
+  if(k==="fruit")FRUIT.forEach(r=>pool.push({kind:"img",lv:r[0],img:`<span class="emo">${r[1]}</span>`,t:"このフルーツの名前は？",ans:r.slice(2)}));
+  if(k==="flag")FLAG.forEach(r=>pool.push({kind:"img",lv:r[0],img:r[1],t:"この国旗はどこの国？",ans:r.slice(2)}));
+  if(k==="bs"&&!window.__ltMember){
+    MAPS.forEach(([f,n,m])=>{
+      const same=MAPS.filter(x=>x[2]===m&&x[1]!==n).map(x=>x[1]),other=MAPNAMES.filter(x=>x!==n&&!same.includes(x));
+      const wrong=shuf(same).concat(shuf(other)).slice(0,3);
+      pool.push({kind:"imgchoice",lv:same.length>=2?5:4,img:`<img src="bs_maps/${f}" alt="">`,t:"このステージの名前は？",opts:[n,...wrong]});
+      if(m)pool.push({kind:"imgchoice",lv:3,img:`<img src="bs_maps/${f}" alt="">`,t:"このステージのモードは？",opts:[m,...shuf(MODES.filter(x=>x!==m)).slice(0,3)]});
+      if(m)pool.push({kind:"choice",lv:4,t:`「${n}」は何のモードのステージ？`,opts:[m,...shuf(MODES.filter(x=>x!==m)).slice(0,3)]});
+    });
+  }
+  (custom||[]).filter(c=>c.subj===k&&c.q&&c.a).forEach(c=>{const o=String(c.opts||"").split(/[,、，]/).map(s=>s.trim()).filter(Boolean);
+    if(o.length>=2)pool.push({kind:"choice",lv:+c.lv||3,t:c.q,opts:[c.a.split(/[,、，]/)[0].trim(),...o.filter(x=>x!==c.a.trim())].slice(0,4)});
+    else pool.push({kind:"text",lv:+c.lv||3,t:c.q,ans:c.a.split(/[,、，]/).map(s=>s.trim()).filter(Boolean)})});
+  if(!pool.length)return null;
+  let fresh=pool.filter(x=>!USED.has(qid(k,x)));
+  if(!fresh.length){resetUsed(k);fresh=pool}
+  pool=fresh;
+  let cand=pool;
+  if(want){let best=99;for(const x of pool)best=Math.min(best,Math.abs(x.lv-want));const near=pool.filter(x=>Math.abs(x.lv-want)===best);
+    const w=near.filter(x=>x.lv===want);cand=w.length?w:near.filter(x=>x.lv<want).length?near.filter(x=>x.lv<want):near}
+  const q0=cand[Math.random()*cand.length|0];markUsed(k,q0);
+  const q=Object.assign({},q0);
+  if(q.kind==="choice"||q.kind==="imgchoice"){const right=q.opts[0];q.opts=shuf(q.opts);q.ci=q.opts.indexOf(right);q.disp=`${q.ci+1}. ${right}`}
+  else q.disp=q.ans[0];
+  return q;
+}
+/* answer matching */
+const kana=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const norm=s=>kana(String(s||"").normalize("NFKC").toLowerCase()).replace(/[\s・。、！!？?ー〜~「」『』（）()\-.,'"]/g,"");
+function isRight(q,text){
+  const t=norm(text);if(!t)return null;
+  if(q.kind==="choice"||q.kind==="imgchoice"){const circ="①②③④".indexOf(String(text).trim()[0]);
+    if(circ>=0)return circ===q.ci;if(/^[1-4]$/.test(t))return +t-1===q.ci;
+    let hit=q.opts.findIndex(o=>norm(o)&&t.includes(norm(o)));
+    if(hit<0&&t.length>=2)hit=q.opts.findIndex(o=>norm(o).startsWith(t));
+    return hit<0?null:hit===q.ci}
+  return q.ans.some(a=>{const n=norm(a);return n&&(t===n||(n.length>=2&&t.includes(n)))});
+}
+
+/* ===== state ===== */
+let users=new Map(),phase="wait",qi=0,Q=null,tStart=0,tLeft=0,answered=new Map(),okCount=0,timers=[],lastTick=0;
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function log(t){const li=document.createElement("li");li.textContent=t;$("log").prepend(li);while($("log").children.length>40)$("log").lastChild.remove()}
+const COLORS=["#ff6fae","#ffb020","#3ec1ff","#8b5cf6","#22c55e","#f97316","#14b8a6","#e11d48"];
+function colorOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]}
+function avatar(u){const c=colorOf(u.id);return u.pic?`<span class="av" style="--c:${c};background-image:url('${encodeURI(u.pic)}')"></span>`:`<span class="av" style="--c:${c}">${esc([...(u.name||"?")][0]||"?")}</span>`}
+function getUser(id,name,pic){let u=users.get(id);if(!u){u={id,name:name||"だれか",pic:pic||"",pts:0,ok:0,time:0,streak:0,dbl:false,shield:0};users.set(id,u)}if(name)u.name=name;if(pic&&/^https?:/.test(pic))u.pic=pic;return u}
+
+/* ===== render ===== */
+function qSize(t){const n=[...t].length;return n>24?"xl":n>17?"long":n>11?"mid":""}
+const qLine=q=>`${esc(q.t)}${q.kind!=="num"||/[?？]$/.test(q.t)||q.s?"":" = ？"}`;
+function lvChip(lv){const c=$("lvchip");if(!lv){c.textContent="スロット";c.style.background="#e9fbff";return}c.textContent=`${LV[lv].n} ${"★".repeat(lv)}`;c.style.background=LV[lv].c}
+function subjChip(k){const c=$("subjChip"),s=SUBJ_BY[k];if(!s){c.textContent="クイズ";c.style.background="#ffd23f";return}c.textContent=`${s.ic} ${s.n}`;c.style.background=s.c}
+function showQ(){
+  $("qno").textContent=`Q${qi+1}/${+S.count}`;lvChip(Q.lv);subjChip(Q.subj);
+  let h;
+  if(Q.kind==="choice")h=`<p class="cq">${esc(Q.t)}</p><div class="opts">${Q.opts.map((o,i)=>`<div class="opt" data-i="${i}"><b>${i+1}</b><span>${esc(o)}</span></div>`).join("")}</div><small>番号（1〜4）をコメント！</small>`;
+  else if(Q.kind==="imgchoice")h=`<div class="ic"><div class="icimg">${Q.img}</div><div class="icr"><p class="cq">${esc(Q.t)}</p><div class="opts one">${Q.opts.map((o,i)=>`<div class="opt" data-i="${i}"><b>${i+1}</b><span>${esc(o)}</span></div>`).join("")}</div></div></div>`;
+  else if(Q.kind==="img")h=`<div class="imgq">${Q.img}</div><small class="it">${esc(Q.t)}</small>`;
+  else if(Q.kind==="text")h=`<p class="${qSize(Q.t)}">${esc(Q.t)}</p><small>答えをコメントしてね（ひらがな・カタカナOK）</small>`;
+  else h=`<p class="${qSize(Q.t)}">${qLine(Q)}</p>${Q.s?`<small>${esc(Q.s)}</small>`:"<small>答えの数字をコメントしてね！</small>"}`;
+  $("qtext").innerHTML=`<div class="pop">${h}</div>`;
+}
+function showWait(){
+  $("qno").textContent="READY";lvChip(0);subjChip(null);$("tsec").textContent=S.secs;$("timer").style.setProperty("--p",1);
+  const on=SUBJ.filter(s=>+S.sw[s.k]>0).map(s=>s.n);
+  $("qtext").innerHTML=`<div class="pop"><p class="mid">クイズ大会<br>まもなく開始！</p><small>${esc(on.join("・")||"数学")}</small></div>`;
+  $("feed").innerHTML=`<li class="empty" style="border:0;background:none;animation:none"><div><b>早いほど高得点！</b>全${+S.count}問・正解は時間切れで発表${+S.minus?`<br>まちがえると −${+S.minus}pt`:""}</div></li>`;
+  setCount();
+}
+const MAXROW=5;
+function setCount(rev){const t=$("feedCnt");if(!t)return;const n=answered.size,more=Math.max(0,n-MAXROW);t.innerHTML=rev?`正解 <b>${okCount}</b> 人 ／ 回答 <b>${n}</b> 人`:`回答 <b>${n}</b> 人${more?`（ほか${more}人）`:""}`}
+function badges(u){return(u.streak>=2?`<i class="bd fire">🔥${u.streak}</i>`:"")+(u.dbl?`<i class="bd dbl">×2</i>`:"")+(u.shield?`<i class="bd sh">🛡${u.shield>1?u.shield:""}</i>`:"")}
+function feedAdd(u,sec,order){
+  const f=$("feed");f.querySelector(".empty")?.remove();
+  if(order>MAXROW){setCount();return}
+  const li=document.createElement("li");li.className="wait";li.dataset.id=u.id;
+  li.innerHTML=`<span class="od">${order}</span>${avatar(u)}<span class="fn">${esc(u.name)}</span><span class="ft">${sec.toFixed(2)}<small>秒</small></span><span class="fp"></span><span class="mk"></span>`;
+  f.append(li);setCount();
+}
+let prevOrder=[];
+function ranking(){return[...users.values()].filter(u=>u.pts>0||u.ok>0).sort((a,b)=>b.pts-a.pts||b.ok-a.ok||a.time-b.time)}
+function renderRank(gains){
+  const box=$("rank"),N=+S.rankN,list=ranking().slice(0,N),h=N===3?72:44;
+  box.querySelectorAll(".rrow").forEach(r=>{if(!list.find(u=>u.id===r.dataset.id))r.remove()});
+  if(!list.length&&!box.querySelector(".empty"))box.innerHTML=`<div class="empty" style="height:100%"><div><b>まだだれもいないよ</b>最初に正解するのはだれ？</div></div>`;
+  if(list.length)box.querySelector(".empty")?.remove();
+  list.forEach((u,i)=>{
+    let r=box.querySelector(`.rrow[data-id="${CSS.escape(u.id)}"]`);
+    const fresh=!r;if(fresh){r=document.createElement("div");r.className="rrow";r.dataset.id=u.id;r.style.transform=`translateY(${N*h}px)`;box.append(r)}
+    const prev=prevOrder.indexOf(u.id),g=gains?.[u.id];r.className=`rrow r${i+1}`+(prev>i||(prev<0&&g>0)?" up":"")+(g<0?" down":"");
+    r.innerHTML=`<span class="no">${i+1}</span>${avatar(u)}<span class="nm">${esc(u.name)}${badges(u)}</span><span class="pt">${u.pts}<small>pt</small></span>`+(g?`<span class="gain${g<0?" neg":""}">${g>0?"+":""}${g}</span>`:"");
+    if(N===3){r.style.height="62px"}else r.style.height="";
+    if(fresh)void r.offsetWidth;r.style.transform=`translateY(${i*h}px)`;
+  });
+  prevOrder=list.map(u=>u.id);
+  $("rsub").textContent=`参加 ${users.size} 人`;
+}
+/* toasts (gift events) */
+function toast(html,kind){const box=$("toasts"),e=document.createElement("div");e.className="toast "+(kind||"");e.innerHTML=html;box.prepend(e);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>e.classList.add("out"),3600);setTimeout(()=>e.remove(),4100)}
+
+/* ===== flow ===== */
+function start(){ac();if(phase==="q"||phase==="slot")return;clearT();$("podium").classList.remove("on");if(phase!=="pause"){qi=0;if(S.carry!=="1"){users=new Map();prevOrder=[];$("rank").innerHTML="";}}
+  renderRank();big("スタート！",`全${+S.count}問`);sQ();phase="pre";later(slot,1700);log("ラウンド開始")}
+function pickSubj(){const on=SUBJ.filter(s=>+S.sw[s.k]>0);if(!on.length)return"math";const tot=on.reduce((a,s)=>a+ +S.sw[s.k],0);let r=Math.random()*tot;for(const s of on){r-=+S.sw[s.k];if(r<0)return s.k}return on[0].k}
+function spin(items,final,done){
+  const steps=[];let d=55;while(d<330){steps.push(d);d*=1.14}
+  let k=Math.floor(Math.random()*items.length),t=0;
+  const show=it=>{const r=$("reel");if(!r)return;r.innerHTML=`<b style="--c:${it.c}">${it.h}</b>`;tones([700+Math.random()*400],"square",0,.04,.035)};
+  if(items.length>1)steps.forEach((dl,i)=>{t+=dl;later(()=>show(items[(k+i)%items.length]),t)});
+  later(()=>{const r=$("reel");if(!r)return;r.innerHTML=`<b style="--c:${final.c}">${final.h}</b>`;r.classList.remove("done");void r.offsetWidth;r.classList.add("done");done()},items.length>1?t+Math.round(steps[steps.length-1]*1.2):200);
+}
+function slot(){
+  phase="slot";answered=new Map();okCount=0;$("feed").innerHTML="";setCount();
+  $("qno").textContent=`Q${qi+1}/${+S.count}`;lvChip(0);subjChip(null);$("timer").style.setProperty("--p",1);$("tbar").style.transform="scaleX(1)";
+  const sk=pickSubj(),subjOn=SUBJ.filter(s=>+S.sw[s.k]>0);
+  const want=pickLevel();
+  let q;if(sk==="math")q=null;else q=bankQ(sk,S.custom,want);
+  const lv=sk==="math"?want:q.lv;
+  const lim=S.secs+(S.extra==="1"?[0,0,0,5,10,15][lv]:0);$("tsec").textContent=lim;
+  $("qtext").innerHTML=`<div class="slot"><span class="lab" id="slab">${subjOn.length>1?"ジャンルスロット！":"難易度スロット！"}</span><div class="reel" id="reel"><b></b></div><div class="stars" id="stars"></div><span class="mult" id="mult"></span></div>`;
+  const S2=SUBJ_BY[sk],subjItem={h:`${S2.ic}${S2.n}`,c:S2.c};
+  const toLv=()=>{
+    if(sk==="math"&&S.diffMode==="slot"){$("slab").textContent="難易度スロット！";later(()=>spin([1,2,3,4,5].map(v=>({h:LV[v].n,c:LV[v].c})),{h:LV[lv].n,c:LV[lv].c},()=>land(sk,q,lv,lim)),450)}
+    else later(()=>land(sk,q,lv,lim),300);
+  };
+  subjChip(null);
+  if(subjOn.length>1)spin(subjOn.map(s=>({h:`${s.ic}${s.n}`,c:s.c})),subjItem,()=>{subjChip(sk);tones([659,784],"triangle",.06,.2,.1);toLv()});
+  else{subjChip(sk);toLv()}
+}
+function land(sk,q,lv,lim){
+  $("stars").textContent="★".repeat(lv);lvChip(lv);
+  tones(lv>=4?[392,523,659,784,1047]:[659,784,1047],"triangle",.07,.3,.12);if(lv===5){burst(300,170,40);tones([110,98],"sawtooth",.25,.5,.05)}
+  if(S.mult==="1"&&LV[lv].m>1){later(()=>{const m=$("mult");if(m){m.textContent=`${LV[lv].n}　ポイント×${LV[lv].m}`;m.classList.add("on")}},300)}
+  later(()=>nextQ(sk,q,lv,lim),1500);
+}
+function nextQ(sk,q,lv,lim){
+  if(sk==="math"){Q=makeQ(lv);Q.kind="num";Q.disp=String(Q.a)}else Q=q;
+  Q.subj=sk;Q.lv=lv;Q.lim=lim;answered=new Map();okCount=0;
+  showQ();phase="q";tStart=performance.now();tLeft=lim;sQ();
+}
+function endQ(){
+  if(phase!=="q")return;phase="ans";sEnd();
+  const m=S.mult==="1"?LV[Q.lv].m:1,gains={};let firstDone=false;
+  for(const[id,a]of answered){
+    const u=users.get(id);a.dbl=!!u.dbl;u.dbl=false;
+    if(a.ok){okCount++;u.streak=(u.streak||0)+1;
+      let pts=+S.base+(+S.speed)*Math.max(0,1-a.sec/Q.lim)+(+S.streakBonus)*(u.streak-1);if(!firstDone){pts+=+S.first;a.first=true;firstDone=true}
+      a.pts=Math.round(pts*m*(a.dbl?2:1));u.pts+=a.pts;u.ok++;u.time+=a.sec;gains[id]=a.pts;a.streak=u.streak}
+    else{if(u.streak>=1&&u.shield>0){u.shield--;a.kept=true}else u.streak=0;
+      const before=u.pts;u.pts=Math.max(0,u.pts-(+S.minus||0));a.pts=u.pts-before;if(a.pts)gains[id]=a.pts}
+  }
+  let rv;
+  if(Q.kind==="choice"||Q.kind==="imgchoice"){document.querySelectorAll(".opt").forEach(o=>o.classList.add(+o.dataset.i===Q.ci?"right":"dim"));rv=null}
+  else rv=`<div class="pop">${Q.kind==="img"?`<div class="imgq sm">${Q.img}</div>`:`<small style="margin:0">${qLine(Q)}</small>`}<span class="ans${[...Q.disp].length>6?" sm":""}">${esc(Q.disp)}</span><small>正解 ${okCount} 人${okCount?"":"…ざんねん！"}</small></div>`;
+  if(rv)$("qtext").innerHTML=rv;else if(Q.kind==="choice")$("qtext").insertAdjacentHTML("beforeend",`<div class="okbar">正解は ${Q.ci+1} 番！　正解 ${okCount} 人</div>`);
+  later(sAns,250);
+  const rows=[...$("feed").querySelectorAll("li[data-id]")];
+  rows.forEach((li,i)=>later(()=>{const a=answered.get(li.dataset.id);if(!a)return;
+    li.classList.remove("wait");li.classList.add(a.ok?"ok":"ng","rv");
+    const fn=li.querySelector(".fn"),tags=[];if(a.first)tags.push("いちばん乗り！");if(a.ok&&a.streak>=2)tags.push(`🔥${a.streak}連続`);if(a.ok&&a.dbl)tags.push("×2倍！");if(a.kept)tags.push("🛡連続キープ");
+    if(a.first)li.classList.add("first");if(tags.length)fn.insertAdjacentHTML("beforeend",`<small>${tags.join("　")}</small>`);
+    li.querySelector(".fp").textContent=a.pts>0?"+"+a.pts:a.pts<0?String(a.pts):"0";li.querySelector(".mk").textContent=a.ok?"○":"×";a.ok?sOk():sNg()},500+i*260));
+  const rd=500+rows.length*260;
+  later(()=>{setCount(true);renderRank(gains);if(okCount)burst(300,200,40)},rd);
+  log(`Q${qi+1}［${SUBJ_BY[Q.subj].n}・${LV[Q.lv].n}］「${Q.t}」 答え ${Q.disp}／正解 ${okCount}人`);
+  qi++;
+  later(()=>{if(qi>=+S.count)finish();else slot()},rd+S.gap*1000);
+}
+function finish(){
+  phase="result";const top=ranking().slice(0,3);
+  const order=[1,0,2].map(i=>top[i]).map((u,k)=>u?`<div class="pod p${[2,1,3][k]}">${avatar(u)}<span class="nm">${esc(u.name)}</span><div class="blk">${[2,1,3][k]}<small>${u.pts}pt</small></div></div>`:"").join("");
+  $("pods").innerHTML=order||`<p class="nx">正解者がいなかったよ…</p>`;
+  $("podium").classList.add("on");sFan();confetti(160);
+  if(S.after==="auto"){let n=20;$("nx").textContent=`${n}秒後に次のラウンド`;const tk=()=>{n--;if(n<=0){phase="wait";start();return}$("nx").textContent=`${n}秒後に次のラウンド`;later(tk,1000)};later(tk,1000)}
+  else $("nx").textContent="「スタート」で次のラウンド";
+  log("ラウンド終了："+top.map((u,i)=>`${i+1}位 ${u.name} ${u.pts}pt`).join("、"));
+}
+function stop(){clearT();phase="pause";$("podium").classList.remove("on");showWait();log("止めました")}
+function big(t,sub){const p=$("big");p.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:"");p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+
+/* ===== answers ===== */
+function parseNum(text){
+  const t=String(text||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[－ー−]/g,"-").replace(/[,，]/g,"");
+  const m=t.match(/-?\d+(\.\d+)?/);return m?Number(m[0]):null;
+}
+function answer(id,name,pic,text){
+  if(phase!=="q")return;
+  let ok;
+  if(Q.kind==="num"){const n=parseNum(text);if(n==null)return;ok=Math.abs(n-Q.a)<1e-9}
+  else{const s=String(text||"").trim();const ch=Q.kind==="choice"||Q.kind==="imgchoice";if(!s||(!ch&&[...s].length>14))return;const r=isRight(Q,s);if(r===null&&ch)return;ok=!!r}
+  id=String(id||name||Math.random());if(answered.has(id))return;
+  const u=getUser(id,name,pic),sec=(performance.now()-tStart)/1000;
+  answered.set(id,{ok,sec,pts:0});feedAdd(u,sec,answered.size);tones([880],"sine",0,.08,.06);
+}
+/* ===== gift events ===== */
+const EVN={double:"次の正解ポイント2倍",shield:"連続記録キープ",attack:"上位の人を妨害（マイナス）",plus:"ポイントプラス"};
+function onGift(gname,times,id,name,pic){
+  const r=S.gifts.find(g=>g.gift&&(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(g.gift,gname));if(!r)return;
+  id=String(id||name||Math.random());const u=getUser(id,name,pic),n=Math.max(1,Math.min(10,times|0)),lab=esc(r.label||r.gift),nm=esc(u.name),v=Math.max(0,+r.v||0);
+  if(r.ev==="plus"){u.pts+=v*n;toast(`🎁 <b>${nm}</b>（${lab}${n>1?"×"+n:""}）<br><em>+${v*n}pt！</em>`,"plus");renderRank({[u.id]:v*n});tones([784,1047,1319],"triangle",.06,.25,.1)}
+  else if(r.ev==="double"){u.dbl=true;toast(`🎁 <b>${nm}</b>（${lab}）<br><em>次の正解ポイント2倍！</em>`,"dbl");renderRank();tones([523,784,1047,1568],"square",.06,.2,.05)}
+  else if(r.ev==="shield"){u.shield=(u.shield||0)+n;toast(`🎁 <b>${nm}</b>（${lab}）<br><em>🛡 連続記録キープ ×${u.shield}</em>`,"sh");renderRank();tones([659,880],"triangle",.08,.3,.1)}
+  else if(r.ev==="attack"){
+    const tg=ranking().find(x=>x.id!==u.id);
+    if(!tg||!tg.pts){toast(`🎁 <b>${nm}</b>（${lab}）<br>妨害する相手がいない…`,"atk");return}
+    const before=tg.pts;tg.pts=Math.max(0,tg.pts-v*n);const dmg=tg.pts-before;
+    toast(`💣 <b>${nm}</b>（${lab}）が<br><b>${esc(tg.name)}</b> を妨害！ <em>${dmg}pt</em>`,"atk");renderRank({[tg.id]:dmg});tones([200,150,100],"sawtooth",.1,.25,.06);shake();
+  }
+  log(`ギフト：${u.name}「${r.label||r.gift}」→ ${EVN[r.ev]}`);
+}
+function shake(){view.classList.remove("shk");void view.offsetWidth;view.classList.add("shk")}
+
+/* ===== confetti ===== */
+const fx=$("fx").getContext("2d");let PS=[];
+function confetti(n){const cs=["#ff4f9a","#ffd23f","#38bdf8","#7c4dff","#2ee6a6","#ffffff"];for(let i=0;i<n;i++)PS.push({x:Math.random()*600,y:-20-Math.random()*300,vx:(Math.random()-.5)*80,vy:120+Math.random()*160,r:Math.random()*6,sp:(Math.random()-.5)*10,s:8+Math.random()*7,c:cs[i%cs.length],life:5,t:0,w:Math.random()*6})}
+function burst(x,y,n){const cs=["#ff4f9a","#ffd23f","#38bdf8","#2ee6a6"];for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=150+Math.random()*250;PS.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,g:500,r:0,sp:(Math.random()-.5)*12,s:6+Math.random()*6,c:cs[i%4],life:1.4,t:0,w:0,star:true})}}
+function drawFx(dt){fx.clearRect(0,0,600,960);PS=PS.filter(p=>(p.t+=dt)<p.life);for(const p of PS){p.vy+=(p.g||20)*dt;p.vx+=Math.sin(p.t*3+p.w)*30*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.sp*dt;fx.save();fx.globalAlpha=Math.min(1,(p.life-p.t)*2);fx.translate(p.x,p.y);fx.rotate(p.r);fx.fillStyle=p.c;
+  if(p.star){fx.beginPath();for(let k=0;k<10;k++){const rr=k%2?p.s*.45:p.s,a=k*Math.PI/5;fx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}fx.closePath();fx.fill();fx.strokeStyle="#2b1a4a";fx.lineWidth=1.5;fx.stroke()}
+  else{fx.scale(1,Math.cos(p.r*1.5));fx.fillRect(-p.s/2,-p.s*.3,p.s,p.s*.6)}fx.restore()}}
+
+/* ===== loop ===== */
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;drawFx(dt);
+  if(phase==="q"){tLeft=Q.lim-(now-tStart)/1000;const s=Math.max(0,Math.ceil(tLeft));$("tsec").textContent=s;$("timer").style.setProperty("--p",Math.max(0,tLeft/Q.lim));$("tbar").style.transform=`scaleX(${Math.max(0,tLeft/Q.lim)})`;$("timer").classList.toggle("hurry",tLeft<=5);
+    if(s!==lastTick&&s<=5&&s>0)sTick();lastTick=s;if(tLeft<=0)endQ()}
+  else{$("timer").classList.remove("hurry")}
+  requestAnimationFrame(loop)}
+
+/* ===== controls & tests ===== */
+$("startBtn").onclick=()=>{if(phase==="q"||phase==="pre"||phase==="ans"||phase==="slot")return;start()};
+$("skipBtn").onclick=()=>{if(phase==="q")endQ();else if(phase==="ans"){clearT();if(qi>=+S.count)finish();else slot()}};
+$("stopBtn").onclick=stop;
+$("resetBtn").onclick=()=>{users=new Map();prevOrder=[];$("rank").innerHTML="";renderRank();log("ポイントを0に戻しました")};
+const NAMES=["りんご","ゆうき","まなみ","そうた","ひなた","かいと","さくら","れん","みお","はると","あおい","ゆな"];
+let tn=0;
+const rightTxt=()=>Q.kind==="num"?String(Q.a):Q.ci!=null?String(Q.ci+1):Q.ans[0];
+const wrongTxt=()=>Q.kind==="num"?String(Q.a+ri(1,9)):Q.ci!=null?String((Q.ci+1)%4+1):"わからん";
+$("tOk").onclick=()=>{ac();if(phase!=="q")return;tn++;answer("t"+tn,pick(NAMES)+tn,"",rightTxt())};
+$("tNg").onclick=()=>{ac();if(phase!=="q")return;tn++;answer("t"+tn,pick(NAMES)+tn,"",wrongTxt())};
+$("tMany").onclick=()=>{ac();if(phase!=="q")return;const base=["v1","v2","v3","v4","v5","v6","v7","v8","v9","v10"];base.forEach((id,i)=>later(()=>answer(id,NAMES[i],"",Math.random()<.65?rightTxt():wrongTxt()),300+i*Math.random()*700))};
+function renderGiftTests(){$("giftTests").innerHTML=S.gifts.map((g,i)=>`<button class="btn sm ye" type="button" data-gi="${i}">${esc(g.label||g.gift||"ギフト")}を送る</button>`).join("")||"<span class='note'>ギフトが設定されていません</span>"}
+$("giftTests").addEventListener("click",e=>{const b=e.target.closest("[data-gi]");if(!b)return;ac();const g=S.gifts[+b.dataset.gi];const i=ri(0,9);onGift(g.gift,1,"v"+(i+1),NAMES[i],"")});
+
+/* ===== settings ===== */
+const NUMK=["secs","gap","base","speed","first","minus","streakBonus"];
+function renderSet(){$("sws").innerHTML=SUBJ.map(s=>`<div class="field"><label for="sw_${s.k}">${s.ic} ${s.n}</label><input id="sw_${s.k}" data-k="${s.k}" type="number" min="0" max="100" value="${+S.sw[s.k]||0}"></div>`).join("");renderGifts();renderCustom();for(const k of NUMK)$(k).value=S[k];for(const k of SELK)$(k).value=S[k];$("wts").innerHTML=[1,2,3,4,5].map(i=>`<div class="field"><label for="w${i}">${LV[i].n} ${"★".repeat(i)}　<b id="wp${i}"></b></label><input id="w${i}" data-i="${i-1}" type="number" min="0" max="100" value="${S.wt[i-1]}"></div>`).join("");wtPct();modeUI();$("bgSel").value=S.bg;
+  $("cmode").value=S.cmode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;cmodeUI();renderPre()}
+const SELK=["count","diffMode","fixedLv","mult","extra","after","carry","rankN","sound"];
+function modeUI(){const f=S.diffMode==="fixed";$("fFixed").classList.toggle("hide",!f);$("secWt").classList.toggle("hide",f)}
+function wtPct(){const w=S.wt.map(v=>Math.max(0,+v||0)),t=w.reduce((a,b)=>a+b,0);[1,2,3,4,5].forEach(i=>{const e=$("wp"+i);if(e)e.textContent=t?`約${Math.round(w[i-1]/t*100)}%`:"—"});$("wtSum").textContent=t?"":"全部0なので「普通」だけが出ます";}
+$("wts").addEventListener("input",e=>{const i=+e.target.dataset.i;if(e.target.value==="")return;S.wt[i]=Math.max(0,Math.min(100,+e.target.value||0));save();wtPct()});
+const LIM={secs:[5,120],gap:[2,30],base:[0,1000],speed:[0,1000],first:[0,1000],minus:[0,1000],streakBonus:[0,1000]};
+function renderGifts(){$("grules").innerHTML=S.gifts.map((g,i)=>`<div class="grule" data-i="${i}">
+  <div class="field"><label for="gg${i}">ギフト名</label><input id="gg${i}" data-k="gift" value="${esc(g.gift)}" spellcheck="false"></div>
+  <div class="field"><label for="gl${i}">表示名</label><input id="gl${i}" data-k="label" value="${esc(g.label)}"></div>
+  <div class="field"><label for="ge${i}">イベント</label><select id="ge${i}" data-k="ev">${Object.entries(EVN).map(([k,n])=>`<option value="${k}"${g.ev===k?" selected":""}>${n}</option>`).join("")}</select></div>
+  <div class="field"><label for="gv${i}">数値pt</label><input id="gv${i}" data-k="v" type="number" min="0" max="10000" value="${+g.v||0}"${g.ev==="plus"||g.ev==="attack"?"":" disabled"}></div>
+  <div><button class="btn sm" type="button" data-act="del">削除</button></div></div>`).join("");renderGiftTests()}
+function renderCustom(){$("crules").innerHTML=S.custom.map((c,i)=>`<div class="crule" data-i="${i}">
+  <div class="field"><label for="cs${i}">科目</label><select id="cs${i}" data-k="subj">${SUBJ.filter(s=>s.k!=="math").map(s=>`<option value="${s.k}"${c.subj===s.k?" selected":""}>${s.n}</option>`).join("")}</select></div>
+  <div class="field"><label for="cl${i}">難しさ</label><select id="cl${i}" data-k="lv">${[1,2,3,4,5].map(v=>`<option value="${v}"${+c.lv===v?" selected":""}>${"★".repeat(v)}</option>`).join("")}</select></div>
+  <div class="field"><label for="cq${i}">問題文</label><input id="cq${i}" data-k="q" value="${esc(c.q)}"></div>
+  <div class="field"><label for="ca${i}">答え</label><input id="ca${i}" data-k="a" value="${esc(c.a)}"></div>
+  <div><button class="btn sm" type="button" data-act="del">削除</button></div>
+  <div class="field full"><label for="co${i}">選択肢（4択にする場合だけ。答え以外を3つ）</label><input id="co${i}" data-k="opts" value="${esc(c.opts||"")}"></div></div>`).join("")}
+$("grules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const g=S.gifts[row.dataset.i];g[k]=k==="v"?Math.max(0,+e.target.value||0):e.target.value;save();if(k==="ev")renderGifts();else if(k==="label"||k==="gift")renderGiftTests()});
+$("grules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;S.gifts.splice(+b.closest("[data-i]").dataset.i,1);save();renderGifts()});
+$("addGift").onclick=()=>{S.gifts.push({gift:"",label:"新しいギフト",ev:"plus",v:10});save();renderGifts()};
+$("crules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;S.custom[row.dataset.i][k]=e.target.value;save()});
+$("crules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;S.custom.splice(+b.closest("[data-i]").dataset.i,1);save();renderCustom()});
+$("addCustom").onclick=()=>{S.custom.push({subj:"bs",lv:3,q:"",a:"",opts:""});save();renderCustom()};
+$("usedReset").onclick=()=>{resetUsed();$("usedInfo").textContent="リセットしました";setTimeout(()=>$("usedInfo").textContent="",2500)};
+$("sws").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k||e.target.value==="")return;S.sw[k]=Math.max(0,Math.min(100,+e.target.value||0));save();if(phase==="wait"||phase==="pause")showWait()});
+for(const k of NUMK)$(k).oninput=e=>{const[a,b]=LIM[k];const v=+e.target.value;if(e.target.value==="")return;S[k]=Math.max(a,Math.min(b,v||a));save();if(phase==="wait"||phase==="pause")showWait()};
+for(const k of SELK)$(k).onchange=e=>{S[k]=e.target.value;save();modeUI();if(k==="rankN"){$("rank").innerHTML="";prevOrder=[];renderRank()}if(phase==="wait"||phase==="pause")showWait()};
+$("bgSel").onchange=e=>{S.bg=e.target.value;save();applyBg()};
+function applyBg(){document.body.classList.toggle("bg-clear",S.bg==="clear");document.body.classList.toggle("bg-green",S.bg==="green")}
+$("resetAll").onclick=()=>{const c={cmode:S.cmode,ws:S.ws,user:S.user,key:S.key,auto:S.auto};S={...structuredClone(DEF),...c};save();renderSet();applyBg();if(phase==="wait"||phase==="pause")showWait()};
+$("openSet").onclick=()=>{renderSet();$("set").classList.add("on");$("closeSet").focus()};
+$("closeSet").onclick=()=>$("set").classList.remove("on");
+$("set").addEventListener("click",e=>{if(e.target.id==="set")$("set").classList.remove("on")});
+addEventListener("keydown",e=>{if(e.key==="Escape"){$("set").classList.remove("on");document.body.classList.remove("stream");fit()}});
+$("streamBtn").onclick=()=>{document.body.classList.add("stream");fit()};
+wrap.addEventListener("dblclick",()=>{document.body.classList.toggle("stream");fit()});
+/* presets */
+const PKEY="quizShow.presets",GKEYS=["sw","minus","streakBonus","gifts","custom","secs","count","diffMode","fixedLv","wt","mult","extra","gap","after","carry","base","speed","first","rankN","bg","sound"];
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
+function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
+let delArm=false;
+function renderPre(){$("psel").innerHTML=`<option value="">（今の設定）</option>`+Object.keys(PRE).map(n=>`<option value="${esc(n)}"${n===S.preset?" selected":""}>${esc(n)}</option>`).join("");$("pname").value=S.preset||"";$("pdel").textContent="選んだセットを削除";delArm=false}
+$("psave").onclick=()=>{const n=$("pname").value.trim();if(!n){pstat("名前を入れてください","ng");return}const o={};GKEYS.forEach(k=>o[k]=structuredClone(S[k]));PRE[n]=o;S.preset=n;save();const ok=savePre();pstat(ok?`「${n}」として保存しました`:"保存できませんでした",ok?"ok":"ng");renderPre()};
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"quiz.html",get:()=>{const o={};[...GKEYS,"cmode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
+$("psel").onchange=e=>{const n=e.target.value;if(!n||!PRE[n])return;GKEYS.forEach(k=>{if(k in PRE[n])S[k]=structuredClone(PRE[n][k])});S.preset=n;save();renderSet();applyBg();if(phase==="wait"||phase==="pause")showWait();pstat(`「${n}」に切り替えました`,"ok")};
+$("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセットを選んでください","ng");return}if(!delArm){delArm=true;$("pdel").textContent=`「${n}」を本当に削除する`;return}delete PRE[n];if(S.preset===n)S.preset="";save();savePre();renderPre();pstat(`「${n}」を削除しました`)};
+
+{const nb=document.createElement("button");nb.type="button";nb.className=$("pdel").className;nb.id="pnew";nb.textContent="＋ 新しいセット";$("psave").parentElement.insertBefore(nb,$("psave"));
+ nb.onclick=()=>{const o={};GKEYS.forEach(k=>{if(k in DEF)o[k]=structuredClone(DEF[k])});const T="__pnew__";PRE[T]=o;const sel=$("psel");sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];
+  S.preset="";save();renderPre();$("psel").value="";$("pname").value="";$("pname").focus();pstat("初期設定に戻しました。好きに設定して、名前を入れて「この名前で保存」を押すとセットになります","ok")}}
+
+// settings changed on the control page arrive here (stream page in OBS / LIVE Studio)
+addEventListener("liveToolsLive",e=>{const o=e.detail;if(!o||typeof o!=="object")return;const keep=S.preset,T="__live__",sel=$("psel");
+  const x={};GKEYS.forEach(k=>{if(k in o)x[k]=o[k]});if(!Object.keys(x).length)return;
+  if(GKEYS.every(k=>!(k in x)||JSON.stringify(x[k])===JSON.stringify(S[k])))return;
+  PRE[T]=x;sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];S.preset=keep;save();renderPre()});
+function cmodeUI(){const tt=S.cmode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
+$("cmode").onchange=e=>{S.cmode=e.target.value;if(S.cmode==="tikfinity"&&!S.ws)S.ws=DEF.ws;save();cmodeUI()};
+$("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("ttUser").oninput=e=>{S.user=e.target.value.trim().replace(/^@/,"");save()};
+$("ttKey").oninput=e=>{S.key=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+
+/* ===== TikTok LIVE ===== */
+let ws=null,wantConn=false,retry=0;
+function stat(t,c){const s=$("wsStat");s.textContent=t;s.className="status "+(c||"");const p=$("connPill");p.textContent=c==="ok"?"LIVE接続中":"未接続";p.className="conn "+(c==="ok"?"ok":"")}
+function url(){if(S.cmode==="tiktool")return S.user&&S.key?`wss://api.tik.tools?uniqueId=${encodeURIComponent(S.user)}&apiKey=${encodeURIComponent(S.key)}`:"";return S.ws}
+function connect(){
+  const u=url();if(!u){stat("ユーザー名とAPIキーを入れてください","ng");return}
+  try{ws=new WebSocket(u)}catch(e){stat("URLが正しくありません","ng");ws=null;return}
+  stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する";log("TikTok LIVEとつながりました")};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(wantConn&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(wantConn&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat(location.protocol==="file:"?"つながりませんでした。連携ツールが起動して配信につながっているか確認してください":"つながりませんでした。このファイルを自分のPCで開いて使ってください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){
+      const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      const name=x.nickname||x.user?.nickname||x.uniqueId||x.user?.uniqueId||"",id=x.userId||x.user?.userId||x.uniqueId||x.user?.uniqueId||name;
+      const pic=x.profilePictureUrl||x.user?.profilePictureUrl||x.user?.profilePicture?.urls?.[0]||x.profilePicture?.urls?.[0]||"";
+      if(ev==="chat"||ev==="comment"){answer(id,name,pic,x.comment||x.text||x.content||"");continue}
+      if(ev==="gift"||(!ev&&x.giftName)){
+        const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;
+        if(streakable&&going)continue;
+        onGift(x.giftName||x.gift?.name||x.giftDetails?.giftName||"",x.repeatCount||x.repeat_count||1,id,name,pic);
+      }
+    }};
+}
+$("wsBtn").onclick=()=>{ac();if(ws){wantConn=false;ws.close();return}wantConn=true;connect()};
+
+applyBg();showWait();renderRank();renderGiftTests();requestAnimationFrame(loop);
+if(S.auto&&location.protocol==="file:"&&(S.cmode!=="tiktool"||S.key)){wantConn=true;connect()}
+}
+</script>
+<style>
+.exitStream{position:fixed;top:12px;right:12px;z-index:60;display:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.8);background:rgba(20,16,30,.85);color:#fff;font:800 14px/1 "Noto Sans JP","M PLUS Rounded 1c",system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .3s}
+body.stream .exitStream{display:block}
+body.stream.showExit .exitStream{opacity:1}
+.exitStream:focus-visible{opacity:1;outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+<button class="exitStream" id="exitStream" type="button">配信モードを終わる</button>
+<script>
+{
+  const b=document.getElementById("exitStream");let t=null;
+  const show=()=>{if(!document.body.classList.contains("stream"))return;document.body.classList.add("showExit");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("showExit"),2500)};
+  ["mousemove","pointerdown","touchstart"].forEach(ev=>addEventListener(ev,show,{passive:true}));
+  b.addEventListener("click",()=>{document.body.classList.remove("stream","showExit");dispatchEvent(new Event("resize"))});
+  document.getElementById("streamBtn")?.addEventListener("click",()=>setTimeout(show,0));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>chamuchamu（チャムチャム）メンバー版</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<meta name="claude:search" content="TikTok LIVEで使う配信ゲームをまとめたツール一覧。ギフトで玉が落ちるパチンコ風の「ギフト玉落とし」と、回る台を段ごとに抜けていく「段々ルーレット」を開けて、OBSで使う手順も載っている。黒と金のカジノのような見た目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Dela+Gothic+One&family=Yomogi&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060509;--card:#100d16;--line:#2b2436;--ink:#f4efe2;--sub:#a59eb3;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.w{max-width:1100px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;padding:56px 0 40px;background:radial-gradient(90% 120% at 50% -10%,#2a1d0c 0%,#120c18 45%,var(--bg) 75%);border-bottom:1px solid #2a2111;overflow:hidden}
+.hero h1{margin:0;font:900 clamp(36px,7vw,58px)/1.05 "Cinzel",serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff6d2 10%,#f0c050 50%,#a8701a 62%,#ffe39a 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:12px 0 0;max-width:34em;color:#d8cfbb;font-size:17px}
+.coins{position:absolute;right:-30px;top:20px;width:min(42vw,360px);aspect-ratio:1;opacity:.9;pointer-events:none}
+.coins i{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#f1f4f8 14%,#9aa3b1 55%,#3a3f48 100%);box-shadow:0 8px 18px rgba(0,0,0,.6)}
+.coins i.g{background:radial-gradient(circle at 35% 30%,#fff7d8 0 8%,#ffd76a 18%,#b8801c 60%,#4a2f06 100%)}
+@media(max-width:700px){.coins{opacity:.35}}
+</style>
+<header class="hero">
+  <div class="coins" aria-hidden="true"><i style="width:30%;height:30%;left:40%;top:10%"></i><i class="g" style="width:20%;height:20%;left:20%;top:44%"></i><i style="width:14%;height:14%;left:66%;top:52%"></i><i class="g" style="width:10%;height:10%;left:52%;top:78%"></i></div>
+  <div class="w">
+    <h1>chamuchamu</h1>
+    <p style="margin-top:4px;font-weight:900;color:#ffe08a;letter-spacing:.2em">チャムチャム</p>
+    <p>TikTok LIVEのギフトに反応して動く配信ゲームの一覧です。開いて試して、設定を変えて、そのまま配信に乗せられます。</p>
+  </div>
+</header>
+<style>
+.obs{margin:30px auto 0;padding:22px;border-radius:20px;border:1px solid #5a4520;background:linear-gradient(180deg,#1a1308,#0d0a10)}
+.obs h2{margin:0 0 4px;font-size:26px;color:var(--gold2)}
+.obs .lead{margin:0 0 16px;color:#d8cfbb;font-size:15px}
+.orow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0c0a11;margin-bottom:8px}
+.orow b{font-size:17px}
+.orow small{display:block;color:var(--sub);font-size:12px}
+.orow select{min-height:44px;font:inherit;font-size:15px;color:var(--ink);background:#16131f;border:1px solid #3d3550;border-radius:10px;padding:0 10px;width:100%}
+.cbtn{min-height:44px;padding:0 20px;border-radius:12px;border:1px solid #ffd76a;background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap}
+.cbtn.ls{background:linear-gradient(180deg,#7ff0ff,#1a9bb8);border-color:#8ff4ff;color:#00222b}
+.cbtn.done{background:#6ff0a0;border-color:#6ff0a0}
+.cbtn:focus-visible,.orow select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ostat{grid-column:1/-1;font-size:13px;color:#6ff0a0;min-height:0}
+.ostat:empty{display:none}
+@media(max-width:640px){.orow{grid-template-columns:1fr}.cbtn{width:100%}}
+.osteps{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:#0c0a11;border:1px solid var(--line);color:#d9d2c2;font-size:14px}
+.osteps ol{margin:6px 0 0;padding-left:1.4em}.osteps li{margin:3px 0}
+.osteps b{color:var(--gold2)}
+</style>
+
+
+
+<style>
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin:34px 0}
+.tool{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden;text-decoration:none;transition:border-color .3s,transform .4s cubic-bezier(.16,1,.3,1)}
+.tool:hover{border-color:#6b5426;transform:translateY(-4px)}
+.tool:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.pic{position:relative;aspect-ratio:16/10;background:radial-gradient(120% 100% at 50% 0%,#1f1730,#07060b 70%);border-bottom:1px solid #2a2111;overflow:hidden}
+.body{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h2{margin:0;font-size:22px;color:var(--gold2)}
+.body p{margin:0;color:var(--sub);font-size:15px}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid #2f6b47;color:#6ff0a0}
+.tag.wip{border-color:#6b5426;color:#ffd27a}
+.open{margin-top:auto;padding-top:10px;font-weight:700;color:var(--gold)}
+
+/* folding sections */
+.fold summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:48px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary h2{margin:0}
+.fold summary::after{content:"▼";margin-left:auto;color:var(--gold);font-size:14px;transition:transform .25s}
+.fold[open] summary::after{transform:rotate(180deg)}
+.fhint{font-size:13px;color:var(--sub)}
+.fold:not([open]){padding-top:12px!important;padding-bottom:12px!important}
+.bk{margin:16px auto 0;padding:14px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+/* phone: every event on one screen */
+@media(max-width:700px){
+  .hero{padding:16px 0 12px}
+  .hero h1{font-size:30px}
+  .hero p{display:none}
+  .hero p:first-of-type{display:block;margin:2px 0 0;font-size:12px}
+  .list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+  .tool{border-radius:14px}
+  .tool:hover{transform:none}
+  .pic{aspect-ratio:16/11}
+  .body{padding:6px 6px 8px;gap:0;align-items:center;text-align:center}
+  .body p,.body .tag,.body .open{display:none}
+  .body h2{font-size:12px;line-height:1.3}
+  .w{padding:0 10px}
+  .obs{margin-top:14px;padding:12px 14px}
+  .obs h2{font-size:20px}
+  .pic span,.pic b:not(.pk>b){font-size:17px!important;padding:2px 8px!important}
+  .pic div[style*="13px"]{font-size:9px!important;padding:5px!important}
+}
+/* plinko picture */
+.pk{position:absolute;inset:10% 18%;border:3px solid #c9973a;border-radius:10px;background:#0b0912}
+.pk b{position:absolute;width:5px;height:5px;border-radius:50%;background:#d9a54a}
+.pk i{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#dfe4ea 30%,#6b7380 100%)}
+.pk u{position:absolute;bottom:0;height:14%;border-left:2px solid #c9973a;text-decoration:none}
+/* doors picture */
+.dr{position:absolute;inset:14% 18% 8%;display:grid;grid-template-columns:1fr 1fr;gap:14%}
+.dr i{border-radius:50% 50% 3px 3px/30% 30% 3px 3px;border:3px solid #d6a444;background:repeating-linear-gradient(90deg,#3e2410 0 18%,#5a3418 18% 20%);box-shadow:0 0 18px rgba(255,170,60,.25)}
+.dr i:last-child{background:radial-gradient(circle at 50% 55%,#fff3c0,#e8a83a 40%,#4a2a0a 85%)}
+/* tower picture */
+.tw{position:absolute;inset:6% 0}
+.tw s{position:absolute;left:50%;translate:-50% 0;border-radius:50%;border:3px solid #d6a444;background:radial-gradient(#1b1528,#08070c);text-decoration:none}
+.tw s::after{content:"";position:absolute;width:12%;height:28%;border-radius:50%;background:#ff3355;box-shadow:0 0 10px #ff3355;left:62%;top:38%}
+.tw em{position:absolute;left:50%;top:0;bottom:4%;width:4px;translate:-50% 0;background:#d6a444}
+</style>
+<main class="w">
+
+  <div class="list">
+    <a class="tool" href="plinko.html">
+      <div class="pic" aria-hidden="true"><div class="pk" id="pk"></div></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">ギフト玉落とし</h2><p>ギフトで鉄の玉が出て、金の釘に当たりながら落ちていく。下の穴の当たり・大当たりで演出が出るパチンコ風のゲーム。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="tower.html">
+      <div class="pic" aria-hidden="true"><div class="tw"><em></em><s style="width:34%;height:13%;top:8%"></s><s style="width:34%;height:13%;top:27%"></s><s style="width:34%;height:13%;top:46%"></s><s style="width:46%;height:18%;top:68%"></s></div></div>
+      <div class="body"><span class="tag wip">ひな形</span><h2 class="dg">段々ルーレット</h2><p>回る台の当たりの穴を抜けて、1段ずつ下へ。最後のFINALで当たりに入れば大当たり。段の数や当たりの数を変えられる。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="doors.html">
+      <div class="pic" aria-hidden="true"><div class="dr"><i></i><i></i></div></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">運命の扉</h2><p>コメントで「左」「右」を投票して、選ばれた扉が開く。当たりなら次の扉へ、ハズレなら最初から。ギフトで票を足すこともできる。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="doors-gift.html">
+      <div class="pic" aria-hidden="true" style="perspective:240px"><div class="dr" style="transform:rotateX(8deg);transform-origin:50% 100%"><i style="box-shadow:inset 0 0 0 4px #c4923a,0 0 0 6px #5a4e56,0 0 24px rgba(255,170,60,.35)"></i><i style="box-shadow:inset 0 0 0 4px #c4923a,0 0 0 6px #5a4e56,0 0 30px rgba(255,200,90,.6)"></i></div></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">運命の扉（ギフト）</h2><p>ギフトを送った人だけが「左」「右」を選べる3Dの扉。当たればカメラが扉に飛び込んで次の部屋へ。挑戦者の順番待ちや、ギフトの種類で左右を選ぶモードもある。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="quiz.html">
+      <div class="pic" aria-hidden="true" style="background:linear-gradient(160deg,#ff8fc4,#b18cff 50%,#6cc8ff);display:grid;place-items:center"><span style="padding:6px 18px;border-radius:16px;background:#fff;border:3px solid #2b1a4a;box-shadow:0 5px 0 #2b1a4a;font:400 30px/1.2 'Dela Gothic One',sans-serif;color:#2b1a4a">7 × 8 ＝ ？</span></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">クイズ大会</h2><p>数学・英語・アニメ・ブロスタ・家庭科・フルーツ・国旗・UMAの問題に、コメントで答える。ジャンルと難易度はスロットで決まって、ギフトで2倍・妨害などのイベントも起こせる。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="overlay.html">
+      <div class="pic" aria-hidden="true" style="background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/16px 16px;display:grid;place-items:center"><div style="width:46%;padding:8px;border-radius:12px;border:3px solid #d9a540;background:linear-gradient(170deg,#2a1d0b,#0f0a05);display:grid;gap:5px"><b style="height:8px;border-radius:4px;background:#ffe08a;width:70%;justify-self:center"></b><i style="height:14px;border-radius:6px;border:1px solid #d9a540;background:rgba(255,220,140,.1)"></i><i style="height:14px;border-radius:6px;border:1px solid #d9a540;background:rgba(255,220,140,.1);box-shadow:0 0 10px #ffd76a"></i><i style="height:14px;border-radius:6px;border:1px solid #d9a540;background:rgba(255,220,140,.1)"></i></div></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">ギフト早見表オーバーレイ</h2><p>ギフトを選んで「何をするか」を書くだけで、枠に自動で並ぶ早見表。ドラッグで位置も大きさも自由に変えられて、ギフトが届いたらその札が光って名前が出ます。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="amida.html">
+      <div class="pic" aria-hidden="true" style="background:#fffdf6;display:grid;place-items:center"><svg viewBox="0 0 120 90" width="62%" aria-hidden="true"><g stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M20 10V80M50 10V80M80 10V80M110 10V80M20 28H50M80 40H110M50 52H80M20 66H50"/></g><path d="M50 10V52H80V80" fill="none" stroke="#ff1f3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="body"><span class="tag">新しい</span><h2 class="dg">あみだくじ</h2><p>決めたギフトを送った人がコメントした番号からスタート。隠れた線がゆっくり見えて、赤い線でなぞっていく。本数・当たりの数・当たり確率を決められる（0%なら絶対当たらない）。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="money.html">
+      <div class="pic" aria-hidden="true" style="background:#0c0a12;display:grid;place-items:center"><div style="width:46%;height:70%;border-radius:10px 10px 20px 20px;border:4px solid #f0b93a;background:linear-gradient(180deg,rgba(255,210,110,.08),rgba(255,196,70,.3));display:flex;flex-direction:column-reverse;padding:6px;gap:3px"><i style="height:12px;border-radius:3px;background:#d9d0a8"></i><i style="height:12px;border-radius:3px;background:#e9e2c0"></i><i style="height:12px;border-radius:3px;background:#d9d0a8;width:80%"></i></div></div>
+      <div class="body"><span class="tag">新しい</span><h2 class="dg">札束オーバーレイ</h2><p>ギフトが来るたびに札束が黄金の透明なケースに飛び込んで、今いくら稼いだかの金額がどんどん増えていく。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="noujiru.html">
+      <div class="pic" aria-hidden="true" style="background:conic-gradient(#ff004c,#ff8a00,#ffe600,#2bff5e,#00d5ff,#5a5bff,#d400ff,#ff004c);display:grid;place-items:center"><b style="font:400 34px 'Dela Gothic One',sans-serif;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke">太客！？</b></div>
+      <div class="body"><span class="tag">新しい</span><h2 class="dg">脳汁演出オーバーレイ</h2><p>ギフターレベル25以上が来たら「太客！？○○さん」みたいに、条件に合った時にパチンコ風の派手な演出と文字を出します。条件・文字・演出の種類は自由に決められます。</p><span class="open">開く →</span></div>
+    </a>
+    <a class="tool" href="soundboard.html">
+      <div class="pic" aria-hidden="true" style="background:#0b0b0e;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:16px"><i style="border-radius:8px;background:#141419;border:1px solid #2a2a33"></i><i style="border-radius:8px;background:#141419;border:1px solid #ffcc33"></i><i style="border-radius:8px;background:#141419;border:1px solid #2a2a33"></i><i style="border-radius:8px;background:#141419;border:1px solid #2a2a33"></i><i style="border-radius:8px;background:#141419;border:1px solid #2a2a33"></i><i style="border-radius:8px;background:#141419;border:1px solid #2a2a33"></i></div>
+      <div class="body"><span class="tag">使える</span><h2 class="dg">サウンドボード</h2><p>ボタン・ショートカットキー・ギフトで音を鳴らします。効果音を選ぶか、音声ファイルや動画から音を取り込んで、使う部分を切り取れます。音量もバーで調整。</p><span class="open">開く →</span></div>
+    </a>
+  </div>
+</main>
+<details class="obs w fold" id="obsBox">
+  <summary><h2 class="dg" id="obsT">OBS・LIVE Studioに入れる</h2><span class="fhint">リンクをコピーする（タップで開く）</span></summary>
+  <p class="lead">イベントとセットを選んで「OBS用」か「LIVE Studio用」でコピー → 貼るだけ。配信を始めると、TikTokのコメントとギフトに自動でつながります。</p>
+  <div id="orows"></div>
+  <div class="osteps">
+    <b>OBSでの貼り方（1回だけ）</b>
+    <ol>
+      <li>OBSの「ソース」の <b>＋</b> →「<b>ブラウザ</b>」→「OK」</li>
+      <li>「<b>URL</b>」の欄を全部消して、コピーしたものを<b>貼る</b>（Ctrl+V）</li>
+      <li>「幅」を <b>1080</b>、「高さ」を <b>1920</b>、「<b>OBSで音声を制御する</b>」にチェック →「OK」</li>
+    </ol>
+    <b>TikTok LIVE Studioに直接入れる場合（OBSなし）</b>
+    <ol>
+      <li>上の「<b>LIVE Studio用</b>」でコピー</li>
+      <li>LIVE Studioの「ソースを追加」→「<b>リンク</b>」→ URLに貼る → 幅 <b>1080</b>・高さ <b>1920</b> →「追加」</li>
+    </ol>
+    <b>配信のたびにやること</b>
+    <ol>
+      <li><b>TikFinity</b>を開いておく（kuruchamu0001でログインしたまま）</li>
+      <li>TikTok LIVE Studioで配信を始める → 自動でつながる</li>
+    </ol>
+  </div>
+</details>
+<script>
+{
+const TOOLS=[
+  {f:"quiz.html",n:"クイズ大会",key:"quizShow.v1",pk:"quizShow.presets"},
+  {f:"doors-gift.html",n:"運命の扉（ギフト）",key:"doorGift.v1",pk:"doorGift.presets"},
+  {f:"doors.html",n:"運命の扉（コメント投票）",key:"doorGame.v1",pk:"doorGame.presets"},
+  {f:"tower.html",n:"段々ルーレット（全部いっしょ）",key:"towerRoulette.v2",pk:"towerRoulette.presets"},
+  {f:"tower.html?part=upper",n:"段々ルーレット：上のステージだけ",sub:"FINALを別に置くときはこれ＋下のFINALの2つを入れる",key:"towerRoulette.v2",pk:"towerRoulette.presets"},
+  {f:"tower.html?part=final",n:"段々ルーレット：FINALだけ",sub:"上のステージを抜けた玉がここに来ます",key:"towerRoulette.v2",pk:"towerRoulette.presets"},
+  {f:"plinko.html",n:"ギフト玉落とし",key:"giftDropper.v2",pk:"giftDropper.presets"},
+  {f:"overlay.html",n:"ギフト早見表オーバーレイ",key:"giftOverlay.v1",pk:"giftOverlay.presets"},
+  {f:"money.html",n:"札束オーバーレイ",sub:"ギフトの合計金額が黄金のケースに貯まる",key:"moneyJar.v1",pk:"moneyJar.presets"},
+  {f:"amida.html",n:"あみだくじ",key:"amida.v1",pk:"amida.presets"}
+];
+const SKIP=["stat","count","counts","boardImg","key","preset"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+function render(){
+  document.getElementById("orows").innerHTML=TOOLS.map((t,i)=>{const pre=read(t.pk)||{},names=Object.keys(pre);
+    return`<div class="orow" data-i="${i}"><div><b>${esc(t.n)}</b><small>${t.sub?esc(t.sub)+"／":""}${names.length?`セット ${names.length}個`:"セットはまだありません（今の設定で作れます）"}</small></div>
+    <select aria-label="${esc(t.n)}のセット"><option value="">今の設定</option>${names.map(n=>`<option value="${esc(n)}">セット：${esc(n)}</option>`).join("")}</select>
+    <button class="cbtn" type="button">OBS用</button><button class="cbtn ls" type="button">LIVE Studio用</button><div class="ostat" role="status"></div></div>`}).join("");
+}
+document.getElementById("orows").addEventListener("click",async e=>{
+  const b=e.target.closest(".cbtn");if(!b)return;const row=b.closest(".orow"),t=TOOLS[+row.dataset.i],set=row.querySelector("select").value;
+  let cfg;
+  if(set){cfg=(read(t.pk)||{})[set]||{}}
+  else{const cur=read(t.key)||{};cfg={};for(const k in cur)if(!SKIP.includes(k))cfg[k]=cur[k]}
+  const ls=b.classList.contains("ls"),url=LiveGifts.makeLink(t.f,cfg,set,ls?{http:true}:null),lab=b.textContent;
+  let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch(err){const ta=document.createElement("textarea");ta.value=url;document.body.append(ta);ta.select();try{ok=document.execCommand("copy")}catch(e2){}ta.remove()}
+  const st=row.querySelector(".ostat");
+  if(ok){b.textContent="コピーした！";b.classList.add("done");st.textContent=`「${t.n}」${set?"（"+set+"）":""}の${ls?"TikTok LIVE Studio":"OBS"}用リンクをコピーしました。${ls?"LIVE Studioの「リンク」のURL欄に貼ってください（チャムチャムサーバーを起動しておく）。":"OBSのURL欄に貼ってください。"}`;setTimeout(()=>{b.textContent=lab;b.classList.remove("done")},2500)}
+  else{st.innerHTML='自動でコピーできませんでした。下の文字を長押し（または Ctrl+A → Ctrl+C）でコピーしてください。<textarea readonly rows="3" style="display:block;width:100%;margin-top:6px;font:12px monospace;border-radius:8px;padding:6px"></textarea>';const ta=st.querySelector("textarea");ta.value=url;ta.focus();ta.select()}
+});
+addEventListener("focus",render);render();
+}
+</script>
+  <details class="fold w bk" id="bkBox">
+    <summary><b style="font-size:17px">設定のバックアップ</b><span class="fhint">別のPCやMacに移すとき（タップで開く）</span></summary>
+    <p style="margin:4px 0 0;font-size:13px;opacity:.8">設定はこのブラウザの中に保存されています。別のPC・Mac・ブラウザで使う時は、ここで書き出したファイルを、向こうで読み込んでください（全部のツールの設定とセットがまとめて移ります）。</p>
+    <div id="hubBackup"></div>
+  </details>
+<div style="height:30px"></div>
+
+
+
+<script>
+{
+const pk=document.getElementById("pk");let h="";
+for(let r=0;r<6;r++)for(let c=0;c<8;c++){const x=8+c*12+(r%2?6:0);if(x<96)h+=`<b style="left:${x}%;top:${10+r*12}%"></b>`}
+[[30,20],[52,45],[64,30],[40,66]].forEach(([x,y])=>h+=`<i style="left:${x}%;top:${y}%"></i>`);
+for(let k=1;k<6;k++)h+=`<u style="left:${k*16.66}%"></u>`;
+pk.innerHTML=h;
+}
+</script>
+<script>
+if(location.port==="8765"&&location.protocol.startsWith("http")){const h=document.getElementById("hubBackup");if(h){const d=document.createElement("div");d.style.cssText="margin-top:10px;padding:12px;border-radius:12px;border:1px solid #2f6b47;background:rgba(111,240,160,.06);font-size:13px";
+  d.innerHTML='<b style="color:#6ff0a0">Macから操作中</b><p style="margin:4px 0 8px">ここで変えた設定は、Windowsの配信画面（OBS・LIVE Studio）にすぐ反映されます。</p><button type="button" class="cbtn" id="pullWin">Windowsの今の設定を取り込む</button> <span id="pullSt"></span>';
+  h.after(d);document.getElementById("pullWin").onclick=async()=>{const st=document.getElementById("pullSt");const n=window.__ltPullWin?await window.__ltPullWin(true):-1;st.textContent=n>=0?`${n}件取り込みました。読み込み直します…`:"Windowsの設定がまだありません（Windowsでツールを開いて「リアルタイム反映」をオンにしておくと届きます）";if(n>=0)setTimeout(()=>location.reload(),900)}}
+  document.getElementById("bkBox")?.setAttribute("open","")}
+for(const id of["obsBox","bkBox"]){const d=document.getElementById(id);if(!d)continue;try{if(localStorage.getItem("hub.open."+id)==="1")d.open=true}catch(e){}
+  d.addEventListener("toggle",()=>{try{localStorage.setItem("hub.open."+id,d.open?"1":"0")}catch(e){}})}
+</script>
+</body>
+</html>

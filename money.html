@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>札束オーバーレイ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/20px 20px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.status{font-size:13px;font-weight:700}.status.ok{color:#6ff0a0}.status.ng{color:#ff9aa8}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:140px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+body.stream{background:transparent}
+body.stream .top,body.stream .side{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">札束オーバーレイ<small>ギフトが来るたびに札束が黄金のケースに飛び込んで、今いくらかが増えていきます</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div><div class="stage" id="stage"><canvas id="cv" width="1080" height="1920" aria-label="札束が貯まっていく黄金のケース"></canvas></div></div>
+  <div class="side">
+    <section class="card">
+      <h2>テスト（押すと、そのコイン数のギフトが届いたことにします）</h2>
+      <div class="row" id="tests"></div>
+      <div class="row" style="margin-top:10px"><span>いまの合計：</span><b id="nowTotal" class="dg" style="font-size:22px;color:var(--gold2)">0</b><span class="hint" id="nowDia" style="margin:0"></span></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="reset" type="button">合計を0に戻す</button><span class="status" id="resetSt"></span></div>
+    </section>
+    <section class="card">
+      <h2>表示</h2>
+      <div class="grid">
+        <div class="f"><label for="label">上に出す言葉</label><input id="label"></div>
+        <div class="f"><label for="rate">1コイン＝何円で数える</label><input id="rate" type="number" min="0.01" max="100" step="0.01"></div>
+        <div class="f"><label for="unit">金額の書き方</label><select id="unit"><option value="yen">¥12,345</option><option value="en">12,345円</option><option value="dia">💎12,345</option></select></div>
+        <div class="f"><label for="start">スタートの金額（途中から始めるとき）</label><input id="start" type="number" min="0" step="1"></div>
+        <div class="f"><label for="fullAt">ケースが満タンになる金額</label><input id="fullAt" type="number" min="1000" step="10000"></div>
+        <div class="f"><label for="jarW">ケースの横幅 <b id="jarWv"></b></label><input id="jarW" type="range" min="300" max="1040" step="10" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="jarH">ケースの縦幅 <b id="jarHv"></b></label><input id="jarH" type="range" min="360" max="1230" step="10" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="who">送った人の名前を出す</label><select id="who"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+      </div>
+      <p class="hint">スタートの金額を変えると、合計がその金額からやり直しになります。</p>
+    </section>
+    <section class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <div class="f"><label for="ws">TikFinityのアドレス</label><input id="ws" spellcheck="false"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 自動でつなぐ</label><span class="status" id="wsStat">未接続</span></div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="status" id="pstat"></span></div>
+    </section>
+    <section class="card"><h2>届いたギフト</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="moneyJar.v1";
+const DEF={fullAt:1000000,jarW:640,jarH:900,label:"今日の報酬",rate:1,unit:"yen",start:0,who:"1",sound:"on",ws:"ws://localhost:21213/",auto:true,resetAt:0,total:0,dia:0};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;const keepT=S.total,keepD=S.dia,keepR=S.resetAt;Object.assign(S,c);
+  if((c.resetAt||0)>keepR){S.total=+S.start||0;S.dia=0}else{S.total=keepT;S.dia=keepD;S.resetAt=keepR}save()}}
+const SHARE=["fullAt","jarW","jarH","label","rate","unit","start","who","sound","resetAt"];
+const STREAM=/[?&]stream=1/.test(location.search);
+if(STREAM)document.body.classList.add("stream");
+
+/* ---------- money format ---------- */
+const fmt=v=>{const n=Math.floor(v).toLocaleString("ja-JP");return S.unit==="en"?n+"円":S.unit==="dia"?"💎"+n:"¥"+n};
+const yenOf=d=>d*(+S.rate||1);
+
+/* ---------- canvas ---------- */
+const cv=$("cv"),g=cv.getContext("2d"),W=1080,H=1920;
+let JAR,INNER,bw,MAXPILE,TOP;const BIN=12;   // the glass case (size from the settings, standing on the bottom)
+function layout(){const w=Math.max(300,Math.min(1040,+S.jarW||640)),h=Math.max(360,Math.min(1230,+S.jarH||900));
+  JAR={x:(W-w)/2,y:1820-h,w,h,r:Math.min(70,w*.11)};INNER={x:JAR.x+34,y:JAR.y+70,w:JAR.w-68,h:JAR.h-104};bw=INNER.w/BIN;MAXPILE=INNER.h-30;
+  TOP=Math.max(200,JAR.y-370)}   // where the counter starts (label, then the big number)
+let heights=new Array(BIN).fill(0);   // pile height per column (px)
+let pile=[];       // settled bundles {x,y,rot,c}
+let flying=[];     // bundles in the air
+let pops=[];       // "+¥500 name" texts
+let sparks=[];
+let shown=S.total; // counted-up value on screen
+const BUNDLE={w:118,h:46};
+
+function bundleArt(){const c=document.createElement("canvas");c.width=BUNDLE.w*2;c.height=BUNDLE.h*2;const x=c.getContext("2d");x.scale(2,2);
+  const w=BUNDLE.w,h=BUNDLE.h;
+  // stacked notes (side): many thin lines
+  const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#f1ecd2");gr.addColorStop(.5,"#d9d0a8");gr.addColorStop(1,"#b9ae84");
+  x.fillStyle=gr;x.beginPath();x.roundRect(1,1,w-2,h-2,5);x.fill();
+  x.strokeStyle="rgba(90,80,40,.35)";x.lineWidth=.8;for(let yy=6;yy<h-3;yy+=3){x.beginPath();x.moveTo(3,yy);x.lineTo(w-3,yy);x.stroke()}
+  // top note pattern
+  x.fillStyle="rgba(120,140,90,.25)";x.beginPath();x.roundRect(6,4,w-12,8,3);x.fill();
+  // paper band with ¥
+  const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#ffffff");bg.addColorStop(1,"#e6e0cc");x.fillStyle=bg;x.fillRect(w/2-16,0,32,h);
+  x.strokeStyle="#c9a44a";x.lineWidth=1.5;x.strokeRect(w/2-16,0,32,h);
+  x.fillStyle="#b8860b";x.font='900 22px "Noto Sans JP",sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText("¥",w/2,h/2+1);
+  x.strokeStyle="rgba(60,50,20,.55)";x.lineWidth=1.2;x.beginPath();x.roundRect(1,1,w-2,h-2,5);x.stroke();
+  return c}
+const ART=bundleArt();
+
+function drawJarBack(){
+  // shadow
+  g.save();g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(JAR.x+JAR.w/2,JAR.y+JAR.h+26,JAR.w*.55,40,0,0,Math.PI*2);g.fill();g.restore();
+  // tinted glass body
+  const gl=g.createLinearGradient(JAR.x,0,JAR.x+JAR.w,0);gl.addColorStop(0,"rgba(255,196,70,.30)");gl.addColorStop(.25,"rgba(255,220,130,.12)");gl.addColorStop(.75,"rgba(255,210,110,.10)");gl.addColorStop(1,"rgba(230,160,40,.32)");
+  g.fillStyle=gl;g.beginPath();g.roundRect(JAR.x,JAR.y+40,JAR.w,JAR.h-40,[30,30,JAR.r,JAR.r]);g.fill();
+}
+function drawJarFront(){
+  // glass edge
+  g.lineWidth=6;g.strokeStyle="rgba(255,230,160,.85)";g.beginPath();g.roundRect(JAR.x,JAR.y+40,JAR.w,JAR.h-40,[30,30,JAR.r,JAR.r]);g.stroke();
+  // highlights
+  const hl=g.createLinearGradient(JAR.x+40,0,JAR.x+110,0);hl.addColorStop(0,"rgba(255,255,255,0)");hl.addColorStop(.5,"rgba(255,255,255,.38)");hl.addColorStop(1,"rgba(255,255,255,0)");
+  g.fillStyle=hl;g.beginPath();g.roundRect(JAR.x+40,JAR.y+90,70,JAR.h-190,35);g.fill();
+  g.fillStyle="rgba(255,255,255,.16)";g.beginPath();g.roundRect(JAR.x+JAR.w-86,JAR.y+120,26,JAR.h-260,13);g.fill();
+  // gold rim (top) and base
+  const rim=g.createLinearGradient(0,JAR.y,0,JAR.y+64);rim.addColorStop(0,"#fff4c0");rim.addColorStop(.35,"#f0b93a");rim.addColorStop(.65,"#8a5a12");rim.addColorStop(1,"#ffd77a");
+  g.fillStyle=rim;g.beginPath();g.roundRect(JAR.x-26,JAR.y,JAR.w+52,64,22);g.fill();
+  g.strokeStyle="#3b2304";g.lineWidth=4;g.stroke();
+  g.fillStyle="rgba(255,255,255,.5)";g.fillRect(JAR.x-10,JAR.y+10,JAR.w+20,5);
+  const base=g.createLinearGradient(0,JAR.y+JAR.h-30,0,JAR.y+JAR.h+30);base.addColorStop(0,"#ffe08a");base.addColorStop(.5,"#b67a14");base.addColorStop(1,"#5a3a08");
+  g.fillStyle=base;g.beginPath();g.roundRect(JAR.x-30,JAR.y+JAR.h-24,JAR.w+60,52,20);g.fill();g.strokeStyle="#3b2304";g.lineWidth=4;g.stroke();
+}
+function drawCounter(){
+  const cx=W/2;
+  g.textAlign="center";g.textBaseline="middle";
+  // label plate
+  if(S.label){g.font='900 64px "Noto Sans JP",sans-serif';const tw=g.measureText(S.label).width+90;
+    const LY=TOP,pg=g.createLinearGradient(0,LY,0,LY+90);pg.addColorStop(0,"#3a2508");pg.addColorStop(1,"#120a02");g.fillStyle=pg;g.beginPath();g.roundRect(cx-tw/2,LY,tw,92,46);g.fill();
+    g.lineWidth=5;g.strokeStyle="#f0b93a";g.stroke();g.fillStyle="#fff0bf";g.fillText(S.label,cx,LY+48)}
+  // big number
+  const txt=fmt(shown);let fs=170;g.font=`400 ${fs}px "Dela Gothic One","Noto Sans JP",sans-serif`;while(g.measureText(txt).width>W-80&&fs>60){fs-=8;g.font=`400 ${fs}px "Dela Gothic One","Noto Sans JP",sans-serif`}
+  const y=Math.min(TOP+210,JAR.y-60),tg=g.createLinearGradient(0,y-fs/2,0,y+fs/2);tg.addColorStop(0,"#fffbe6");tg.addColorStop(.4,"#ffd65a");tg.addColorStop(.55,"#b77a14");tg.addColorStop(.75,"#ffe9a8");tg.addColorStop(1,"#c98c1e");
+  const pulse=Math.min(1,bump);g.save();g.translate(cx,y);g.scale(1+pulse*.08,1+pulse*.08);
+  g.lineJoin="round";g.lineWidth=22;g.strokeStyle="#2a1702";g.strokeText(txt,0,0);g.shadowColor="rgba(255,190,60,.9)";g.shadowBlur=30;g.fillStyle=tg;g.fillText(txt,0,0);g.shadowBlur=0;g.restore();
+}
+let bump=0;
+/* how high the pile should be for the money so far: full at the "満タンの金額" (default ¥1,000,000) */
+function targetH(){const t=+S.total||0;if(t<=0)return 0;const r=Math.min(1,t/Math.max(1000,+S.fullAt||1e6));return MAXPILE*(.035+.965*Math.sqrt(r))}
+const avgH=()=>heights.reduce((a,b)=>a+b,0)/BIN;
+function targetSpot(inc=BUNDLE.h*.55){
+  // drop where the pile is lowest (a little random), so it grows evenly
+  let best=0,bh=1e9;for(let i=0;i<BIN;i++){const h=heights[i]+Math.random()*30;if(h<bh){bh=h;best=i}}
+  const full=heights[best]>=MAXPILE;
+  const x=INNER.x+best*bw+bw/2+(Math.random()-.5)*bw*.6,y=INNER.y+INNER.h-Math.min(heights[best],MAXPILE)-BUNDLE.h/2;
+  if(!full&&inc>0){heights[best]=Math.min(MAXPILE,heights[best]+inc);for(const j of[best-1,best+1])if(j>=0&&j<BIN&&heights[j]<heights[best]-BUNDLE.h*1.4)heights[j]+=inc*.45}   // reserve the spot now
+  return{bin:best,x,y,full}}
+function throwBundles(k,who,yen){
+  const per=Math.max(0,(targetH()-avgH())*BIN/k);   // the pile rises only as far as the money says
+  for(let i=0;i<k;i++){const t=targetSpot(per);const fromL=Math.random()<.5;
+    flying.push({x:fromL?-80:W+80,y:260+Math.random()*260,sx:fromL?-80:W+80,sy:260+Math.random()*260,tx:t.x,ty:t.y,bin:t.bin,full:t.full,t:-i*.09,d:.85+Math.random()*.25,rot:(Math.random()-.5)*2.4,er:(Math.random()-.5)*.5});}
+  pops.push({txt:"+"+fmt(yen)+(who&&S.who==="1"?"  "+who:""),t:0});if(pops.length>5)pops.shift();
+}
+function land(f){
+  pile.push({x:f.tx,y:f.ty,rot:f.er});
+  for(let i=0;i<10;i++)sparks.push({x:f.tx,y:f.ty,vx:(Math.random()-.5)*9,vy:-Math.random()*9,l:1});
+  clink();
+}
+function rebuildPile(){heights.fill(0);pile=[];bakeClear();const want=targetH();let n=0;
+  while(avgH()<want&&n<4000){const t=targetSpot(BUNDLE.h*.45);if(t.full)break;pile.push({x:t.x,y:t.y,rot:(Math.random()-.5)*.5});n++}bake()}
+/* settled bundles are painted once onto a hidden canvas, so the pile can hold any number of them */
+const BK=document.createElement("canvas");BK.width=W;BK.height=H;const bk=BK.getContext("2d");
+function bakeClear(){bk.clearRect(0,0,W,H)}
+function bake(){for(const b of pile){bk.save();bk.translate(b.x,b.y);bk.rotate(b.rot);bk.drawImage(ART,-BUNDLE.w/2,-BUNDLE.h/2,BUNDLE.w,BUNDLE.h);bk.restore()}pile=[]}
+
+let last=0;
+function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+  g.clearRect(0,0,W,H);
+  // count up
+  const diff=S.total-shown;shown+=Math.abs(diff)<1?diff:diff*Math.min(1,dt*3.2);bump*=.9;
+  drawCounter();drawJarBack();
+  g.save();g.beginPath();g.roundRect(JAR.x+4,JAR.y+44,JAR.w-8,JAR.h-48,[26,26,JAR.r-4,JAR.r-4]);g.clip();
+  g.drawImage(BK,0,0);if(pile.length>150)bake();
+  for(const b of pile){g.save();g.translate(b.x,b.y);g.rotate(b.rot);g.drawImage(ART,-BUNDLE.w/2,-BUNDLE.h/2,BUNDLE.w,BUNDLE.h);g.restore()}
+  g.restore();
+  drawJarFront();
+  // flying bundles (in front of the case, then dropping in)
+  for(let i=flying.length-1;i>=0;i--){const f=flying[i];f.t+=dt/f.d;if(f.t<0)continue;const u=Math.min(1,f.t);
+    const x=f.sx+(f.tx-f.sx)*u,y=f.sy+(f.ty-f.sy)*u-Math.sin(u*Math.PI)*380;const r=f.rot*(1-u)+f.er*u;
+    g.save();g.translate(x,y);g.rotate(r);g.drawImage(ART,-BUNDLE.w/2,-BUNDLE.h/2,BUNDLE.w*1.1,BUNDLE.h*1.1);g.restore();
+    if(u>=1){land(f);flying.splice(i,1)}}
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.5;p.l-=dt*1.6;if(p.l<=0){sparks.splice(i,1);continue}g.fillStyle=`rgba(255,215,90,${p.l})`;g.beginPath();g.arc(p.x,p.y,6*p.l+2,0,Math.PI*2);g.fill()}
+  // popups
+  g.textAlign="center";g.textBaseline="middle";
+  pops.forEach((p,i)=>{p.t+=dt;const a=Math.max(0,1-Math.max(0,p.t-1.6)/1);const y=TOP-60-p.t*50-(pops.length-1-i)*64;g.globalAlpha=a;g.font='900 54px "Noto Sans JP",sans-serif';g.lineWidth=12;g.strokeStyle="#2a1702";g.strokeText(p.txt,W/2,y);g.fillStyle="#fff3b0";g.fillText(p.txt,W/2,y);g.globalAlpha=1});
+  pops=pops.filter(p=>p.t<2.6);
+  requestAnimationFrame(frame)}
+
+/* ---------- sound ---------- */
+let AC=null;const ac=()=>{if(!AC)try{AC=new AudioContext()}catch(e){}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC};
+addEventListener("pointerdown",ac,{once:true});
+let lastClink=0;
+function clink(){if(S.sound!=="on"||!ac()||AC.state!=="running")return;const now=AC.currentTime;if(now-lastClink<.05)return;lastClink=now;
+  [1760,2640].forEach((f,i)=>{const o=AC.createOscillator(),v=AC.createGain();o.type="triangle";o.frequency.value=f*(1+(Math.random()-.5)*.05);v.gain.setValueAtTime(.06,now+i*.03);v.gain.exponentialRampToValueAtTime(.0001,now+i*.03+.18);o.connect(v).connect(AC.destination);o.start(now+i*.03);o.stop(now+i*.03+.2)})}
+
+/* ---------- gifts ---------- */
+function addDiamonds(d,who,name){d=Math.max(0,+d||0);if(!d)return;const yen=yenOf(d);S.dia=(S.dia||0)+d;S.total=(+S.total||0)+yen;bump=1;save();
+  const k=Math.max(5,Math.min(40,Math.round(4+Math.log2(1+d)*2.2)));throwBundles(k,who,yen);ui();   // lots of bundles: it looks better full
+  log(`${who?who+"さん：":""}${name||"ギフト"} ${d}コイン → +${fmt(yen)}`)}
+function ui(){$("nowTotal").textContent=fmt(S.total);$("nowDia").textContent=`（コイン ${Math.round(S.dia||0).toLocaleString("ja-JP")}）`}
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
+$("tests").innerHTML=[1,10,99,500,1000,5000].map(d=>`<button class="btn sm" type="button" data-d="${d}">${d}コイン</button>`).join("");
+$("tests").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;ac();addDiamonds(+b.dataset.d,"テスト","テスト")});
+let arm=false;$("reset").onclick=()=>{if(!arm){arm=true;$("reset").textContent="本当に0に戻す";$("resetSt").textContent="もう一度押すと戻します";return}
+  arm=false;$("reset").textContent="合計を0に戻す";S.resetAt=Date.now();S.total=+S.start||0;S.dia=0;shown=S.total;rebuildPile();save();ui();$("resetSt").textContent="戻しました（配信画面も戻ります）"};
+
+/* settings */
+function fill(){$("fullAt").value=S.fullAt;$("jarW").value=S.jarW;$("jarH").value=S.jarH;$("jarWv").textContent=S.jarW;$("jarHv").textContent=S.jarH;$("label").value=S.label;$("rate").value=S.rate;$("unit").value=S.unit;$("start").value=S.start;$("who").value=S.who;$("sound").value=S.sound;$("ws").value=S.ws;$("auto").checked=!!S.auto}
+$("fullAt").onchange=e=>{S.fullAt=Math.max(1000,+e.target.value||1e6);e.target.value=S.fullAt;rebuildPile();save()};
+for(const k of["jarW","jarH"])$(k).oninput=e=>{S[k]=+e.target.value;$(k+"v").textContent=S[k];layout();rebuildPile();save()};
+$("label").oninput=e=>{S.label=e.target.value;save()};
+$("rate").onchange=e=>{S.rate=Math.max(.01,Math.min(100,+e.target.value||1));S.total=yenOf(S.dia||0)+(+S.start||0);shown=S.total;save();ui()};
+$("unit").onchange=e=>{S.unit=e.target.value;save();ui()};
+$("start").onchange=e=>{S.start=Math.max(0,+e.target.value||0);S.resetAt=Date.now();S.total=S.start;S.dia=0;shown=S.total;rebuildPile();save();ui()};
+$("who").onchange=e=>{S.who=e.target.value;save()};
+$("sound").onchange=e=>{S.sound=e.target.value;save()};
+$("ws").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました";$("pstat").className="status ok"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"money.html",get:()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o},title:"OBS・LIVE Studio用リンク"});
+// settings changed on the control page (live sync)
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;
+  if((o.resetAt||0)>(S.resetAt||0)){S.resetAt=o.resetAt;S.start=+o.start||0;S.total=S.start;S.dia=0;shown=S.total;rebuildPile()}
+  const lw=S.jarW,lh=S.jarH,lf=S.fullAt;for(const k of SHARE)if(k!=="resetAt"&&k in o)S[k]=o[k];if(S.jarW!==lw||S.jarH!==lh||S.fullAt!==lf){layout();rebuildPile()}save();ui();fill()});
+
+/* ---------- TikTok LIVE (TikFinity) ---------- */
+let ws=null,want=false,retry=0;const combo=new Map();
+function stat(t,c){$("wsStat").textContent=t;$("wsStat").className="status "+(c||"");$("connPill").textContent=c==="ok"?"LIVE接続中":"未接続";$("connPill").className="conn "+(c==="ok"?"ok":"")}
+function diaOf(x,name){const d=+(x.diamondCount||x.gift?.diamond_count||x.giftDetails?.diamondCount||0);if(d)return d;const f=window.LiveGifts&&LiveGifts.find(name);return f&&f.c?+f.c:1}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正しくありません","ng");return}stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat("つながりませんでした。TikFinityが起動して配信につながっているか確認してください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      if(ev!=="gift"&&!(x&&x.giftName&&!ev))continue;
+      const name=x.giftName||x.gift?.name||"",cnt=x.repeatCount||x.repeat_count||1,who=x.nickname||x.uniqueId||"",per=diaOf(x,name);
+      const streak=x.giftType===1||x.gift?.streakable,going=x.repeatEnd===false||x.repeatEnd===0;
+      const key=(x.uniqueId||x.userId||who)+"|"+name+"|"+(x.groupId||"");
+      if(streak&&going){const pe=combo.get(key)||{};clearTimeout(pe.t);combo.set(key,{t:setTimeout(()=>{combo.delete(key);addDiamonds(per*cnt,who,name+"×"+cnt)},4500)});continue}
+      const pe=combo.get(key);if(pe){clearTimeout(pe.t);combo.delete(key)}
+      addDiamonds(per*cnt,who,name+(cnt>1?"×"+cnt:""))}}}
+$("wsBtn").onclick=()=>{ac();if(ws){want=false;ws.close();return}want=true;connect()};
+
+layout();fill();ui();rebuildPile();requestAnimationFrame(frame);
+setInterval(save,5000);
+if(S.auto&&location.protocol==="file:"){want=true;connect()}
+</script>
+</body>
+</html>

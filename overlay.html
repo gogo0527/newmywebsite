@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ギフト早見表オーバーレイ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--panel:#100e17;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:14px;max-width:1500px;margin:0 auto}
+body.pv-xl .wrap{grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.pvcol{position:sticky;top:10px;align-self:start}
+@media(max-width:860px){.pvcol{position:static}}
+body.pv-l .pv{max-width:100%}body.pv-l .pvcol,body.pv-xl .pvcol{position:static}
+body.pv-xl .pv{max-width:min(100%,900px)}
+.pvsize{display:inline-flex;border:1px solid #3d3550;border-radius:10px;overflow:hidden}.pvsize button{min-height:38px;padding:0 10px;border:0;background:#18141f;color:inherit;font:700 13px/1 "Noto Sans JP",sans-serif;cursor:pointer}.pvsize button[aria-pressed="true"]{background:#e8bb4f;color:#251600}
+.pvbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.pvbar .lab{font-size:12px;color:var(--sub);margin-right:auto}
+.pv{position:relative;width:100%;max-width:calc(88vh * 9 / 16);margin:0 auto;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid #3d3550;
+  background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/24px 24px;touch-action:none}
+.pv.bg-green{background:#00ff00}.pv.bg-dark{background:#0a0810}
+.pvhint{font-size:12px;color:var(--sub);margin:8px 0 0;text-align:center}
+.size{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}
+.size input{flex:1;accent-color:var(--gold)}
+.size b{color:var(--gold2);min-width:3.2em;text-align:right}
+
+/* ---------- 1080x1920 canvas ---------- */
+.cv{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+.guide{position:absolute;top:0;bottom:0;left:540px;width:0;border-left:3px dashed #ff4fd8;display:none;pointer-events:none}
+.guide.on{display:block}
+.board{position:absolute;transform-origin:0 0;cursor:grab;touch-action:none}
+.board:active{cursor:grabbing}
+.edit .board{outline:3px dashed rgba(255,215,106,.0)}
+.edit .board.sel{outline:4px dashed rgba(255,215,106,.9);outline-offset:8px}
+.handle{position:absolute;right:-26px;bottom:-26px;width:52px;height:52px;border-radius:50%;background:#ffd76a;border:5px solid #251600;cursor:nwse-resize;display:none;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.handle::after{content:"";position:absolute;inset:12px;border-right:5px solid #251600;border-bottom:5px solid #251600}
+.edit .handle{display:block}
+.whandle{position:absolute;top:50%;right:-22px;width:22px;height:90px;margin-top:-45px;border-radius:11px;background:#ffd76a;border:4px solid #251600;cursor:ew-resize;display:none;touch-action:none}
+.edit .whandle{display:block}
+body.stream .whandle{display:none!important}
+body.stream .handle,body.stream .guide{display:none!important}
+
+/* ---------- the overlay board ---------- */
+.ov{width:var(--bw,560px);padding:20px;border-radius:var(--r);font-family:var(--ff);color:var(--t);background:var(--bgc);border:var(--bd)}
+.ovTitle{margin:0 0 14px;text-align:var(--ta,center);font:var(--tf);color:var(--tt);word-break:break-word}
+.ovTitle span{display:inline-block;padding:var(--tp,0);background:var(--tbg,none);border-radius:6px}
+.ovTitle:empty{display:none}
+.ovGrid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ovGrid.tile{grid-template-columns:repeat(auto-fill,var(--tws));justify-content:center}
+.ovGrid.free{display:block}
+.ovGrid.free>*{position:absolute}
+.it,.tl{position:relative;background:var(--ib);border:var(--ibd);border-radius:var(--ir);touch-action:none;cursor:grab;user-select:none;color:var(--t)}
+.it{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:72px}
+.edit .dragging{outline:4px solid #4fd8ff;outline-offset:3px}
+body.stream .dragging{outline:0}
+body.stream .it,body.stream .tl{cursor:default}
+.it .ic{flex:0 0 auto;width:58px;height:58px;display:flex;align-items:center;justify-content:center}
+.ic{overflow:hidden}
+.ic svg{width:100%;height:100%;display:block}
+.ic img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:none;display:block}
+.tx{flex:1;display:flex;flex-direction:column;gap:1px}
+.gn{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:19px;color:var(--gc);line-height:1.25}
+.coin{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--cc);white-space:nowrap}
+.coin::before{content:"";width:.8em;height:.8em;border-radius:50%;background:#f7c531;box-shadow:inset 0 0 0 .12em #d99a12}
+.it .coin{font-size:17px}
+.ev{font-weight:900;font-size:26px;line-height:1.2;color:var(--ec);word-break:break-word}
+/* square tiles: picture, coins, then the effect */
+.tl{width:var(--tws);height:var(--ts);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--ts)*.03);padding:calc(var(--ts)*.07);text-align:center;overflow:hidden}
+.tl .ic{width:calc(var(--ts)*.56);height:calc(var(--ts)*.38);flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.tl .nm{height:40%;flex:0 0 auto;display:grid;place-items:center;font-weight:800;font-size:calc(var(--ts)*.13);color:var(--gc);line-height:1.15}
+.tl .coin{font-size:calc(var(--ts)*.115)}
+.tl .ev{flex:0 0 auto;font-size:calc(var(--ts)*.12);line-height:1.18;max-height:2.36em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;word-break:normal;overflow-wrap:anywhere}
+.cnt{position:absolute;right:6px;top:6px;padding:0 8px;border-radius:6px;font-weight:900;font-size:16px;line-height:26px;background:#e8344e;color:#fff}
+.cnt:empty{display:none}
+.bub{position:absolute;left:50%;top:-8px;transform:translate(-50%,-100%);white-space:nowrap;padding:4px 12px;border-radius:8px;font:900 22px/1.3 "Noto Sans JP",sans-serif;background:#fff;color:#111;animation:bub 3.4s ease-out forwards;pointer-events:none;z-index:3}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-80%)}10%{opacity:1;transform:translate(-50%,-100%)}80%{opacity:1}100%{opacity:0}}
+.hit{animation:hit 1.2s ease-out;z-index:2}
+@keyframes hit{0%,100%{transform:none}12%{transform:scale(1.06)}30%{transform:none}0%,40%{box-shadow:0 0 0 4px var(--hc)}}
+/* moving: slide loop */
+.mq{overflow:hidden;position:relative}
+.mqT{display:flex;gap:10px;width:max-content;will-change:transform;animation:mqx var(--mqd,20s) linear infinite}
+.mq.y .mqT{flex-direction:column;width:100%;animation-name:mqy}
+.mq.x .mqT>*{flex:0 0 auto}
+@keyframes mqx{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 5px))}}
+@keyframes mqy{from{transform:translateY(0)}to{transform:translateY(calc(-50% - 5px))}}
+.mq.x{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.mq.y{-webkit-mask-image:linear-gradient(180deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(180deg,transparent,#000 8%,#000 92%,transparent)}
+.mq .bub{top:6px;transform:translate(-50%,0);animation-name:bub2}
+@keyframes bub2{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+/* moving: pages that fade in and out */
+.ovGrid.pages{display:block}
+.pg{position:absolute;left:0;right:0;top:0;opacity:0;transition:opacity .7s ease;pointer-events:none}
+.pg.on{opacity:1;pointer-events:auto}
+.pgT{margin:0 0 12px;text-align:var(--ta,center);font:var(--tf);color:var(--tt)}
+.pgT:empty{display:none}
+.pgG{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.pgG.tile{grid-template-columns:repeat(auto-fill,var(--tws));justify-content:center}
+.pgDots{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.pgDots i{width:12px;height:12px;border-radius:50%;background:var(--t);opacity:.25;transition:opacity .4s}
+.pgDots i.on{opacity:.9}
+/* outlined text (used by the 文字だけ design) */
+.ol .ev,.ol .gn,.ol .nm,.ol .ovTitle,.ol .coin{paint-order:stroke fill;-webkit-text-stroke:var(--sw,6px) #000}
+
+/* designs: kept plain on purpose (flat colours, no glow) */
+.th-simple{--ff:"Noto Sans JP",sans-serif;--t:#fff;--bgc:rgba(0,0,0,.58);--bd:0;--r:16px;--tf:900 34px/1.2 "Noto Sans JP",sans-serif;--tt:#fff;--ib:rgba(255,255,255,.09);--ibd:0;--ir:10px;--gc:rgba(255,255,255,.75);--cc:#ffd84d;--ec:#fff;--hc:#fff}
+.th-white{--ff:"Noto Sans JP",sans-serif;--t:#111;--bgc:#fff;--bd:0;--r:14px;--tf:900 34px/1.2 "Noto Sans JP",sans-serif;--tt:#111;--ib:#f2f2f2;--ibd:0;--ir:8px;--gc:#666;--cc:#b07800;--ec:#111;--hc:#111}
+.th-outline{--ff:"Noto Sans JP",sans-serif;--t:#fff;--bgc:transparent;--bd:0;--r:0;--tf:900 40px/1.2 "Noto Sans JP",sans-serif;--tt:#fff;--ib:transparent;--ibd:0;--ir:0;--gc:#fff;--cc:#ffe14d;--ec:#fff;--hc:#ffe14d}
+.th-label{--ff:"Noto Sans JP",sans-serif;--t:#fff;--bgc:transparent;--bd:0;--r:0;--tf:900 32px/1.2 "Noto Sans JP",sans-serif;--tt:#111;--tbg:#ffe14d;--tp:2px 14px;--ta:left;--ib:#111;--ibd:0;--ir:4px;--gc:#bbb;--cc:#ffe14d;--ec:#ffe14d;--hc:#ffe14d}
+.th-round{--ff:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;--t:#3b3340;--bgc:#fff8ee;--bd:4px solid #3b3340;--r:22px;--tf:900 34px/1.2 "M PLUS Rounded 1c",sans-serif;--tt:#3b3340;--ib:#fff;--ibd:3px solid #3b3340;--ir:14px;--gc:#7a6f80;--cc:#c98a00;--ec:#3b3340;--hc:#ff7a59}
+.th-gold{--ff:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;--t:#fff4d6;--bgc:linear-gradient(170deg,#2a1d0b,#0f0a05 60%,#1d1306);--bd:5px solid #d9a540;--r:26px;--tf:400 38px/1.15 "Dela Gothic One",sans-serif;--tt:#ffe08a;--ib:rgba(255,220,140,.08);--ibd:2px solid rgba(217,165,64,.55);--ir:16px;--gc:#f5d690;--cc:#ffd76a;--ec:#fff;--hc:#ffd76a}
+
+/* ---------- editor ---------- */
+.card{background:var(--panel);border:1px solid #2e2840;border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--gold2)}
+.hint{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.9fr) minmax(0,1.6fr) auto;gap:6px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:#0a0910}
+.row.sel{border-color:#4fd8ff;box-shadow:0 0 0 2px rgba(79,216,255,.35)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .ev2{grid-column:1/-1}.row .acts{grid-column:1/-1}}
+.row input,.row select,.field input,.field select{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;width:100%}
+.row label,.field label{font-size:12px;color:var(--sub);display:block;line-height:1.3;margin-bottom:3px}
+.acts{display:flex;gap:4px}
+.acts .btn{min-width:38px;padding:0 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 10px}
+.field{margin-bottom:10px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--sub)}.status.ok{color:#6ff0a0}.status.ng{color:#ff8a9b}
+.hide{display:none}
+.trow{display:flex;flex-wrap:wrap;gap:8px}
+.tbtn{min-height:44px;padding:4px 12px;border-radius:12px;border:1px solid #4a3a18;background:linear-gradient(180deg,#1d160a,#0e0b06);cursor:pointer;text-align:left;line-height:1.25}
+.tbtn b{display:block;font-size:14px;color:var(--gold2)}.tbtn span{font-size:12px;color:var(--sub)}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:120px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+
+/* ---------- stream mode ---------- */
+body.stream{background:transparent;overflow:hidden}
+body.stream.sbg-green{background:#00ff00}body.stream.sbg-dark{background:#0a0810}
+body.stream .top,body.stream .edcol,body.stream .pvbar,body.stream .pvhint,body.stream .size{display:none!important}
+body.stream .wrap{display:block;padding:0;max-width:none}
+body.stream .pvcol{position:fixed;inset:0;align-self:stretch;justify-self:stretch;width:auto;height:auto}
+body.stream .pv{position:absolute;inset:0;max-width:none;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;background:transparent!important}
+.exitStream{position:fixed;top:12px;right:12px;z-index:60;display:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.8);background:rgba(20,16,30,.85);color:#fff;font:800 14px/1 "Noto Sans JP",system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .3s}
+body.stream .exitStream{display:block}
+body.stream.showExit .exitStream{opacity:1}
+.exitStream:focus-visible{opacity:1;outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← ツール一覧</a>
+  <h1 class="dg">ギフト早見表オーバーレイ<small>ギフトを選んで「何をするか」を書くだけで、枠に自動で並びます。届いたら光ります</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn" id="streamBtn" type="button">配信モード</button>
+</header>
+
+<div class="wrap">
+  <section class="pvcol" aria-label="プレビュー">
+    <div class="pvbar">
+      <span class="lab">プレビュー（OBSの画面＝縦1080×1920）</span>
+      <button class="btn sm" id="autoBtn" type="button">自動で並べ直す</button>
+      <button class="btn sm" id="centerBtn" type="button">真ん中に寄せる</button>
+      <span class="pvsize" role="group" aria-label="プレビューの大きさ"><button type="button" data-pv="">標準</button><button type="button" data-pv="l">大</button><button type="button" data-pv="xl">特大</button></span>
+    </div>
+    <div class="pv edit" id="pv">
+      <div class="cv" id="cv">
+        <div class="guide" id="guide"></div>
+        <div class="board" id="board" tabindex="0" aria-label="早見表の枠。ドラッグで移動、矢印キーでも動かせます">
+          <div class="ov" id="ov"><p class="ovTitle" id="ovTitle"></p><div class="ovGrid" id="ovGrid"></div></div>
+          <div class="whandle" id="whandle" title="ドラッグで横幅を変える" aria-hidden="true"></div><div class="handle" id="handle" title="ドラッグで全体の大きさを変える" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <label class="size" for="sizeR">全体の大きさ <input id="sizeR" type="range" min="30" max="250" step="1"> <b id="sizeV">100%</b></label>
+    <p class="pvhint">枠をドラッグで移動。右の縦長の黄色をドラッグで横幅、右下の黄色い丸で全体の大きさ。ギフトの札をドラッグすると1つずつ自由に動かせます（「自動で並べ直す」で元に戻ります）。</p>
+  </section>
+
+  <section class="edcol">
+    <div class="card below">
+      <h2>テスト（押すと、そのギフトが届いたことにして光らせます）</h2>
+      <div class="trow" id="trow"></div>
+    </div>
+
+    <div class="card">
+      <h2>ギフトとイベント</h2>
+      <p class="hint">ギフトを選ぶと名前が自動で入ります。「何をする？」にイベントを書くと、左の枠に自動で並びます。</p>
+      <div id="rows"></div>
+      <div class="row2"><button class="btn sm gold" id="addRow" type="button">＋ ギフトを追加</button><button class="btn sm" id="addLike" type="button">＋ いいね</button><button class="btn sm" id="addFollow" type="button">＋ フォロー</button><button class="btn sm" id="addShare" type="button">＋ シェア</button><button class="btn sm" id="sortCoin" type="button">コインが安い順に並べる</button></div>
+    </div>
+
+    <div class="card">
+      <h2>見た目</h2>
+      <div class="grid2">
+        <div class="field"><label for="title">タイトル（空にすると出しません）</label><input id="title" type="text"></div>
+        <div class="field"><label for="layout">形</label><select id="layout"><option value="list">リスト（横長の札）</option><option value="tile">タイル（小さい正方形がたくさん）</option></select></div>
+        <div class="field"><label for="theme">デザイン</label><select id="theme"><option value="simple">シンプル（半透明の黒）</option><option value="white">シンプル（白）</option><option value="outline">文字だけ（フチ文字）</option><option value="label">ラベル（黒×黄色）</option><option value="round">まるっこい手書き風</option><option value="gold">黒×金（前のデザイン）</option></select></div>
+        <div class="field" id="fCols"><label for="cols">列の数</label><select id="cols"><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></div>
+        <div class="field hide" id="fTs"><label for="ts">タイルの大きさ（高さ）</label><select id="ts"><option value="120">小</option><option value="150">中</option><option value="190">大</option><option value="230">特大</option></select></div>
+        <div class="field hide" id="fTw"><label for="tw">タイルの横幅 <b id="twV" style="color:var(--gold2)">100%</b></label><input id="tw" type="range" min="100" max="300" step="5" style="width:100%;min-height:44px;accent-color:var(--gold)"></div>
+        <div class="field"><label for="bg">背景（配信モード）</label><select id="bg"><option value="clear">透明（配信に重ねる）</option><option value="green">グリーンバック</option><option value="dark">黒</option></select></div>
+      </div>
+      <div class="grid2">
+        <label class="chk"><input type="checkbox" id="showCoin"> コイン数を表示</label>
+        <label class="chk"><input type="checkbox" id="showImg"> ギフトの絵を表示</label>
+        <label class="chk"><input type="checkbox" id="hitOn"> 届いたら光らせて名前を出す</label>
+        <label class="chk"><input type="checkbox" id="showCnt"> 届いた回数を表示</label>
+      </div>
+      <p class="hint">ギフトの絵は、ギフト一覧（443個・背景なし）から自動で出ます。一覧にないギフトは、配信で一度届いたら自動で覚えます。絵がないときは名前を出します。</p>
+      <div class="row2"><button class="btn sm" id="resetCnt" type="button">回数を0にする</button></div>
+    </div>
+
+    <div class="card">
+      <h2>動き</h2>
+      <div class="grid2">
+        <div class="field"><label for="motion">表示のしかた</label><select id="motion"><option value="none">止まったまま（今まで通り）</option><option value="slide">スライドしてずっとループ</option><option value="pages">画面を何枚か作って、フェードで切り替え</option></select></div>
+        <div class="field mS"><label for="dir">流れる向き</label><select id="dir"><option value="x">横（右から左へ）</option><option value="y">縦（下から上へ）</option></select></div>
+        <div class="field mS"><label for="speed">速さ</label><select id="speed"><option value="1">ゆっくり</option><option value="2">ふつう</option><option value="3">はやい</option></select></div>
+        <div class="field mS mSy"><label for="mqRows">縦のとき、一度に見える数</label><select id="mqRows"><option value="1">1つ</option><option value="2">2つ</option><option value="3">3つ</option><option value="4">4つ</option><option value="5">5つ</option><option value="6">6つ</option></select></div>
+        <div class="field mP"><label for="pageN">画面の数</label><select id="pageN"><option value="2">2枚</option><option value="3">3枚</option><option value="4">4枚</option><option value="5">5枚</option><option value="6">6枚</option></select></div>
+        <div class="field mP"><label for="pageSec">何秒ごとに切り替える</label><input id="pageSec" type="number" min="3" max="120" step="1"></div>
+      </div>
+      <div class="mP" id="pageTitleBox"></div>
+      <p class="hint mP">「ギフトとイベント」の各ギフトで、どの画面に出すかを選べます。ギフトが届いたら、そのギフトがある画面に切り替わって光ります。</p>
+      <p class="hint mS">横に流すときは、札が1列に並んで右から左へ流れ続けます。枠の横幅が見える範囲になります。</p>
+    </div>
+
+    <div class="card">
+      <h2>セット</h2>
+      <p class="hint">イベントごとに中身・位置・大きさをまるごと保存できます。</p>
+      <div class="grid2">
+        <div class="field"><label for="psel">保存したセット</label><select id="psel"></select></div>
+        <div class="field"><label for="pname">セットの名前</label><input id="pname" type="text" placeholder="例：通常・耐久配信"></div>
+      </div>
+      <div class="row2"><button class="btn sm gold" id="psave" type="button">この名前で保存</button><button class="btn sm" id="pdel" type="button">選んだセットを削除</button><span class="status" id="pstat"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <p class="hint">TikFinityを起動しておけば、配信を始めたら自動でつながります。</p>
+      <div class="grid2">
+        <div class="field"><label for="mode">つなぎ方</label>
+          <select id="mode"><option value="tikfinity">TikFinity（PCアプリ）</option><option value="tiktool">TikTool API（ユーザー名とAPIキー）</option><option value="custom">URLを直接入れる</option></select></div>
+        <div class="field" id="fUrl"><label for="wsUrl">WebSocketのURL</label><input id="wsUrl" type="text" spellcheck="false"></div>
+        <div class="field hide" id="fUser"><label for="ttUser">TikTokのユーザー名（@なし）</label><input id="ttUser" type="text" spellcheck="false" autocomplete="off"></div>
+        <div class="field hide" id="fKey"><label for="ttKey">APIキー</label><input id="ttKey" type="password" spellcheck="false" autocomplete="off"></div>
+      </div>
+      <div class="row2"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="chk" style="min-height:0;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+      <h2 style="margin-top:14px;font-size:14px;color:var(--sub)">ログ</h2>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </section>
+</div>
+
+<button class="exitStream" id="exitStream" type="button">配信モードを終わる</button>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="giftOverlay.v1",BW=640,CW=1080,CH=1920;
+const DEF={
+  items:[
+    {gift:"Rosa",label:"ローザ",text:"名前を呼ぶ"},
+    {gift:"Doughnut",label:"ドーナッツ",text:"変顔"},
+    {gift:"Hand Hearts",label:"ハンドハート",text:"スクワット10回"},
+    {gift:"Sunglasses",label:"サングラス",text:"キメ顔"},
+    {gift:"Galaxy",label:"銀河",text:"1曲歌う"},
+    {gift:"Lion",label:"ライオン",text:"なんでも1つ言うこと聞く"}
+  ],
+  title:"ギフトメニュー",theme:"simple",layout:"list",ts:150,cols:1,bg:"clear",showCoin:true,showImg:true,hitOn:true,showCnt:false,
+  board:{x:176,y:260,s:1.3,w:560},free:false,
+  motion:"none",dir:"x",speed:2,mqRows:3,pageN:2,pageSec:8,pageTitles:[],
+  mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,counts:{}
+};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.items))S=structuredClone(DEF);
+S={...structuredClone(DEF),...S};S.board={...DEF.board,...S.board};if(!["simple","white","outline","label","round","gold"].includes(S.theme))S.theme="simple";S.counts=S.counts||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);save()}}
+const F=n=>window.LiveGifts?LiveGifts.find(n):null;
+const coinOf=name=>{const f=F(name);if(f)return f.c;const n=String(name||"").trim().toLowerCase();const s=window.LiveGifts?LiveGifts.seen():{};for(const x in s)if(x.toLowerCase()===n&&s[x].c)return s[x].c;return 0};
+const picOf=(name,label)=>{const a=window.LiveGifts?LiveGifts.img(name)||LiveGifts.img(label):"";if(a)return a;const n=String(name||"").trim().toLowerCase();const s=window.LiveGifts?LiveGifts.seen():{};for(const x in s)if(x.toLowerCase()===n&&s[x].p)return s[x].p;return""};
+
+/* ---- いいね・フォロー・シェア・コメント も表に出せる ---- */
+const KINDS={gift:"ギフト",like:"いいね",follow:"フォロー",share:"シェア",comment:"コメント"};
+const kindOf=it=>KINDS[it.type]?it.type:"gift";
+const KICON={
+  like:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 56S6 40 6 22a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 18-26 34-26 34z" fill="#ff2a5f" stroke="#fff" stroke-width="3"/></svg>',
+  follow:'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="22" r="11" fill="#20d5ec" stroke="#fff" stroke-width="3"/><path d="M6 54c2-12 10-18 20-18s18 6 20 18z" fill="#20d5ec" stroke="#fff" stroke-width="3"/><path d="M50 18v20M40 28h20" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M50 18v20M40 28h20" stroke="#ff2a5f" stroke-width="4" stroke-linecap="round"/></svg>',
+  share:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M36 10l22 20-22 20V38C20 38 12 44 6 56c2-18 10-30 30-32z" fill="#ffd23f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>',
+  comment:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12h48v30H26l-12 10V42H8z" fill="#8f7bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="27" r="3.5" fill="#fff"/><circle cx="32" cy="27" r="3.5" fill="#fff"/><circle cx="42" cy="27" r="3.5" fill="#fff"/></svg>'};
+const kindName=it=>{const k=kindOf(it);if(k==="like")return`${Math.max(1,+it.n||100)}いいね`;if(k==="comment")return it.word?`「${it.word}」コメント`:"コメント";return KINDS[k]};
+/* ================= render the board ================= */
+const pv=$("pv"),cv=$("cv"),board=$("board"),grid=$("ovGrid");
+let selIdx=-1,isStream=false;
+function itemW(){if(S.layout==="tile")return Math.round((+S.ts||150)*(+S.tw||1));const c=Math.max(1,S.cols|0);return((S.board.w||560)-40-10*(c-1))/c}
+function cardHTML(it,i){const k=kindOf(it);if(k!=="gift")return kindCard(it,i,k);const c=coinOf(it.gift),p=S.showImg?picOf(it.gift,it.label):"",nm=esc(it.label||it.gift||"ギフト"),coin=S.showCoin&&c?`<span class="coin">${c}</span>`:"",cnt=`<div class="cnt">${S.showCnt&&S.counts[i]?"×"+S.counts[i]:""}</div>`,ev=esc(it.text||"（イベントを入力）");
+  if(S.layout==="tile")return`<div class="tl" data-i="${i}" tabindex="0" aria-label="${nm}：${ev}">${p?`<div class="ic"><img src="${esc(p)}" alt=""></div>`:`<div class="nm">${nm}</div>`}${coin}<div class="ev">${ev}</div>${cnt}</div>`;
+  return`<div class="it" data-i="${i}" tabindex="0" aria-label="${nm}：${ev}">${p?`<div class="ic"><img src="${esc(p)}" alt=""></div>`:""}<div class="tx"><div class="gn"><span>${nm}</span>${coin}</div><div class="ev">${ev}</div></div>${cnt}</div>`}
+function kindCard(it,i,k){const nm=esc(it.label||kindName(it)),ev=esc(it.text||"（イベントを入力）"),cnt=`<div class="cnt">${S.showCnt&&S.counts[i]?"×"+S.counts[i]:""}</div>`,ic=`<div class="ic">${KICON[k]}</div>`;
+  if(S.layout==="tile")return`<div class="tl" data-i="${i}" tabindex="0" aria-label="${nm}：${ev}">${S.showImg?ic:`<div class="nm">${nm}</div>`}${S.showImg?`<div class="nm" style="height:auto;font-size:calc(var(--ts)*.11)">${nm}</div>`:""}<div class="ev">${ev}</div>${cnt}</div>`;
+  return`<div class="it" data-i="${i}" tabindex="0" aria-label="${nm}：${ev}">${S.showImg?ic:""}<div class="tx"><div class="gn"><span>${nm}</span></div><div class="ev">${ev}</div></div>${cnt}</div>`}
+function renderBoard(){
+  const ov=$("ov");ov.className="ov th-"+(S.theme||"simple")+(S.theme==="outline"?" ol":"");
+  ov.style.setProperty("--bw",(S.board.w||560)+"px");ov.style.setProperty("--ts",(+S.ts||150)+"px");ov.style.setProperty("--tws",Math.round((+S.ts||150)*(+S.tw||1))+"px");
+  $("ovTitle").innerHTML=S.title?`<span>${esc(S.title)}</span>`:"";
+  grid.style.setProperty("--cols",Math.max(1,S.cols|0));
+  grid.classList.toggle("tile",S.layout==="tile");
+  const mo=S.motion||"none";if(mo!=="none"&&S.free){S.free=false;S.items.forEach(it=>{delete it.x;delete it.y})}
+  grid.classList.toggle("free",!!S.free);grid.classList.toggle("pages",mo==="pages");
+  $("ovTitle").style.display=mo==="pages"?"none":"";
+  if(mo==="slide"){grid.classList.remove("tile");renderSlide();placeBoard();modeUIm();return}
+  if(mo==="pages"){grid.classList.remove("tile");renderPages();placeBoard();modeUIm();return}
+  grid.innerHTML=S.items.map(cardHTML).join("");
+  if(S.free){
+    const w=itemW();let maxB=0;
+    [...grid.children].forEach((el,i)=>{const it=S.items[i];if(it.x==null){it.x=0;it.y=maxB?maxB+10:0}
+      if(S.layout!=="tile")el.style.width=w+"px";el.style.left=it.x+"px";el.style.top=it.y+"px";maxB=Math.max(maxB,it.y+el.offsetHeight)});
+    maxB=0;[...grid.children].forEach((el,i)=>{maxB=Math.max(maxB,S.items[i].y+el.offsetHeight)});
+    grid.style.height=maxB+"px";
+  }else grid.style.height="";
+  $("fCols").classList.toggle("hide",S.layout==="tile");$("fTs").classList.toggle("hide",S.layout!=="tile");$("fTw").classList.toggle("hide",S.layout!=="tile");
+  placeBoard();modeUIm();
+}
+/* ---- slide: the cards twice in a row, moving forever; the copy makes the loop seamless ---- */
+function renderSlide(){const y=S.dir==="y",cards=S.items.map(cardHTML).join(""),dup=S.items.map((it,i)=>cardHTML(it,i).replace('tabindex="0"','tabindex="-1" aria-hidden="true"')).join("");
+  grid.innerHTML=`<div class="mq ${y?"y":"x"}"><div class="mqT">${cards}${dup}</div></div>`;
+  const mq=grid.firstChild,tr=mq.firstChild,w=itemW();
+  if(S.layout!=="tile")[...tr.children].forEach(el=>{el.style.width=(y?(S.board.w||560)-40:380)+"px"});
+  if(!S.items.length){mq.style.height="0px";return}
+  if(y){const h=tr.children[0].offsetHeight+10;mq.style.height=Math.max(1,Math.min(S.items.length,+S.mqRows||3))*h-10+"px"}
+  const len=(y?tr.scrollHeight:tr.scrollWidth)/2,pxs=[0,45,85,150][+S.speed||2];
+  tr.style.setProperty("--mqd",Math.max(4,len/pxs).toFixed(2)+"s");
+  // keep it moving smoothly across redraws: start where the old one was
+  tr.style.animationDelay=(-((performance.now()/1000)%Math.max(4,len/pxs))).toFixed(2)+"s"}
+/* ---- pages: each page holds its own gifts; one shows at a time, with a fade out then a fade in ---- */
+const pN=()=>Math.max(2,Math.min(6,+S.pageN||2));
+const pageOf=it=>Math.max(0,Math.min(pN()-1,it.page|0));
+let curPage=0,pageTimer=0,holdUntil=0;
+function renderPages(){const n=pN();if(curPage>=n)curPage=0;
+  grid.innerHTML=Array.from({length:n},(_,k)=>{const its=S.items.map((it,i)=>[it,i]).filter(([it])=>pageOf(it)===k);
+    const t=(S.pageTitles||[])[k]||S.title||"";
+    return`<div class="pg${k===curPage?" on":""}" data-p="${k}"><p class="pgT">${t?`<span>${esc(t)}</span>`:""}</p><div class="pgG${S.layout==="tile"?" tile":""}">${its.map(([it,i])=>cardHTML(it,i)).join("")||'<p class="hint" style="text-align:center;margin:20px 0">（この画面のギフトはまだありません）</p>'}</div><div class="pgDots">${Array.from({length:n},(_,j)=>`<i class="${j===k?"on":""}"></i>`).join("")}</div></div>`}).join("");
+  let h=0;grid.querySelectorAll(".pg").forEach(p=>{h=Math.max(h,p.offsetHeight)});grid.style.height=h+"px";
+  armPages()}
+function showPage(k,hold){const n=pN();k=((k%n)+n)%n;if(hold)holdUntil=Date.now()+Math.max(6000,(+S.pageSec||8)*1000);
+  if(k===curPage){armPages();return}
+  const old=grid.querySelector(`.pg[data-p="${curPage}"]`),nw=grid.querySelector(`.pg[data-p="${k}"]`);curPage=k;
+  if(old)old.classList.remove("on");clearTimeout(showPage.t);showPage.t=setTimeout(()=>{nw&&nw.classList.add("on")},old?700:0);armPages()}
+function armPages(){clearTimeout(pageTimer);if(S.motion!=="pages")return;const ms=Math.max(3,+S.pageSec||8)*1000;
+  pageTimer=setTimeout(()=>{if(Date.now()<holdUntil){armPages();return}showPage(curPage+1)},Math.max(ms,holdUntil-Date.now()))}
+function modeUIm(){const mo=S.motion||"none";document.querySelectorAll(".mS").forEach(e=>e.classList.toggle("hide",mo!=="slide"));document.querySelectorAll(".mSy").forEach(e=>e.classList.toggle("hide",mo!=="slide"||S.dir!=="y"));document.querySelectorAll(".mP").forEach(e=>e.classList.toggle("hide",mo!=="pages"));
+  const box=$("pageTitleBox");if(mo==="pages"&&box&&box.dataset.n!==String(pN())){box.dataset.n=String(pN());box.innerHTML=`<div class="grid2">${Array.from({length:pN()},(_,k)=>`<div class="field"><label for="pt${k}">画面${k+1}のタイトル（空ならいつものタイトル）</label><input id="pt${k}" data-pt="${k}" value="${esc((S.pageTitles||[])[k]||"")}"></div>`).join("")}</div>`}}
+function keepInside(){const b=S.board,w=board.offsetWidth,hh=board.offsetHeight;if(!w)return;
+  if(w*b.s>CW)b.s=Math.max(.3,Math.floor(CW/w*100)/100);   // too big for the screen: shrink to fit
+  b.x=Math.round(Math.max(0,Math.min(CW-w*b.s,b.x)));b.y=Math.round(Math.max(0,Math.min(CH-Math.min(hh*b.s,CH),b.y)))}
+function placeBoard(){keepInside();const b=S.board;board.style.left=b.x+"px";board.style.top=b.y+"px";board.style.transform=`scale(${b.s})`;
+  $("sizeR").value=Math.round(b.s*100);$("sizeV").textContent=Math.round(b.s*100)+"%"}
+let sc=1;
+function fit(){
+  const w=pv.clientWidth,h=pv.clientHeight;if(!w||!h)return;
+  sc=isStream?Math.min(w/CW,h/CH):w/CW;
+  const ox=isStream?(w-CW*sc)/2:0,oy=isStream?(h-CH*sc)/2:0;
+  cv.style.transform=`translate(${ox}px,${oy}px) scale(${sc})`;
+}
+new ResizeObserver(fit).observe(pv);
+/* プレビューの大きさ：標準（画面の高さに合わせる）／大（列いっぱい）／特大（横幅いっぱい・設定は下） */
+{let v="";try{v=localStorage.getItem("giftOverlay.pvSize")||""}catch(e){}
+  const set=x=>{document.body.classList.toggle("pv-l",x==="l");document.body.classList.toggle("pv-xl",x==="xl");document.querySelectorAll(".pvsize [data-pv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pv===x)));try{localStorage.setItem("giftOverlay.pvSize",x)}catch(e){}requestAnimationFrame(fit)};
+  document.querySelectorAll(".pvsize [data-pv]").forEach(b=>b.onclick=()=>set(b.dataset.pv));set(v)}
+
+/* ================= drag: board / item / size ================= */
+let drag=null;
+function boardSize(){return{w:board.offsetWidth*S.board.s,h:board.offsetHeight*S.board.s}}
+board.addEventListener("pointerdown",e=>{
+  if(isStream||e.button>0)return;
+  const itEl=e.target.closest(".it,.tl"),hd=e.target.closest("#handle"),wh=e.target.closest("#whandle");
+  board.setPointerCapture(e.pointerId);
+  board.classList.add("sel");
+  if(wh){drag={k:"width",sx:e.clientX,w0:S.board.w||560};e.preventDefault();return}
+  if(hd){drag={k:"size",sx:e.clientX,sy:e.clientY,s0:S.board.s,w0:board.offsetWidth};e.preventDefault();return}
+  if(itEl&&(S.motion||"none")==="none"){const i=+itEl.dataset.i;drag={k:"item",i,el:itEl,sx:e.clientX,sy:e.clientY,moved:false};select(i);itEl.classList.add("dragging");e.preventDefault();return}
+  drag={k:"board",sx:e.clientX,sy:e.clientY,x0:S.board.x,y0:S.board.y};e.preventDefault();
+});
+board.addEventListener("pointermove",e=>{
+  if(!drag)return;const dx=(e.clientX-drag.sx)/sc,dy=(e.clientY-drag.sy)/sc;
+  if(drag.k==="board"){
+    let x=Math.round(drag.x0+dx),y=Math.round(drag.y0+dy);const {w}=boardSize();
+    const snap=Math.abs(x+w/2-CW/2)<14;if(snap)x=Math.round(CW/2-w/2);$("guide").classList.toggle("on",snap);
+    S.board.x=x;S.board.y=y;placeBoard();
+  }else if(drag.k==="width"){
+    S.board.w=Math.round(Math.max(200,Math.min(1600,drag.w0+dx/S.board.s))/10)*10;renderBoard();
+  }else if(drag.k==="size"){
+    const s=Math.max(.3,Math.min(2.5,drag.s0*(drag.w0*drag.s0+dx)/(drag.w0*drag.s0)));S.board.s=Math.round(s*100)/100;placeBoard();
+  }else if(drag.k==="item"){
+    if(!drag.moved&&Math.hypot(dx,dy)*sc<5)return;
+    if(!drag.moved){drag.moved=true;if(!S.free)toFree();drag.el=grid.children[drag.i];drag.el.classList.add("dragging");const it=S.items[drag.i];drag.x0=it.x;drag.y0=it.y}
+    const k=S.board.s,it=S.items[drag.i];
+    it.x=Math.round((drag.x0+dx/k)/10)*10;it.y=Math.max(0,Math.round((drag.y0+dy/k)/10)*10);
+    drag.el.style.left=it.x+"px";drag.el.style.top=it.y+"px";
+  }
+});
+const endDrag=()=>{if(!drag)return;const k=drag.k,moved=drag.moved;drag.el?.classList.remove("dragging");grid.querySelectorAll(".dragging").forEach(x=>x.classList.remove("dragging"));drag=null;board.classList.remove("sel");select(-1);$("guide").classList.remove("on");
+  if((k==="item"&&moved)||k==="width")renderBoard();changed()};
+board.addEventListener("pointerup",endDrag);board.addEventListener("pointercancel",endDrag);
+pv.addEventListener("pointerdown",e=>{if(e.target===pv||e.target===cv){board.classList.remove("sel");select(-1)}});
+board.addEventListener("keydown",e=>{if(isStream)return;const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();
+  const st=e.shiftKey?1:10;
+  if(selIdx>=0&&e.target.closest(".it,.tl")){if(!S.free)toFree();const it=S.items[selIdx];it.x+=m[0]*st;it.y=Math.max(0,it.y+m[1]*st);renderBoard()}
+  else{S.board.x+=m[0]*st;S.board.y+=m[1]*st;placeBoard()}changed()});
+function toFree(){
+  // measure where the automatic layout put each card, then keep them there
+  S.items.forEach((it,i)=>{const el=grid.children[i];it.x=el.offsetLeft;it.y=el.offsetTop});
+  S.free=true;renderBoard();
+}
+$("autoBtn").onclick=()=>{S.free=false;S.items.forEach(it=>{delete it.x;delete it.y});renderBoard();changed()};
+$("centerBtn").onclick=()=>{const {w}=boardSize();S.board.x=Math.round(CW/2-w/2);placeBoard();changed()};
+$("sizeR").oninput=e=>{const {w:w0}=boardSize(),cx=S.board.x+w0/2;S.board.s=+e.target.value/100;const {w}=boardSize();S.board.x=Math.round(cx-w/2);placeBoard();changed()};
+
+/* ================= editor ================= */
+function select(i){selIdx=i;[...$("rows").children].forEach((el,k)=>el.classList.toggle("sel",k===i))}
+function renderRows(){
+  $("rows").innerHTML=S.items.map((it,i)=>`<div class="row${i===selIdx?" sel":""}" data-i="${i}">
+    <div><label for="k${i}">種類</label><select id="k${i}" data-k="type">${Object.entries(KINDS).map(([v,t])=>`<option value="${v}"${kindOf(it)===v?" selected":""}>${t}</option>`).join("")}</select>
+      ${kindOf(it)==="gift"?`<label for="g${i}" style="margin-top:4px">ギフト</label><input id="g${i}" data-k="gift" value="${esc(it.gift)}" spellcheck="false">`
+        :kindOf(it)==="like"?`<label for="n${i}" style="margin-top:4px">いいね何回ごと</label><input id="n${i}" data-k="n" type="number" min="1" max="100000" value="${Math.max(1,+it.n||100)}">`
+        :kindOf(it)==="comment"?`<label for="w${i}" style="margin-top:4px">この言葉が入ったら（空＝全部）</label><input id="w${i}" data-k="word" value="${esc(it.word||"")}">`
+        :`<span class="hint" style="display:block;margin:8px 0 0">${kindOf(it)==="follow"?"フォローされたら光る（同じ人は1回）":"シェアされたら光る"}</span>`}</div>
+    <div><label for="l${i}">表示名</label><input id="l${i}" data-k="label" value="${esc(it.label)}"></div>
+    <div class="ev2"><label for="t${i}">何をする？</label><input id="t${i}" data-k="text" value="${esc(it.text)}" placeholder="例：スクワット10回"></div>
+    ${S.motion==="pages"?`<div><label for="pg${i}">画面</label><select id="pg${i}" data-k="page">${Array.from({length:pN()},(_,k)=>`<option value="${k}"${k===pageOf(it)?" selected":""}>画面${k+1}</option>`).join("")}</select></div>`:""}
+    <div class="acts"><button class="btn sm" type="button" data-act="up" aria-label="上へ" ${i?"":"disabled"}>↑</button><button class="btn sm" type="button" data-act="down" aria-label="下へ" ${i<S.items.length-1?"":"disabled"}>↓</button><button class="btn sm" type="button" data-act="del">削除</button></div></div>`).join("");
+  renderTests();
+}
+const onRow=e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const it=S.items[+row.dataset.i];it[k]=k==="page"?(+e.target.value|0):k==="n"?Math.max(1,+e.target.value||1):e.target.value;
+  if(k==="type"){if(e.type!=="change")return;if(it.type!=="gift"&&it.type!=="like"&&it.type!=="comment")it.gift="";if(it.type==="like"&&!it.n)it.n=100;renderRows();renderBoard();changed();return}if(k==="page"){curPage=it.page}renderBoard();renderTests();changed()};
+$("rows").addEventListener("input",onRow);$("rows").addEventListener("change",onRow);
+$("rows").addEventListener("focusin",e=>{const row=e.target.closest("[data-i]");if(row){select(+row.dataset.i);if(S.motion==="pages"){showPage(pageOf(S.items[+row.dataset.i]),true)}}});
+$("rows").addEventListener("focusout",()=>setTimeout(()=>{if(!$("rows").contains(document.activeElement))select(-1)},0));
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const i=+b.closest("[data-i]").dataset.i,a=b.dataset.act;
+  if(a==="del"){S.items.splice(i,1);S.counts={};selIdx=-1}
+  else{const j=a==="up"?i-1:i+1;[S.items[i],S.items[j]]=[S.items[j],S.items[i]];selIdx=j}
+  renderRows();renderBoard();changed()});
+$("addRow").onclick=()=>{S.items.push({gift:"",label:"",text:""});selIdx=S.items.length-1;renderRows();renderBoard();changed();$("g"+selIdx)?.focus()};
+for(const [id,o] of [["addLike",{type:"like",n:100,text:""}],["addFollow",{type:"follow",text:""}],["addShare",{type:"share",text:""}]])$(id).onclick=()=>{S.items.push({gift:"",label:"",...o});selIdx=S.items.length-1;renderRows();renderBoard();changed();$("t"+selIdx)?.focus()};
+$("sortCoin").onclick=()=>{S.items.sort((a,b)=>(kindOf(a)==="gift"?coinOf(a.gift):1e9)-(kindOf(b)==="gift"?coinOf(b.gift):1e9));S.counts={};if(S.free){S.free=false;S.items.forEach(it=>{delete it.x;delete it.y})}renderRows();renderBoard();changed()};
+for(const id of["title"])$(id).oninput=e=>{S[id]=e.target.value;renderBoard();changed()};
+for(const id of["theme","bg"])$(id).onchange=e=>{S[id]=e.target.value;applyBg();renderBoard();changed()};
+for(const id of["layout","ts"])$(id).onchange=e=>{S[id]=id==="ts"?+e.target.value:e.target.value;if(id==="layout"){S.board.w=S.layout==="tile"?Math.max(S.board.w||560,520):S.board.w}if(S.free){S.free=false;S.items.forEach(it=>{delete it.x;delete it.y})}renderBoard();changed()};
+$("tw").oninput=e=>{S.tw=+e.target.value/100;$("twV").textContent=e.target.value+"%";if(S.free){S.free=false;S.items.forEach(it=>{delete it.x;delete it.y})}renderBoard();changed()};
+$("cols").onchange=e=>{S.cols=+e.target.value;if(S.free){S.free=false;S.items.forEach(it=>{delete it.x;delete it.y})}renderBoard();changed()};
+for(const id of["showCoin","showImg","hitOn","showCnt"])$(id).onchange=e=>{S[id]=e.target.checked;renderBoard();changed()};
+$("resetCnt").onclick=()=>{S.counts={};renderBoard();changed()};
+$("motion").onchange=e=>{S.motion=e.target.value;curPage=0;renderRows();renderBoard();changed()};
+for(const id of["dir","speed","mqRows","pageN"])$(id).onchange=e=>{S[id]=id==="dir"?e.target.value:+e.target.value;if(id==="pageN"){renderRows()}renderBoard();changed()};
+$("pageSec").onchange=e=>{S.pageSec=Math.max(3,Math.min(120,+e.target.value||8));e.target.value=S.pageSec;armPages();changed()};
+$("pageTitleBox").addEventListener("input",e=>{const k=e.target.dataset.pt;if(k==null)return;S.pageTitles=[...(S.pageTitles||[])];S.pageTitles[+k]=e.target.value;showPage(+k,true);renderBoard();changed()});
+function applyBg(){pv.classList.toggle("bg-green",S.bg==="green");pv.classList.toggle("bg-dark",S.bg==="dark");document.body.classList.toggle("sbg-green",S.bg==="green");document.body.classList.toggle("sbg-dark",S.bg==="dark")}
+function renderForm(){$("title").value=S.title;$("theme").value=S.theme;$("layout").value=S.layout;$("ts").value=String(S.ts);$("tw").value=Math.round((+S.tw||1)*100);$("twV").textContent=Math.round((+S.tw||1)*100)+"%";$("cols").value=String(S.cols);$("bg").value=S.bg;
+  for(const id of["showCoin","showImg","hitOn","showCnt"])$(id).checked=!!S[id];
+  $("motion").value=S.motion||"none";$("dir").value=S.dir||"x";$("speed").value=String(S.speed||2);$("mqRows").value=String(S.mqRows||3);$("pageN").value=String(pN());$("pageSec").value=S.pageSec||8;$("pageTitleBox").dataset.n="";
+  $("mode").value=S.mode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;modeUI();renderPre()}
+
+/* send edits to the copy inside OBS right away (when OBS連動 is on) */
+const SHARE=["items","title","theme","layout","ts","tw","cols","bg","showCoin","showImg","hitOn","showCnt","board","free","motion","dir","speed","mqRows","pageN","pageSec","pageTitles"];
+let pushT=0;
+function changed(){save();clearTimeout(pushT);pushT=setTimeout(()=>{if(window.LiveGifts&&LiveGifts.obsReady()){const o={};SHARE.forEach(k=>o[k]=S[k]);LiveGifts.obsPush(o)}},250)}
+addEventListener("liveToolsLive",e=>{const o=e.detail;if(!o||typeof o!=="object")return;
+  // only redraw when something visible actually changed (repeated identical updates used to reset the board)
+  const ch=SHARE.filter(k=>k in o&&JSON.stringify(o[k])!==JSON.stringify(S[k]));if(!ch.length)return;
+  ch.forEach(k=>S[k]=structuredClone(o[k]));save();if(ch.includes("bg"))applyBg();renderBoard()});
+
+/* ================= gifts arriving ================= */
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
+function gift(name,times,who){
+  const nm=String(name||"").trim().toLowerCase();if(!nm)return;
+  const fn=F(name);
+  const hits=S.items.map((it,i)=>[it,i]).filter(([it])=>kindOf(it)==="gift").filter(([it])=>String(it.gift||"").trim().toLowerCase()===nm||(fn&&F(it.gift)===fn));
+  if(!hits.length){log(`${who?who+"さん：":""}${name}（表にないギフト）`);return}
+  const n=Math.max(1,times|0);
+  for(const [it,i] of hits){
+    S.counts[i]=(S.counts[i]||0)+n;
+    if(S.motion==="pages")showPage(pageOf(it),true);
+    const els=[...grid.querySelectorAll(`[data-i="${i}"]`)];
+    for(const el of els){
+    if(S.showCnt){const c=el.querySelector(".cnt");if(c)c.textContent="×"+S.counts[i]}
+    if(S.hitOn){el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");
+      const b=document.createElement("div");b.className="bub";b.textContent=`${who?who+"さん":"ありがとう！"}${n>1?" ×"+n:""}`;el.append(b);setTimeout(()=>b.remove(),3500)}}
+    log(`${who?who+"さん：":""}${it.label||it.gift}×${n} → ${it.text||""}`);
+  }
+  save();
+}
+let likeAcc={},folSeen=new Set();
+function hitItem(i,n,who,what){const it=S.items[i];S.counts[i]=(S.counts[i]||0)+n;if(S.motion==="pages")showPage(pageOf(it),true);
+  for(const el of grid.querySelectorAll(`[data-i="${i}"]`)){if(S.showCnt){const c=el.querySelector(".cnt");if(c)c.textContent="×"+S.counts[i]}
+    if(S.hitOn){el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");const b=document.createElement("div");b.className="bub";b.textContent=`${who?who+"さん":"ありがとう！"}${n>1?" ×"+n:""}`;el.append(b);setTimeout(()=>b.remove(),3500)}}
+  log(`${who?who+"さん：":""}${what} → ${it.text||""}`)}
+function social(kind,who,x){let any=false;
+  S.items.forEach((it,i)=>{if(kindOf(it)!==kind)return;
+    if(kind==="like"){const N=Math.max(1,+it.n||100);likeAcc[i]=(likeAcc[i]||0)+Math.max(1,+(x?.likeCount||x?.count||1));let k=0;while(likeAcc[i]>=N){likeAcc[i]-=N;k++}if(k){hitItem(i,k,who,`いいね${N*k}回`);any=true}}
+    else if(kind==="follow"){const id=x?.uniqueId||x?.userId||who;if(id&&folSeen.has(id+"|"+i))return;if(id)folSeen.add(id+"|"+i);hitItem(i,1,who,"フォロー");any=true}
+    else if(kind==="share"){hitItem(i,1,who,"シェア");any=true}
+    else if(kind==="comment"){const t=String(x?.comment||x?.text||"");if(it.word&&!t.includes(it.word))return;hitItem(i,1,who,"コメント");any=true}});
+  if(any)save()}
+function renderTests(){$("trow").innerHTML=S.items.map((it,i)=>`<button class="tbtn" type="button" data-t="${i}"><b>${esc(it.label||(kindOf(it)==="gift"?it.gift||"ギフト":kindName(it)))}</b><span>${esc(it.text||"")}</span></button>`).join("")||'<span class="hint">ギフトがありません</span>'}
+$("trow").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const i=+b.dataset.t,it=S.items[i];if(!it)return;const k=kindOf(it);if(k==="gift")gift(it.gift,1,"テスト");else hitItem(i,1,"テスト",kindName(it))});
+
+/* ================= presets ================= */
+const PKEY="giftOverlay.presets",GKEYS=SHARE;
+let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
+const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
+function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
+function renderPre(){const names=Object.keys(PRE);$("psel").innerHTML=`<option value="">（今の設定）</option>`+names.map(n=>`<option value="${esc(n)}"${n===S.preset?" selected":""}>${esc(n)}</option>`).join("");$("pname").value=S.preset||"";delArm=false;$("pdel").textContent="選んだセットを削除"}
+let delArm=false;
+$("psave").onclick=()=>{const n=$("pname").value.trim();if(!n){pstat("名前を入れてください","ng");return}
+  const o={};GKEYS.forEach(k=>o[k]=structuredClone(S[k]));PRE[n]=o;S.preset=n;save();const ok=savePre();
+  pstat(ok?`「${n}」として保存しました`:"保存できませんでした（容量が足りません）",ok?"ok":"ng");renderPre()};
+LiveGifts.linkUI({anchor:$("psave").parentElement,file:"overlay.html",get:()=>{const o={};[...GKEYS,"mode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
+$("psel").onchange=e=>{const n=e.target.value;if(!n){S.preset="";save();renderPre();return}const o=PRE[n];if(!o)return;
+  GKEYS.forEach(k=>{if(k in o)S[k]=structuredClone(o[k])});S.preset=n;S.counts={};save();renderForm();renderRows();applyBg();renderBoard();changed();pstat(`「${n}」に切り替えました`,"ok")};
+$("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("消すセットを選んでください","ng");return}
+  if(!delArm){delArm=true;$("pdel").textContent="もう一度押すと削除";return}
+  delete PRE[n];savePre();if(S.preset===n)S.preset="";save();renderPre();pstat(`「${n}」を削除しました`,"ok")};
+
+{const nb=document.createElement("button");nb.type="button";nb.className=$("pdel").className;nb.id="pnew";nb.textContent="＋ 新しいセット";$("psave").parentElement.insertBefore(nb,$("psave"));
+ nb.onclick=()=>{const o={};GKEYS.forEach(k=>{if(k in DEF)o[k]=structuredClone(DEF[k])});const T="__pnew__";PRE[T]=o;const sel=$("psel");sel.insertAdjacentHTML("beforeend",`<option value="${T}"></option>`);sel.value=T;sel.dispatchEvent(new Event("change"));delete PRE[T];
+  S.preset="";save();renderPre();$("psel").value="";$("pname").value="";$("pname").focus();pstat("初期設定に戻しました。好きに設定して、名前を入れて「この名前で保存」を押すとセットになります","ok")}}
+
+/* ================= TikTok LIVE ================= */
+function modeUI(){const tt=S.mode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
+$("mode").onchange=e=>{S.mode=e.target.value;if(S.mode==="tikfinity"&&!S.ws)S.ws=DEF.ws;save();modeUI();$("wsUrl").value=S.ws};
+$("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("ttUser").oninput=e=>{S.user=e.target.value.trim().replace(/^@/,"");save()};
+$("ttKey").oninput=e=>{S.key=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+let ws=null,wantConn=false,retry=0;
+function stat(t,c){const s=$("wsStat");s.textContent=t;s.className="status "+(c||"");const p=$("connPill");p.textContent=c==="ok"?"LIVE接続中":"未接続";p.className="conn "+(c==="ok"?"ok":"")}
+function url(){if(S.mode==="tiktool")return S.user&&S.key?`wss://api.tik.tools?uniqueId=${encodeURIComponent(S.user)}&apiKey=${encodeURIComponent(S.key)}`:"";return S.ws}
+function connect(){
+  const u=url();if(!u){stat("ユーザー名とAPIキーを入れてください","ng");return}
+  try{ws=new WebSocket(u)}catch(e){stat("URLが正しくありません","ng");ws=null;return}
+  stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する";log("TikTok LIVEとつながりました")};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(wantConn&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(wantConn&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat(location.protocol==="file:"?"つながりませんでした。TikFinityが起動して配信につながっているか確認してください":"つながりませんでした。このファイルを自分のPCで開いて使ってください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){
+      const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      if(ev!=="gift"&&!(x&&x.giftName&&!ev)){const who0=x?.nickname||x?.user?.nickname||x?.uniqueId||"";
+        if(ev==="like")social("like",who0,x);
+        else if(ev==="follow"||(ev==="social"&&/follow/i.test(String(x?.displayType||x?.label||""))))social("follow",who0,x);
+        else if(ev==="share"||(ev==="social"&&/share/i.test(String(x?.displayType||x?.label||""))))social("share",who0,x);
+        else if(ev==="chat"||ev==="comment")social("comment",who0,x);
+        continue}
+      const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;
+      if(streakable&&going)continue;
+      const nm=x.giftName||x.gift?.name||x.giftDetails?.giftName||x.extendedGiftInfo?.name||"";
+      const hadPic=!!picOf(nm);
+      gift(nm,x.repeatCount||x.repeat_count||x.comboCount||1,x.nickname||x.user?.nickname||x.uniqueId||x.user?.uniqueId||"");
+      if(!hadPic)setTimeout(()=>{if(picOf(nm))renderBoard()},200);   // the picture was just learned
+    }};
+}
+$("wsBtn").onclick=()=>{if(ws){wantConn=false;ws.close();return}wantConn=true;connect()};
+
+/* ================= stream mode ================= */
+function setStream(on){isStream=on;document.body.classList.toggle("stream",on);pv.classList.toggle("edit",!on);board.classList.remove("sel");select(-1);requestAnimationFrame(fit)}
+$("streamBtn").onclick=()=>setStream(true);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&isStream)setStream(false)});
+{const b=$("exitStream");let t=null;
+  const show=()=>{if(!isStream)return;document.body.classList.add("showExit");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("showExit"),2500)};
+  ["mousemove","pointerdown","touchstart"].forEach(ev=>addEventListener(ev,show,{passive:true}));
+  b.addEventListener("click",()=>{document.body.classList.remove("showExit");setStream(false)})}
+new MutationObserver(()=>{const on=document.body.classList.contains("stream");if(on!==isStream){isStream=on;pv.classList.toggle("edit",!on);requestAnimationFrame(fit)}}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+
+/* ================= start ================= */
+renderForm();renderRows();applyBg();renderBoard();fit();
+document.fonts?.ready.then(()=>renderBoard());
+if(S.auto&&location.protocol==="file:"&&(S.mode!=="tiktool"||S.key)){wantConn=true;connect()}
+}
+</script>
+</body>
+</html>
