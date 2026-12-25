@@ -231,8 +231,13 @@ window.LIVE_TOOLS_VER="20261226071751";
       <div class="big">⏳</div><p>${renew?"利用キーの期限が切れました。入金が確認されると、新しいキーが自動で届きます。":"くるちゃむが申し込みを確認しています。承認されると、この画面が自動で切り替わります。"}</p>
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
-      <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div></div>`;
-      el.querySelector("#wHave").onclick=paste;const re=el.querySelector("#wRe");if(re)re.onclick=()=>{try{localStorage.removeItem(APPK)}catch(e){}app=null;form()};
+      <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
+      ${a&&!renew?`<div class="row"><button class="sub" id="wCode" type="button" style="min-height:40px;font-size:13px">10分たっても変わらないとき：申し込みコードをコピー</button></div><p class="er" id="wCodeSt" style="color:#cbbf9f"></p>`:""}</div>`;
+      el.querySelector("#wHave").onclick=paste;
+      const wc=el.querySelector("#wCode");if(wc)wc.onclick=async()=>{const code=await seal({k:"app",app:a});let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+        el.querySelector("#wCodeSt").textContent=ok?"コピーしました。くるちゃむにTikTokのDMで送ってください。承認されたら利用キーが届くので「利用キーを持っている」から貼ってください":"コピーできませんでした";
+        if(!ok){const t=document.createElement("textarea");t.value=code;t.style.cssText="width:100%;min-height:70px;margin-top:6px";wc.after(t);t.select()}};
+      const re=el.querySelector("#wRe");if(re)re.onclick=()=>{try{localStorage.removeItem(APPK)}catch(e){}app=null;form()};
       const tick=async()=>{const s=el.querySelector("#wSt");if(!s)return;await keySync(bad&&bad.d||null);const d=new Date();s.textContent=`まだです（${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} に確認）`};
       tick();const t1=setInterval(tick,20000);
       // send the application again now and then, in case it was missed
