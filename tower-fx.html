@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>段々ルーレット 当たり演出（全画面）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/24px 24px;container-type:inline-size}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:140px;overflow:auto}.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+/* effects */
+#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wash{position:absolute;inset:0;opacity:0;pointer-events:none}
+.wash.big{background:conic-gradient(from 0deg,#ff004c,#ff9500,#ffe600,#2bff6a,#00c8ff,#7a3bff,#ff00c8,#ff004c);mix-blend-mode:screen}
+.wash.go{animation:wash 2.4s ease-out}
+@keyframes wash{0%{opacity:.85}15%{opacity:.25}30%{opacity:.7}100%{opacity:0}}
+.wash.gold{background:radial-gradient(circle at 50% 45%,rgba(255,230,120,.75),rgba(255,180,30,.25) 45%,transparent 70%)}
+.wash.red{background:radial-gradient(circle at 50% 45%,rgba(255,60,90,.6),rgba(255,30,60,.15) 50%,transparent 75%)}
+.ban{position:absolute;left:50%;top:var(--top,42%);transform:translate(-50%,-50%) scale(.3);opacity:0;text-align:center;pointer-events:none;width:100%}
+.ban .t{font:400 calc(var(--fs,1)*15cqw)/1.05 "Dela Gothic One",sans-serif;white-space:nowrap;-webkit-text-stroke:.5cqw #3a1500;paint-order:stroke fill}
+.ban .w{font:900 calc(var(--fs,1)*6cqw)/1.2 "Noto Sans JP",sans-serif;color:#fff;text-shadow:0 .4cqw 0 #000,0 0 2cqw rgba(0,0,0,.8);margin-top:1cqw}
+.ban.big .t{background:linear-gradient(180deg,#fff9c4,#ffd23f 45%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 2cqw rgba(255,200,40,.9))}
+.ban.pass .t{color:#fff;text-shadow:0 0 2cqw #ff2a55,0 .6cqw 0 #7a0018}
+.ban.small .t{background:linear-gradient(180deg,#fffbe0,#ffd23f 50%,#c88a1c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 1.5cqw rgba(255,210,63,.9))}
+.ban.go{animation:pop var(--d,3s) cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-6deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}20%{transform:translate(-50%,-50%) scale(1) rotate(0)}85%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.shake{animation:shake .5s linear}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(1.2cqw,-.6cqw)}40%{transform:translate(-1.2cqw,.8cqw)}60%{transform:translate(.8cqw,.6cqw)}80%{transform:translate(-.6cqw,-.8cqw)}}
+body.stream{background:transparent}
+body.stream .top,body.stream .side{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+@media (prefers-reduced-motion:reduce){.ban.go{animation:none;opacity:1;transform:translate(-50%,-50%)}.wash.go{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">段々ルーレット 当たり演出（全画面）<small>段々ルーレットで当たったとき、画面全体に演出を出します。OBSに段々ルーレットと一緒に入れてください</small></h1>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div><div class="stage" id="stage">
+    <div class="wash" id="wash"></div><canvas id="cv"></canvas>
+    <div class="ban" id="ban"><div class="t" id="bt"></div><div class="w" id="bw"></div></div>
+  </div></div>
+  <div class="side">
+    <section class="card">
+      <h2>テスト</h2>
+      <div class="row"><button class="btn gold" data-t="big" type="button">大当たり</button><button class="btn" data-t="pass" type="button">当たり（次の段へ）</button><button class="btn" data-t="small" type="button">小当たり</button></div>
+      <p class="hint">段々ルーレットの配信画面で当たると、ここに自動で出ます（同じOBSの中に両方入れておく）。</p>
+    </section>
+    <section class="card">
+      <h2>出す演出</h2>
+      <div class="grid">
+        <div class="f"><label for="onBig">大当たり</label><select id="onBig"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="onPass">当たり（次の段へ）</label><select id="onPass"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="onSmall">小当たり</label><select id="onSmall"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="showWho">当てた人の名前</label><select id="showWho"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="fs">文字の大きさ <b id="fsV"></b></label><input id="fs" type="range" min="50" max="160" step="5" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="top">文字の高さ <b id="topV"></b></label><input id="top" type="range" min="10" max="90" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="dur">出ている時間（秒）</label><input id="dur" type="number" min="1" max="15" step="0.5"></div>
+        <div class="f"><label for="vol">音の大きさ <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="hint" id="pstat"></span></div>
+      <p class="hint">OBSでは「ブラウザ」ソースで、幅1080・高さ1920で、段々ルーレットより上に重ねてください（背景は透明）。</p>
+    </section>
+    <section class="card"><h2>記録</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY="towerFx.v1";
+const DEF={onBig:"1",onPass:"1",onSmall:"1",showWho:"1",fs:100,top:42,dur:3.5,vol:80};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const SHARE=Object.keys(DEF);
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c)}}
+const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const log=t=>{const li=document.createElement("li");const d=new Date();li.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} ${t}`;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()};
+function ui(){for(const k of SHARE)if($(k))$(k).value=S[k];$("fsV").textContent=S.fs+"%";$("topV").textContent=S.top+"%";$("volV").textContent=S.vol}
+document.querySelector(".side").addEventListener("input",e=>{const k=e.target.id;if(!(k in DEF))return;S[k]=(e.target.type==="number"||e.target.type==="range")?+e.target.value:e.target.value;save();ui()});
+
+/* sound */
+let ac=null;const actx=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume();return ac};
+function tones(seq,type,step,len,gain){const a=actx();if(!a)return;const v=S.vol/100,t0=a.currentTime;seq.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;const t=t0+i*step;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain*v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.05)})}
+const SND={big:()=>{tones([523,659,784,1047,1319,1568,2093],"triangle",.09,.7,.16);setTimeout(()=>tones([1047,1319,1568,2093],"square",.0,.9,.05),650)},
+  pass:()=>tones([784,988,1319,1568],"triangle",.08,.45,.14),small:()=>{tones([1047,1319,1568,2093],"triangle",.06,.45,.1);setTimeout(()=>tones([2637,3136],"sine",.05,.3,.06),260)}};
+
+/* particles */
+const cv=$("cv"),cx=cv.getContext("2d");let P=[],raf=0;
+function fit(){const r=cv.getBoundingClientRect();cv.width=Math.max(1,r.width*devicePixelRatio);cv.height=Math.max(1,r.height*devicePixelRatio)}
+addEventListener("resize",fit);
+function burst(kind){fit();const W=cv.width,H=cv.height,n=kind==="big"?260:kind==="pass"?120:90;
+  const cols=kind==="big"?["#ff004c","#ff9500","#ffe600","#2bff6a","#00c8ff","#b05bff","#fff"]:kind==="pass"?["#ff2a55","#ffd23f","#fff"]:["#ffd23f","#fff1b0","#ffb300"];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(.3+Math.random())*W*.012;P.push({x:W/2+(Math.random()-.5)*W*.2,y:H*(S.top/100),vx:Math.cos(a)*s,vy:Math.sin(a)*s-W*.012,r:W*(.006+Math.random()*.01),c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:1,coin:kind!=="pass"&&Math.random()<.3})}
+  if(!raf)raf=requestAnimationFrame(step)}
+function step(){const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);P=P.filter(p=>p.life>0&&p.y<H*1.1);
+  for(const p of P){p.vy+=W*.0006;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life-=.004;cx.save();cx.globalAlpha=Math.min(1,p.life*2);cx.translate(p.x,p.y);cx.rotate(p.rot);
+    if(p.coin){cx.fillStyle="#ffcc33";cx.beginPath();cx.ellipse(0,0,p.r*1.2,p.r*1.2*Math.abs(Math.cos(p.rot*2))+1,0,0,7);cx.fill();cx.strokeStyle="#a86b00";cx.lineWidth=p.r*.25;cx.stroke()}
+    else{cx.fillStyle=p.c;cx.fillRect(-p.r,-p.r*.5,p.r*2,p.r)}cx.restore()}
+  raf=P.length?requestAnimationFrame(step):0}
+
+/* show */
+const TEXT={big:"大当たり！！",pass:"当たり！",small:"小当たり！"};
+let busy=0;const queue=[];
+function show(o){const on={big:S.onBig,pass:S.onPass,small:S.onSmall}[o.kind];if(on!=="1")return;
+  if(busy>Date.now()){queue.push(o);return}const d=Math.max(1,+S.dur||3.5);busy=Date.now()+d*1000*.8;
+  const st=$("stage"),b=$("ban"),w=$("wash");st.style.setProperty("--fs",S.fs/100);st.style.setProperty("--top",S.top+"%");b.style.setProperty("--d",d+"s");
+  $("bt").textContent=o.kind==="big"?(o.msg||TEXT.big):o.kind==="small"?(o.msg||TEXT.small):(o.stage?`${o.stage} 当たり！`:TEXT.pass);
+  $("bw").textContent=o.who&&S.showWho==="1"?`${o.who}さん`:"";
+  b.className="ban "+o.kind;void b.offsetWidth;b.classList.add("go");
+  w.className="wash "+(o.kind==="big"?"big":o.kind==="pass"?"red":"gold");void w.offsetWidth;w.classList.add("go");
+  if(o.kind==="big"){st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake")}
+  burst(o.kind);(SND[o.kind]||(()=>{}))();log(`${TEXT[o.kind]} ${o.who?o.who+"さん":""}`);
+  setTimeout(()=>{const n=queue.shift();if(n)show(n)},d*800)}
+const seen=new Set();
+function take(o){if(!o||!o.id||seen.has(o.id))return;seen.add(o.id);if(Date.now()-(o.at||0)>15000)return;show(o)}
+try{const bc=new BroadcastChannel("liveTools.fx");bc.onmessage=e=>take(e.data)}catch(e){}
+addEventListener("storage",e=>{if(e.key==="liveTools.fx.last"&&e.newValue){try{take(JSON.parse(e.newValue))}catch(_){}}});
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{actx();take({id:"t"+Date.now(),at:Date.now(),kind:b.dataset.t,who:"テスト",stage:b.dataset.t==="pass"?"1段目":"FINAL"})});
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("psave").parentElement,file:"tower-fx.html",get:()=>{const o={};SHARE.forEach(k=>o[k]=S[k]);return o},title:"OBS・LIVE Studio用リンク"});
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();ui()});
+addEventListener("pointerdown",actx,{once:true});
+ui();fit();
+}
+</script>
+</body>
+</html>

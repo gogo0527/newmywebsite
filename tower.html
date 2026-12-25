@@ -139,6 +139,10 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
     <p class="note">これはひな形です。最初に入っている段・穴・ギフトの設定はサンプルで、設定から変えられます。</p>
   </section>
   <section class="below" style="margin-top:12px">
+    <h2>段々ルーレットと一緒に使う（OBSには別に入れる）</h2>
+    <div class="trow"><a class="tbtn" href="tower-fx.html" style="text-decoration:none;color:inherit"><b>当たり演出（全画面）</b><span>当たったとき画面全体に演出</span></a><a class="tbtn" href="pekari.html" style="text-decoration:none;color:inherit"><b>ペカり（GOGOランプ）</b><span>決めた確率でランプが光る</span></a></div>
+  </section>
+  <section class="below" style="margin-top:12px">
     <h2>各段に届いた回数</h2>
     <div class="reach" id="reach"></div>
   </section>
@@ -516,12 +520,11 @@ function launch(b,stage){
     // plate and one that ends in a hole of that kind by plain physics is used. The ball itself is never
     // pushed, pulled or slowed: what viewers see is exactly an ordinary throw.
     let best=null,bt=1e9,alt=null,altR=null;
-    for(let k=0;k<(b.pend!=null?30:90);k++){const r=predict(p,th.p,th.v,th.seed,1,null,b.want,20);
+    const tEnd=performance.now()+25;   // at most ~25 ms of trying, so the ball comes out at once
+    for(let k=0;k<60&&(k<8||performance.now()<tEnd);k++){const r=predict(p,th.p,th.v,th.seed,1,null,b.want,14);
       if(r===b.want&&predict.t<bt){bt=predict.t;best=th;if(bt<8)break}
       if(!best&&!alt&&r!=null&&!p.holes.some(h=>h.kind===r&&holeBan(p,h))){alt=th;altR=r}
       th=throwState(p,stage)}
-    if(!best&&(b.wt||0)<6){   // no good throw right now: the ball waits out of sight a moment (the plate turns) and tries again
-      b.pend=b.want;b.phase="wait";b.m.visible=false;b.wt=b.wt||0;b.wtry=.2;return}
     if(best)th=best;else if(alt){th=alt;b.want=altR}
   }
   b.pend=null;b.wt=0;b.m.visible=true;
@@ -612,9 +615,12 @@ function ballStep(b,p,dt,sp,sim){
   b.p.x+=b.v.x*dt;b.p.z+=b.v.z*dt;
   if(b.hv||b.hy>0){b.hv-=g*dt;b.hy+=b.hv*dt;if(b.hy<=0){b.hy=0;if(b.hv<-.3*s&&!sim)clack(.4,2600);b.hv=0}}
   // a hole this ball must not take is a no-go circle: the ball can never be on top of it, it slides round the edge instead
-  for(let k=0;k<p.holes.length;k++){const hl=p.holes[k];if(sim||!ban(hl))continue;const [hx,hz]=holePos(p,hl.phi),ex=b.p.x-hx,ez=b.p.z-hz,d=Math.hypot(ex,ez),R=.115*s;
-    if(d<R){const nx=d>1e-5?ex/d:1,nz=d>1e-5?ez/d:0;b.p.x=hx+nx*R;b.p.z=hz+nz*R;
-      const pvx=w*b.p.z,pvz=-w*b.p.x,rn=(b.v.x-pvx)*nx+(b.v.z-pvz)*nz;if(rn<0){b.v.x-=rn*nx;b.v.z-=rn*nz}}}
+  for(let k=0;k<p.holes.length;k++){const hl=p.holes[k];if(sim||!ban(hl))continue;const [hx,hz]=holePos(p,hl.phi),ex=b.p.x-hx,ez=b.p.z-hz,d=Math.hypot(ex,ez);
+    if(d>.2*s)continue;const nx=d>1e-5?ex/d:1,nz=d>1e-5?ez/d:0,pvx=w*b.p.z,pvz=-w*b.p.x,rvx=b.v.x-pvx,rvz=b.v.z-pvz,sp=Math.hypot(rvx,rvz),inw=-(rvx*nx+rvz*nz);
+    if(sp>1.15*s){if(d<.1*s&&b.hy<=0&&inw>0){b.hv=(.38+sp/s*.12)*s;if(!sim)clack(.5,3000)}}   // fast: hops over the far rim, just clearing the hole
+    else if(inw>0){const f=Math.min(1,dt*5*(1-d/(.2*s)));b.v.x-=rvx*f;b.v.z-=rvz*f;   // slow: runs out of speed before the hole
+      b.v.x+=-nz*Math.sign(rvx*-nz+rvz*nx||1)*.25*s*dt*(1-d/(.2*s))*4;b.v.z+=nx*Math.sign(rvx*-nz+rvz*nx||1)*.25*s*dt*(1-d/(.2*s))*4}   // and drifts along the edge
+    if(d<.072*s&&b.hy<=0.001){b.p.x=hx+nx*.072*s;b.p.z=hz+nz*.072*s}}   // never sits inside it
   const r2=Math.hypot(b.p.x,b.p.z),lim=p.r-br-.05*s;
   if(r2>lim){const nx=b.p.x/r2,nz=b.p.z/r2;b.p.x=nx*lim;b.p.z=nz*lim;const vn=b.v.x*nx+b.v.z*nz;if(vn>0){b.v.x-=1.35*vn*nx;b.v.z-=1.35*vn*nz;if(!sim)clack(Math.min(1,vn/(1.5*s)))}}
   const inner=(.2+BR)*s;
@@ -653,7 +659,7 @@ function physics(dt){
         if(hl.kind==="small"){hl.fx=1;smallWin(b,S.stages[p.si]);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
         else if(hl.win){hl.fx=1;
           if(p.si===S.stages.length-1){bigWin(b);b.phase="out";b.outY=b.p.y}
-          else{hitRec("pass",b.who,S.stages[p.si].label);doubleUp(b);tones([880,1175],"triangle",.07,.3,.1);if(b.t!=="double")toast(S.stages[p.si].msg||"次の段へ！");burst(b.m.getWorldPosition(new THREE.Vector3()),18,0xff8aa0);b.phase="through";b.t2=0}
+          else{hitRec("pass",b.who,S.stages[p.si].label);fxSend("pass",b.who,S.stages[p.si].label,"当たり！次の段へ");doubleUp(b);tones([880,1175],"triangle",.07,.3,.1);if(b.t!=="double")toast(S.stages[p.si].msg||"次の段へ！");burst(b.m.getWorldPosition(new THREE.Vector3()),18,0xff8aa0);b.phase="through";b.t2=0}
         }else{tones([196,147],"sine",.08,.25,.05);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
       }
     }else if(b.phase==="through"){
@@ -724,6 +730,10 @@ function goldFx(text,who){const o=$("goldfx");if(!o)return;o.querySelector(".gt"
 const HITK="towerRoulette.hits",ISSTREAM=/[?&]stream=1/.test(location.search);
 const HITURL=location.protocol==="http:"&&location.port==="8765"?"/hits":"http://localhost:8765/hits";
 const rdHits=()=>{try{const v=JSON.parse(localStorage.getItem(HITK));return Array.isArray(v)?v:[]}catch(e){return[]}};
+/* 全画面の当たり演出（tower-fx.html）へ知らせる */
+let fxbc=null;try{fxbc=new BroadcastChannel("liveTools.fx")}catch(e){}
+function fxSend(kind,who,stage,msg){if(!(ISSTREAM||document.body.classList.contains("stream")))return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind,who:String(who||""),stage:String(stage||""),msg:String(msg||"")};
+  try{fxbc&&fxbc.postMessage(o)}catch(e){}try{localStorage.setItem("liveTools.fx.last",JSON.stringify(o))}catch(e){}}
 function hitRec(kind,who,stage){if(!(ISSTREAM||document.body.classList.contains("stream")))return;
   const h={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:Date.now(),who:String(who||""),kind,stage:String(stage||"")};
   try{const l=rdHits();l.unshift(h);localStorage.setItem(HITK,JSON.stringify(l.slice(0,100)))}catch(e){}
@@ -742,14 +752,14 @@ function smallWin(b,st){
   S.count.small=(S.count.small||0)+1;count();const wp=b.m.getWorldPosition(new THREE.Vector3());burst(wp,70,0xffd23f);setTimeout(()=>burst(wp,40,0xfff1b0),180);
   tones([1047,1319,1568,2093],"triangle",.06,.45,.1);setTimeout(()=>tones([2637,3136],"sine",.05,.3,.05),260);
   goldFx(st.smsg||"小当たり！",b.who);toast.t=0;toast((b.who?b.who+"さん ":"")+(st.smsg||"小当たり！"),"small");
-  log(`${b.who?b.who+"さん：":""}${st.label} 小当たり`);hitRec("small",b.who,st.label);
+  log(`${b.who?b.who+"さん：":""}${st.label} 小当たり`);hitRec("small",b.who,st.label);fxSend("small",b.who,st.label,st.smsg||"小当たり！");
 }
 function bigWin(b){
   rainbow();
   S.count.big++;count();burst(b.m.getWorldPosition(new THREE.Vector3()),90,0xffd27a);tower.userData.shake=1;
   tones([523,659,784,1047,1319,1568],"triangle",.085,.6,.13);
   const p=$("banner");p.innerHTML=esc(S.bigMsg||"大当たり！！");p.classList.remove("go");void p.offsetWidth;p.classList.add("go");
-  log("大当たり！");hitRec("big",b.who,S.stages[S.stages.length-1]?.label);
+  log("大当たり！");hitRec("big",b.who,S.stages[S.stages.length-1]?.label);fxSend("big",b.who,S.stages[S.stages.length-1]?.label,S.bigMsg||"大当たり！！");
 }
 function toast(t,cls){const e=$("toast");if(performance.now()-toast.t<500)return;toast.t=performance.now();e.textContent=t;e.className="toast"+(cls?" "+cls:"");e.classList.remove("go");void e.offsetWidth;e.classList.add("go")}
 toast.t=0;
@@ -959,7 +969,7 @@ function frame(ts){
   // a few balls at a time on each plate, so the decided results are not spoiled by balls knocking each other
   const onPlate=si=>balls.filter(b=>plates[b.stage]?.si===si&&(b.phase==="air"||b.phase==="disc"||b.phase==="wait")).length;
   if(queue.length&&qTimer<=0&&balls.length<80){const it=queue[0],si=it.stage!=null?it.stage:plates[0]?.si;
-    if(onPlate(si)<6){newBall(queue.shift());qTimer=Math.max(.35,.75-queue.length*.02);count()}}
+    if(onPlate(si)<14){newBall(queue.shift());qTimer=Math.max(.12,.45-queue.length*.02);count()}}
   step(dt);
   for(let i=0;i<SPN;i++)if(spLife[i]>0){spVel[i*3+1]-=.0025;spPos[i*3]+=spVel[i*3];spPos[i*3+1]+=spVel[i*3+1];spPos[i*3+2]+=spVel[i*3+2];spLife[i]-=.012;if(spLife[i]<=0)spPos[i*3+1]=-99}
   spGeo.attributes.position.needsUpdate=true;

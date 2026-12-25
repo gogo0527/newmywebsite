@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ペカり（GOGOランプ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/24px 24px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.status{font-size:13px;font-weight:700}.status.ok{color:#6ff0a0}.status.ng{color:#ff9aa8}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:140px;overflow:auto}.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+/* the lamp */
+.lampBox{position:absolute;display:grid;justify-items:center;gap:6px;transform:translate(-50%,-50%)}
+.lamp{position:relative;width:100%}
+.lamp img{width:100%;display:block;filter:grayscale(.9) brightness(.38) contrast(1.1);transition:filter .08s}
+.lamp .glow{position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,120,.0),rgba(255,200,60,0) 60%);pointer-events:none}
+.lit .lamp img{filter:none;animation:pulse .5s ease-in-out infinite alternate}
+.lit .lamp .glow{background:radial-gradient(circle,rgba(255,250,170,.55),rgba(255,190,40,.25) 40%,rgba(255,160,0,0) 68%);animation:glow .5s ease-in-out infinite alternate}
+@keyframes pulse{from{filter:brightness(1.05) drop-shadow(0 0 10px #fff6a0)}to{filter:brightness(1.35) drop-shadow(0 0 34px #ffd23f)}}
+@keyframes glow{from{opacity:.55;transform:scale(.95)}to{opacity:1;transform:scale(1.08)}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,220,.95),rgba(255,220,90,.35) 30%,transparent 60%);opacity:0;pointer-events:none}
+.flash.go{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.who{font:400 clamp(18px,4.5vw,46px)/1.1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 0 12px #ffcc33,0 3px 0 #7a4a00;opacity:0;transform:scale(.6);transition:all .25s;white-space:nowrap}
+.lit .who.on{opacity:1;transform:scale(1)}
+body.stream{background:transparent}
+body.stream .top,body.stream .side{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">ペカり（GOGOランプ）<small>ギフトが来るたびに、決めた確率でランプが光って音が鳴ります（段々ルーレットと一緒に使えます）</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div><div class="stage" id="stage">
+    <div class="flash" id="flash"></div>
+    <div class="lampBox" id="box"><div class="lamp"><div class="glow"></div><img id="img" src="pekari.png" alt="GOGOランプ"></div><div class="who" id="who"></div></div>
+  </div></div>
+  <div class="side">
+    <section class="card">
+      <h2>テスト</h2>
+      <div class="row"><button class="btn gold" id="tLit" type="button">光らせる</button><button class="btn" id="tGift" type="button">ギフトが来たことにする（確率で光る）</button><button class="btn sm" id="tOff" type="button">消す</button></div>
+      <p class="hint" id="tInfo"></p>
+    </section>
+    <section class="card">
+      <h2>光る条件</h2>
+      <div class="grid">
+        <div class="f"><label for="prob">光る確率（%）</label><input id="prob" type="number" min="0" max="100" step="0.1"></div>
+        <div class="f"><label for="minCoin">何コイン以上のギフトで抽選する</label><input id="minCoin" type="number" min="1" step="1"></div>
+        <div class="f"><label for="per">抽選のしかた</label><select id="per"><option value="gift">ギフト1回ごと（連打は1回）</option><option value="coin">コインの数だけ抽選（高いギフトほど光りやすい）</option></select></div>
+        <div class="f"><label for="dur">光っている時間（秒・0ならずっと）</label><input id="dur" type="number" min="0" max="600" step="1"></div>
+      </div>
+      <p class="hint">例：確率5%・1コイン以上・ギフト1回ごと → バラ20回でだいたい1回光る。</p>
+    </section>
+    <section class="card">
+      <h2>見た目と音</h2>
+      <div class="grid">
+        <div class="f"><label for="size">ランプの大きさ <b id="sizeV"></b></label><input id="size" type="range" min="15" max="100" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="px">横の位置 <b id="pxV"></b></label><input id="px" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="py">縦の位置 <b id="pyV"></b></label><input id="py" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="showWho">光らせた人の名前</label><select id="showWho"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="vol">音の大きさ <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="snd">音</label><select id="snd"><option value="kyuin">キュイン（脳汁）</option><option value="custom">自分の音ファイル</option><option value="off">鳴らさない</option></select></div>
+        <div class="f"><label for="sndFile">自分の音ファイル（mp3など・1MBまで）</label><input id="sndFile" type="file" accept="audio/*"></div>
+        <div class="f"><label for="imgFile">ランプの画像を変える（png）</label><input id="imgFile" type="file" accept="image/*"></div>
+      </div>
+      <p class="hint" id="fileInfo"></p>
+    </section>
+    <section class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <div class="f"><label for="ws">TikFinityのアドレス</label><input id="ws" spellcheck="false"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="status" id="pstat"></span></div>
+      <p class="hint">OBSでは「ブラウザ」ソースで、幅1080・高さ1920で入れてください（背景は透明）。</p>
+    </section>
+    <section class="card"><h2>記録</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY="pekari.v1";
+const DEF={prob:5,minCoin:1,per:"gift",dur:8,size:55,px:50,py:22,showWho:"1",vol:80,snd:"kyuin",ws:"ws://localhost:21213/",auto:true};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const SHARE=["prob","minCoin","per","dur","size","px","py","showWho","vol","snd"];
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c)}}
+const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// custom sound / image live only in this browser (too big for a link)
+let customSnd=null,customImg=null;try{customSnd=localStorage.getItem(KEY+".snd");customImg=localStorage.getItem(KEY+".img")}catch(e){}
+if(customImg)$("img").src=customImg;
+const log=t=>{const li=document.createElement("li");const d=new Date();li.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} ${t}`;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()};
+
+function place(){const b=$("box");b.style.left=S.px+"%";b.style.top=S.py+"%";b.style.width=S.size+"%";$("flash").style.setProperty("--x",S.px+"%");$("flash").style.setProperty("--y",S.py+"%")}
+function ui(){for(const k of ["prob","minCoin","per","dur","size","px","py","showWho","vol","snd","ws"])if($(k))$(k).value=S[k];$("auto").checked=!!S.auto;
+  $("sizeV").textContent=S.size+"%";$("pxV").textContent=S.px+"%";$("pyV").textContent=S.py+"%";$("volV").textContent=S.vol;
+  $("fileInfo").textContent=(customSnd?"自分の音：登録済み　":"")+(customImg?"画像：自分の画像":"");place()}
+document.querySelector(".side").addEventListener("input",e=>{const k=e.target.id;if(!(k in DEF)||e.target.type==="file")return;
+  S[k]=e.target.type==="checkbox"?e.target.checked:(e.target.type==="number"||e.target.type==="range")?+e.target.value:e.target.value;save();ui()});
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+
+/* sound */
+let ac=null;const actx=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume();return ac};
+function kyuin(){const a=actx();if(!a)return;const v=S.vol/100,t=a.currentTime,out=a.createGain();out.gain.value=v*.5;out.connect(a.destination);
+  // rising "kyuiiin"
+  for(const [type,det] of [["sawtooth",0],["square",7]]){const o=a.createOscillator(),g=a.createGain();o.type=type;o.detune.value=det;
+    o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(2300,t+.32);o.frequency.setValueAtTime(2300,t+.32);
+    const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=18;lg.gain.value=60;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t+.3);lfo.stop(t+1.5);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.setValueAtTime(.35,t+1.1);g.gain.exponentialRampToValueAtTime(.001,t+1.5);
+    const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=5200;o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+1.55)}
+  // sparkle
+  [2637,3136,3951,5274].forEach((fq,i)=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=fq;const s=t+.35+i*.07;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.25,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.5);o.connect(g);g.connect(out);o.start(s);o.stop(s+.55)})}
+function sound(){if(S.snd==="off")return;if(S.snd==="custom"&&customSnd){try{const au=new Audio(customSnd);au.volume=S.vol/100;au.play().catch(()=>{})}catch(e){}return}kyuin()}
+
+/* light */
+let offT=0;
+function lightUp(who,why){const st=$("stage");st.classList.add("lit");const w=$("who");w.textContent=who&&S.showWho==="1"?`${who}さん！`:"";w.classList.toggle("on",!!w.textContent);
+  const f=$("flash");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");sound();clearTimeout(offT);if(+S.dur>0)offT=setTimeout(off,S.dur*1000);
+  log(`ペカッ！${who?who+"さん":""}${why?"（"+why+"）":""}`);try{localStorage.setItem("liveTools.pekari.last",JSON.stringify({at:Date.now(),who:who||""}))}catch(e){}}
+function off(){$("stage").classList.remove("lit");$("who").classList.remove("on")}
+function roll(coins,who,name){if(coins<(+S.minCoin||1))return false;const p=Math.max(0,Math.min(100,+S.prob||0))/100;
+  const tries=S.per==="coin"?Math.min(5000,Math.max(1,coins)):1;const hit=Math.random()<1-Math.pow(1-p,tries);if(hit)lightUp(who,name);return hit}
+$("tLit").onclick=()=>{actx();lightUp("テスト","テスト")};
+$("tGift").onclick=()=>{actx();const h=roll(1,"テスト","バラ");$("tInfo").textContent=h?"光りました！":`はずれ（確率${S.prob}%）`};
+$("tOff").onclick=off;
+$("sndFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1e6){$("fileInfo").textContent="1MBまでのファイルにしてください";return}
+  const r=new FileReader();r.onload=()=>{customSnd=r.result;try{localStorage.setItem(KEY+".snd",customSnd)}catch(err){$("fileInfo").textContent="保存できませんでした（大きすぎます）";return}S.snd="custom";save();ui()};r.readAsDataURL(f)};
+$("imgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1.5e6){$("fileInfo").textContent="1.5MBまでの画像にしてください";return}
+  const r=new FileReader();r.onload=()=>{customImg=r.result;try{localStorage.setItem(KEY+".img",customImg)}catch(err){$("fileInfo").textContent="保存できませんでした（大きすぎます）";return}$("img").src=customImg;ui()};r.readAsDataURL(f)};
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました";$("pstat").className="status ok"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("psave").parentElement,file:"pekari.html",get:()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o},title:"OBS・LIVE Studio用リンク"});
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();ui()});
+// a test from the control page (relayed through the live file)
+addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.pekari)lightUp("テスト","テスト")});
+
+/* TikTok LIVE (TikFinity) */
+let ws=null,want=false,retry=0;const combo=new Map();
+function stat(t,c){$("wsStat").textContent=t;$("wsStat").className="status "+(c||"");$("connPill").textContent=c==="ok"?"LIVE接続中":"未接続";$("connPill").className="conn "+(c==="ok"?"ok":"")}
+function coinsOf(x,name){const d=+(x.diamondCount||x.gift?.diamond_count||x.giftDetails?.diamondCount||0);if(d)return d;const f=window.LiveGifts&&LiveGifts.find&&LiveGifts.find(name);return f&&f.c?+f.c:1}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正しくありません","ng");return}stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat("つながりませんでした。TikFinityが起動しているか確認してください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      if(ev!=="gift"&&!(x&&x.giftName&&!ev))continue;
+      const name=x.giftName||x.gift?.name||"",cnt=x.repeatCount||1,who=x.nickname||x.uniqueId||"",per=coinsOf(x,name);
+      const streak=x.giftType===1||x.gift?.streakable,going=x.repeatEnd===false||x.repeatEnd===0;const key=(x.uniqueId||x.userId||who)+"|"+name;
+      if(streak&&going){const pe=combo.get(key)||{};clearTimeout(pe.t);combo.set(key,{t:setTimeout(()=>{combo.delete(key);roll(per*cnt,who,name+"×"+cnt)},4500)});continue}
+      const pe=combo.get(key);if(pe){clearTimeout(pe.t);combo.delete(key)}
+      roll(per*cnt,who,name+(cnt>1?"×"+cnt:""))}}}
+$("wsBtn").onclick=()=>{actx();if(ws){want=false;ws.close();return}want=true;connect()};
+ui();
+if(S.auto&&location.protocol!=="https:"||S.auto&&/github\.io$/.test(location.hostname)){want=true;connect()}
+}
+</script>
+</body>
+</html>

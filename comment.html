@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コメント（読み上げ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/24px 24px;container-type:inline-size}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select,.f textarea{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.f textarea{min-height:64px;padding:8px 10px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.status{font-size:13px;font-weight:700}.status.ok{color:#6ff0a0}.status.ng{color:#ff9aa8}
+/* comment bubbles on the stream */
+.list{position:absolute;left:4cqw;right:4cqw;bottom:6cqw;display:flex;flex-direction:column;gap:2cqw;justify-content:flex-end}
+.c{background:rgba(10,8,16,.72);border:.3cqw solid rgba(232,187,79,.6);border-radius:3cqw;padding:2.2cqw 3cqw;font:700 calc(var(--fs,1)*4.4cqw)/1.35 "Noto Sans JP",sans-serif;color:#fff;animation:in .3s ease-out;overflow-wrap:anywhere}
+.c b{color:#ffe08a;margin-right:1.5cqw}
+.c.now{border-color:#ffe08a;box-shadow:0 0 3cqw rgba(255,210,63,.5)}
+@keyframes in{from{opacity:0;transform:translateY(3cqw)}to{opacity:1;transform:none}}
+body.hideList .list{display:none}
+body.stream{background:transparent}
+body.stream .top,body.stream .side{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+@media (prefers-reduced-motion:reduce){.c{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">コメント（読み上げ）<small>TikTok LIVEのコメントを声で読み上げます。画面にコメントを出すこともできます</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div><div class="stage" id="stage"><div class="list" id="list"></div></div></div>
+  <div class="side">
+    <section class="card">
+      <h2>はじめに</h2>
+      <p class="hint" style="margin:0">読み上げは、この画面を<b>パソコンのGoogle Chrome</b>で開いたまま使ってください（OBSの中だと声が出ないことがあります）。配信ソフトでパソコンの音を入れていれば、そのまま配信に乗ります。最初に1回「テストで読む」を押すと声が出るようになります。</p>
+      <div class="row" style="margin-top:10px"><input id="tText" style="flex:1 1 200px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f" value="こんにちは、初見です！"><button class="btn gold" id="tSay" type="button">テストで読む</button><button class="btn sm" id="stop" type="button">止める</button></div>
+      <p class="hint" id="qInfo"></p>
+    </section>
+    <section class="card">
+      <h2>声</h2>
+      <div class="grid">
+        <div class="f"><label for="voice">声の種類</label><select id="voice"></select></div>
+        <div class="f"><label for="rate">速さ <b id="rateV"></b></label><input id="rate" type="range" min="0.5" max="2.5" step="0.1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="pitch">高さ <b id="pitchV"></b></label><input id="pitch" type="range" min="0" max="2" step="0.1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="vol">音量 <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>読み方</h2>
+      <div class="grid">
+        <div class="f"><label for="name">名前も読む</label><select id="name"><option value="1">読む（〇〇さん、…）</option><option value="0">コメントだけ</option></select></div>
+        <div class="f"><label for="who">読む人</label><select id="who"><option value="all">全員</option><option value="gift">ギフトを送ってくれた人だけ</option><option value="word">決めた言葉で始まるコメントだけ</option></select></div>
+        <div class="f"><label for="word">始まりの言葉（「読む人」で選んだとき）</label><input id="word" placeholder="例：！"></div>
+        <div class="f"><label for="maxLen">長いコメントは何文字まで読む</label><input id="maxLen" type="number" min="5" max="200" step="1"></div>
+        <div class="f"><label for="cool">同じ人は何秒あける</label><input id="cool" type="number" min="0" max="600" step="1"></div>
+        <div class="f"><label for="maxQ">たまったら古いのを飛ばす（何件まで待つ）</label><input id="maxQ" type="number" min="1" max="50" step="1"></div>
+        <div class="f"><label for="gifts">ギフトのお礼も読む</label><select id="gifts"><option value="1">読む（〇〇さん、バラありがとう）</option><option value="0">読まない</option></select></div>
+        <div class="f"><label for="follow">フォローのお礼も読む</label><select id="follow"><option value="0">読まない</option><option value="1">読む</option></select></div>
+      </div>
+      <div class="f" style="margin-top:10px"><label for="ng">読まない言葉（、で区切る）</label><textarea id="ng" placeholder="例：宣伝、http"></textarea></div>
+      <p class="hint">URLは読みません。「www」「ｗｗｗ」は「わら」と読みます。</p>
+    </section>
+    <section class="card">
+      <h2>画面に出す</h2>
+      <div class="grid">
+        <div class="f"><label for="show">コメントを画面に出す</label><select id="show"><option value="1">出す</option><option value="0">出さない（読み上げだけ）</option></select></div>
+        <div class="f"><label for="fs">文字の大きさ <b id="fsV"></b></label><input id="fs" type="range" min="60" max="200" step="5" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="keep">何件まで並べる</label><input id="keep" type="number" min="1" max="12" step="1"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <div class="f"><label for="ws">TikFinityのアドレス</label><input id="ws" spellcheck="false"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 切れたら自動でつなぎ直す</label><span class="status" id="wsStat">未接続</span></div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる（コメントを画面に出すとき）</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="status" id="pstat"></span></div>
+      <p class="hint">読み上げはこの画面（Chrome）で。画面にコメントを出したいときだけ、下のリンクをOBSに入れてください（OBS側は読み上げません）。</p>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY="commentRead.v1";
+const DEF={voice:"",rate:1.1,pitch:1,vol:90,name:"1",who:"all",word:"",maxLen:60,cool:0,maxQ:8,gifts:"1",follow:"0",ng:"",show:"1",fs:100,keep:5,ws:"ws://localhost:21213/",auto:true};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const SHARE=["show","fs","keep"];
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c)}}
+const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const NUM=new Set(["rate","pitch","vol","maxLen","cool","maxQ","fs","keep"]);
+function ui(){for(const k of Object.keys(DEF))if($(k)&&$(k).type!=="checkbox"&&k!=="voice")$(k).value=S[k];$("auto").checked=!!S.auto;
+  $("rateV").textContent=S.rate+"倍";$("pitchV").textContent=S.pitch;$("volV").textContent=S.vol;$("fsV").textContent=S.fs+"%";
+  document.body.classList.toggle("hideList",S.show!=="1");$("stage").style.setProperty("--fs",S.fs/100)}
+document.querySelector(".side").addEventListener("input",e=>{const k=e.target.id;if(!(k in DEF)||e.target.type==="checkbox")return;S[k]=NUM.has(k)?+e.target.value:e.target.value;save();ui()});
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+
+/* voices */
+const tts=window.speechSynthesis;let voices=[];
+function loadVoices(){if(!tts)return;voices=tts.getVoices();const ja=voices.filter(v=>/^ja/i.test(v.lang)),list=ja.length?ja:voices;
+  $("voice").innerHTML=list.map(v=>`<option value="${v.name.replace(/"/g,"&quot;")}">${v.name.replace(/</g,"&lt;")}</option>`).join("")||'<option value="">（声が見つかりません）</option>';
+  if(S.voice&&list.some(v=>v.name===S.voice))$("voice").value=S.voice;else if(list[0]){S.voice=list[0].name}}
+if(tts){loadVoices();tts.onvoiceschanged=loadVoices}
+$("voice").onchange=e=>{S.voice=e.target.value;save()};
+
+/* reading */
+const Q=[];let speaking=false;const lastBy=new Map(),gifters=new Map();
+function clean(t){t=String(t||"").replace(/https?:\/\/\S+/g,"").replace(/[wｗ]{3,}/gi,"わら").replace(/[wｗ]{1,2}$/i,"わら").replace(/(.)\1{4,}/g,"$1$1$1");
+  return t.length>S.maxLen?t.slice(0,S.maxLen)+"、以下略":t}
+function ngHit(t){const ws=String(S.ng||"").split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean);return ws.some(w=>t.includes(w))}
+function say(text,id){if(!text.trim())return;Q.push({text,id});while(Q.length>Math.max(1,S.maxQ))Q.shift();info();next()}
+function next(){if(!tts||speaking||!Q.length)return;const it=Q.shift();info();const u=new SpeechSynthesisUtterance(it.text);u.lang="ja-JP";
+  const v=voices.find(x=>x.name===S.voice);if(v)u.voice=v;u.rate=+S.rate||1;u.pitch=+S.pitch;u.volume=(+S.vol||0)/100;
+  speaking=true;mark(it.id,true);u.onend=u.onerror=()=>{speaking=false;mark(it.id,false);setTimeout(next,120)};tts.speak(u)}
+function info(){$("qInfo").textContent=Q.length?`読み上げ待ち：${Q.length}件`:""}
+let cid=0;
+function bubble(who,text){if(S.show!=="1")return null;const id="c"+(++cid);const el=document.createElement("div");el.className="c";el.id=id;
+  const b=document.createElement("b");b.textContent=who||"";el.append(b,document.createTextNode(text));$("list").append(el);
+  while($("list").children.length>Math.max(1,S.keep))$("list").firstChild.remove();return id}
+function mark(id,on){const el=id&&document.getElementById(id);if(el)el.classList.toggle("now",on)}
+function onComment(who,uid,text,isTest){text=String(text||"").trim();if(!text)return;
+  if(!isTest){if(S.who==="gift"&&!(gifters.get(uid)>Date.now()-60*60e3))return;if(S.who==="word"&&S.word&&!text.startsWith(S.word))return;
+    if(ngHit(text))return;const lb=lastBy.get(uid)||0;if(S.cool>0&&Date.now()-lb<S.cool*1000)return;lastBy.set(uid,Date.now())}
+  const shown=S.who==="word"&&S.word&&text.startsWith(S.word)?text.slice(S.word.length):text;
+  const id=bubble(who,shown);const body=clean(shown);if(!STREAM)say((S.name==="1"&&who?`${who}さん、`:"")+body,id)}
+$("tSay").onclick=()=>{if(tts){tts.cancel();speaking=false}onComment("テスト","test",$("tText").value,true)};
+$("stop").onclick=()=>{Q.length=0;if(tts)tts.cancel();speaking=false;info()};
+
+/* settings / link */
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました";$("pstat").className="status ok"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("psave").parentElement,file:"comment.html",get:()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o},title:"OBS・LIVE Studio用リンク（コメント表示）"});
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();ui()});
+
+/* TikTok LIVE (TikFinity) */
+let ws=null,want=false,retry=0;const combo=new Map();
+function stat(t,c){$("wsStat").textContent=t;$("wsStat").className="status "+(c||"");$("connPill").textContent=c==="ok"?"LIVE接続中":"未接続";$("connPill").className="conn "+(c==="ok"?"ok":"")}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正しくありません","ng");return}stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat("つながりませんでした。TikFinityが起動しているか確認してください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;const who=x.nickname||x.uniqueId||"",uid=String(x.uniqueId||x.userId||who);
+      if(ev==="chat"||ev==="comment"){onComment(who,uid,x.comment||x.text||"");continue}
+      if(ev==="gift"||(x&&x.giftName&&!ev)){gifters.set(uid,Date.now());const name=(window.LiveGifts&&LiveGifts.jaName?LiveGifts.jaName(x.giftName):"")||x.giftName||"ギフト",cnt=x.repeatCount||1;
+        const streak=x.giftType===1,going=x.repeatEnd===false||x.repeatEnd===0;const key=uid+"|"+name;
+        if(streak&&going){const pe=combo.get(key)||{};clearTimeout(pe.t);combo.set(key,{t:setTimeout(()=>{combo.delete(key);thank(who,name,cnt)},4500)});continue}
+        const pe=combo.get(key);if(pe){clearTimeout(pe.t);combo.delete(key)}thank(who,name,cnt);continue}
+      if((ev==="follow"||ev==="social"&&/follow/i.test(x.displayType||x.label||""))&&S.follow==="1"&&!STREAM)say(`${who}さん、フォローありがとう`)}}}
+function thank(who,name,cnt){if(S.gifts!=="1"||STREAM)return;say(`${who}さん、${name}${cnt>1?cnt+"個":""}ありがとう`)}
+$("wsBtn").onclick=()=>{if(ws){want=false;ws.close();return}want=true;connect()};
+ui();
+if(S.auto&&(location.protocol!=="https:"||/github\.io$/.test(location.hostname))){want=true;connect()}
+}
+</script>
+</body>
+</html>
