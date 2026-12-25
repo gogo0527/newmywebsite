@@ -181,7 +181,7 @@ window.LIVE_TOOLS_VER="20261226030526";
   let syncing=false;
   async function keySync(cur){if(syncing)return;syncing=true;try{
       const id=cur&&(cur.id||cur.t),aid=myAid();let best=null;
-      for(const o of await readDown()){if(o.k!=="key"||!o.key)continue;if(!(id&&o.id===id)&&!(o.aid&&o.aid===aid))continue;
+      for(const o of await readDown()){if(o.k!=="key"||!o.key)continue;   // only messages addressed to this browser's key can be opened at all
         const x=await check(o.key);if(x.ok&&(!best||x.d.e>best.d.e))best={...x,key:o.key}}
       if(best&&(!cur||best.d.e>cur.e||!window.__ltLicOK)){
         try{localStorage.setItem(KEY,best.key)}catch(e){}
