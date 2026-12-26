@@ -80,6 +80,7 @@ body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radi
         <div class="f"><label for="minCoin">何コイン以上のギフトで抽選する</label><input id="minCoin" type="number" min="1" step="1"></div>
         <div class="f"><label for="per">抽選のしかた</label><select id="per"><option value="gift">ギフト1回ごと（連打は1回）</option><option value="coin">コインの数だけ抽選（高いギフトほど光りやすい）</option></select></div>
         <div class="f"><label for="dur">光っている時間（秒・0ならずっと）</label><input id="dur" type="number" min="0" max="600" step="1"></div>
+        <div class="f"><label for="cool">一度光ったら次まで何秒あける</label><input id="cool" type="number" min="0" max="3600" step="1"></div>
       </div>
       <p class="hint">例：確率5%・1コイン以上・ギフト1回ごと → バラ20回でだいたい1回光る。</p>
     </section>
@@ -114,9 +115,9 @@ body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radi
 {
 const $=i=>document.getElementById(i);
 const KEY="pekari.v1";
-const DEF={prob:5,minCoin:1,per:"gift",dur:8,size:55,px:50,py:22,showWho:"1",vol:80,snd:"kyuin",ws:"ws://localhost:21213/",auto:true};
+const DEF={prob:5,minCoin:1,per:"gift",cool:30,dur:8,size:55,px:50,py:22,showWho:"1",vol:80,snd:"kyuin",ws:"ws://localhost:21213/",auto:true};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
-const SHARE=["prob","minCoin","per","dur","size","px","py","showWho","vol","snd"];
+const SHARE=["prob","minCoin","per","cool","dur","size","px","py","showWho","vol","snd"];
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c)}}
 const STREAM=/[?&]stream=1/.test(location.search);if(STREAM)document.body.classList.add("stream");
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -126,7 +127,7 @@ if(customImg)$("img").src=customImg;
 const log=t=>{const li=document.createElement("li");const d=new Date();li.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} ${t}`;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()};
 
 function place(){const b=$("box");b.style.left=S.px+"%";b.style.top=S.py+"%";b.style.width=S.size+"%";$("flash").style.setProperty("--x",S.px+"%");$("flash").style.setProperty("--y",S.py+"%")}
-function ui(){for(const k of ["prob","minCoin","per","dur","size","px","py","showWho","vol","snd","ws"])if($(k))$(k).value=S[k];$("auto").checked=!!S.auto;
+function ui(){for(const k of ["prob","minCoin","per","cool","dur","size","px","py","showWho","vol","snd","ws"])if($(k))$(k).value=S[k];$("auto").checked=!!S.auto;
   $("sizeV").textContent=S.size+"%";$("pxV").textContent=S.px+"%";$("pyV").textContent=S.py+"%";$("volV").textContent=S.vol;
   $("fileInfo").textContent=(customSnd?"自分の音：登録済み　":"")+(customImg?"画像：自分の画像":"");place()}
 document.querySelector(".side").addEventListener("input",e=>{const k=e.target.id;if(!(k in DEF)||e.target.type==="file")return;
@@ -148,11 +149,12 @@ function sound(){if(S.snd==="off")return;if(S.snd==="custom"&&customSnd){try{con
 
 /* light */
 let offT=0;
-function lightUp(who,why){const st=$("stage");st.classList.add("lit");const w=$("who");w.textContent=who&&S.showWho==="1"?`${who}さん！`:"";w.classList.toggle("on",!!w.textContent);
+function lightUp(who,why){lastLit=Date.now();const st=$("stage");st.classList.add("lit");const w=$("who");w.textContent=who&&S.showWho==="1"?`${who}さん！`:"";w.classList.toggle("on",!!w.textContent);
   const f=$("flash");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");sound();clearTimeout(offT);if(+S.dur>0)offT=setTimeout(off,S.dur*1000);
   log(`ペカッ！${who?who+"さん":""}${why?"（"+why+"）":""}`);try{localStorage.setItem("liveTools.pekari.last",JSON.stringify({at:Date.now(),who:who||""}))}catch(e){}}
 function off(){$("stage").classList.remove("lit");$("who").classList.remove("on")}
-function roll(coins,who,name){if(coins<(+S.minCoin||1))return false;const p=Math.max(0,Math.min(100,+S.prob||0))/100;
+let lastLit=0;
+function roll(coins,who,name){if(coins<(+S.minCoin||1))return false;if(Date.now()-lastLit<(+S.cool||0)*1000)return false;const p=Math.max(0,Math.min(100,+S.prob||0))/100;
   const tries=S.per==="coin"?Math.min(5000,Math.max(1,coins)):1;const hit=Math.random()<1-Math.pow(1-p,tries);if(hit)lightUp(who,name);return hit}
 $("tLit").onclick=()=>{actx();lightUp("テスト","テスト")};
 $("tGift").onclick=()=>{actx();const h=roll(1,"テスト","バラ");$("tInfo").textContent=h?"光りました！":`はずれ（確率${S.prob}%）`};
