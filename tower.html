@@ -236,6 +236,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
       <div class="field"><label for="glow">光の強さ</label><select id="glow"><option value="0">光らせない</option><option value="1">控えめ</option><option value="2">普通</option><option value="3">強い</option></select></div>
       <div class="field"><label for="doki">ドキドキ演出（FINALで当たりに近づくとスロー＋心臓の音）</label><select id="doki"><option value="1">オン</option><option value="0">オフ</option></select></div>
       <div class="field"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+      <div class="field"><label for="svol">効果音の大きさ <b id="svolV"></b></label><input id="svol" type="range" min="0" max="100" step="1" style="accent-color:#e8bb4f"></div>
     </div>
 
     <div class="sfoot">
@@ -271,7 +272,7 @@ const DEF={
     {label:"FINAL",holes:6,win:1,small:1,msg:"",smsg:"小当たり！"}
   ],
   trig:{like:{on:false,every:100,n:1,ball:"white",stage:0},follow:{on:false,n:1,ball:"white",stage:0},comment:{on:false,n:1,ball:"white",stage:0,word:"",cool:30}},
-  split:true,spin:2,roll:2,bigMsg:"大当たり！！",bg:"dark",glow:1,sound:"on",
+  split:true,spin:2,roll:2,bigMsg:"大当たり！！",bg:"dark",glow:1,sound:"on",svol:45,
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,small:0,ball:0,reach:[]}
 };
@@ -298,11 +299,13 @@ function clack(v,f){
   const now=AC.currentTime;if(now-lastClack<.04)return;lastClack=now;
   const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();
   s.buffer=noise;fl.type="bandpass";fl.frequency.value=f||2600+Math.random()*1500;fl.Q.value=5;
-  g.gain.value=.05+.12*v;s.connect(fl).connect(g).connect(AC.destination);s.start(now);
+  g.gain.value=(.05+.12*v)*sv()*2.2;s.connect(fl).connect(g).connect(AC.destination);s.start(now);
 }
-function tones(list,type,gap,len,vol){
+const sndLast={},SGAP={p:.9,l:.9,s:2,d:.6};   // many balls at once: the same small sound at most this often
+const sv=()=>Math.pow((S.svol??45)/100,2);
+function tones(list,type,gap,len,vol,key){
   if(S.sound!=="on"||!ac())return;
-  const now=AC.currentTime;
+  const now=AC.currentTime;if(key){if(now-(sndLast[key]||-9)<SGAP[key])return;sndLast[key]=now}vol*=sv()*2.2;
   list.forEach((fq,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=fq;const t=now+i*gap;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)});
 }
@@ -564,7 +567,7 @@ function addBalls(t,n,who,stage){const fin=S.stages.length-1;let st=Math.max(0,M
   for(let i=0;i<Math.min(n,300);i++)queue.push({t,who,stage:st});count()}
 /* 倍弾：当たりの穴に入ったら、同じ倍弾がもう1つ増えて一緒に次の段へ */
 function doubleUp(b){if(b.t!=="double"||(b.gen|0)>=6)return;b.gen=(b.gen|0)+1;const ns=b.stage+1;
-  toast.t=0;toast("倍弾 ×2！","small");burst(b.m.getWorldPosition(new THREE.Vector3()),30,0xff3355);tones([660,880,1320],"square",.05,.2,.07);
+  toast.t=0;toast("倍弾 ×2！","small");burst(b.m.getWorldPosition(new THREE.Vector3()),30,0xff3355);tones([660,880,1320],"square",.05,.2,.07,"d");
   if(ns<plates.length)queue.unshift({t:"double",who:b.who,stage:plates[ns].si,direct:true,gen:b.gen});
   else sendToFinal({t:"double",who:b.who,gen:b.gen})}
 function holePos(p,phi){const A=p.rot+phi;return [Math.cos(A)*p.hr,-Math.sin(A)*p.hr]}
@@ -663,8 +666,8 @@ function physics(dt){
         if(hl.kind==="small"){hl.fx=1;smallWin(b,S.stages[p.si]);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
         else if(hl.win){hl.fx=1;
           if(p.si===S.stages.length-1){bigWin(b);b.phase="out";b.outY=b.p.y}
-          else{hitRec("pass",b.who,S.stages[p.si].label);fxSend("pass",b.who,S.stages[p.si].label,"当たり！次の段へ");doubleUp(b);tones([880,1175],"triangle",.07,.3,.1);if(b.t!=="double")toast(S.stages[p.si].msg||"次の段へ！");burst(b.m.getWorldPosition(new THREE.Vector3()),18,0xff8aa0);b.phase="through";b.t2=0}
-        }else{tones([196,147],"sine",.08,.25,.05);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
+          else{hitRec("pass",b.who,S.stages[p.si].label);fxSend("pass",b.who,S.stages[p.si].label,"当たり！次の段へ");doubleUp(b);tones([880,1175],"triangle",.07,.3,.1,"p");if(b.t!=="double")toast(S.stages[p.si].msg||"次の段へ！");burst(b.m.getWorldPosition(new THREE.Vector3()),18,0xff8aa0);b.phase="through";b.t2=0}
+        }else{tones([196,147],"sine",.08,.25,.05,"l");b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
       }
     }else if(b.phase==="through"){
       // falls out of sight under the plate, then is shot onto the next plate along its wall
@@ -754,7 +757,7 @@ async function pullHits(){if(ISSTREAM||document.body.classList.contains("stream"
   renderHits()}
 function smallWin(b,st){
   S.count.small=(S.count.small||0)+1;count();const wp=b.m.getWorldPosition(new THREE.Vector3());burst(wp,70,0xffd23f);setTimeout(()=>burst(wp,40,0xfff1b0),180);
-  tones([1047,1319,1568,2093],"triangle",.06,.45,.1);setTimeout(()=>tones([2637,3136],"sine",.05,.3,.05),260);
+  {const before=sndLast.s;tones([1047,1319,1568,2093],"triangle",.06,.45,.1,"s");if(sndLast.s!==before)setTimeout(()=>tones([2637,3136],"sine",.05,.3,.05),260)}
   goldFx(st.smsg||"小当たり！",b.who);toast.t=0;toast((b.who?b.who+"さん ":"")+(st.smsg||"小当たり！"),"small");
   log(`${b.who?b.who+"さん：":""}${st.label} 小当たり`);hitRec("small",b.who,st.label);fxSend("small",b.who,st.label,st.smsg||"小当たり！");
 }
@@ -848,7 +851,7 @@ function renderSet(){renderTrig();
     <div><label for="sm${i}">${i===n-1?"（大当たりの文字は下で設定）":"当たりのときの文字"}</label><input id="sm${i}" data-k="msg" value="${esc(s.msg)}" ${i===n-1?"disabled":""}></div>
     <div><label for="sx${i}">小当たりのときの文字</label><input id="sx${i}" data-k="smsg" value="${esc(s.smsg??"小当たり！")}"></div>
     <div class="acts"><button class="btn sm" type="button" data-act="del" ${n<=2||i===n-1?"disabled":""}>削除</button></div></div>`).join("");
-  renderPre();$("doki").value=S.doki===false?"0":"1";$("discs").value=String(S.stages.length-1);$("split").value=S.split?"1":"0";$("spin").value=S.spin;$("roll").value=S.roll;$("bigMsg").value=S.bigMsg;$("bgSel").value=S.bg;$("glow").value=S.glow;$("sound").value=S.sound;
+  renderPre();$("svol").value=S.svol??45;$("svolV").textContent=S.svol??45;$("doki").value=S.doki===false?"0":"1";$("discs").value=String(S.stages.length-1);$("split").value=S.split?"1":"0";$("spin").value=S.spin;$("roll").value=S.roll;$("bigMsg").value=S.bigMsg;$("bgSel").value=S.bg;$("glow").value=S.glow;$("sound").value=S.sound;
   $("mode").value=S.mode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;modeUI();
 }
 let bt=0;
@@ -883,6 +886,7 @@ $("doki").onchange=e=>{S.doki=e.target.value==="1";save()};
 $("bigMsg").oninput=e=>{S.bigMsg=e.target.value;save()};
 $("bgSel").onchange=e=>{S.bg=e.target.value;save();applyBg()};
 $("sound").onchange=e=>{S.sound=e.target.value;save()};
+$("svol").oninput=e=>{S.svol=+e.target.value;$("svolV").textContent=S.svol;save()};
 $("mode").onchange=e=>{S.mode=e.target.value;if(S.mode==="tikfinity"&&!S.ws)S.ws=DEF.ws;save();modeUI()};
 $("wsUrl").oninput=e=>{S.ws=e.target.value.trim();save()};
 $("ttUser").oninput=e=>{S.user=e.target.value.trim().replace(/^@/,"");save()};
@@ -891,7 +895,7 @@ $("auto").onchange=e=>{S.auto=e.target.checked;save()};
 $("resetCount").onclick=()=>{S.count={big:0,small:0,ball:0,reach:Array(S.stages.length).fill(0)};count();renderReach();save()};
 $("resetAll").onclick=()=>{const c=S.count;S={...structuredClone(DEF),count:c};S.count.reach=[];save();rebuild();renderSet();renderTests();applyBg()};
 /* ---------- presets ---------- */
-const PKEY="towerRoulette.presets",GKEYS=["rules","stages","split","spin","roll","bigMsg","bg","glow","sound","doki","trig"];
+const PKEY="towerRoulette.presets",GKEYS=["rules","stages","split","spin","roll","bigMsg","bg","glow","sound","svol","doki","trig"];
 let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
 const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
 function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
