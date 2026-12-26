@@ -1,4 +1,4 @@
-window.LIVE_TOOLS_VER="20261226094714";
+window.LIVE_TOOLS_VER="20261226095521";
 /* ===== メンバー版：利用キーの確認（くるちゃむ配信ツール） ===== */
 (function(){
   window.__ltMember=true;
@@ -834,15 +834,15 @@ window.LIVE_TOOLS_VER="20261226094714";
     let lastMsg=Date.now();
     const OWS=window.WebSocket;
     if(OWS&&!OWS.__ltWatch){const W=function(...a){const s=new OWS(...a);try{s.addEventListener("message",()=>{lastMsg=Date.now()})}catch(e){}return s};W.prototype=OWS.prototype;Object.assign(W,OWS);W.__ltWatch=true;try{window.WebSocket=W}catch(e){}}
-    let want=null;
-    window.__ltVerNow=v=>{if(v&&v!==window.LIVE_TOOLS_VER)want=v};
+    let want=null,wantAt=0;
+    window.__ltVerNow=v=>{if(v&&v!==window.LIVE_TOOLS_VER){if(want!==v)wantAt=Date.now();want=v}};
     function poll(){const el=document.createElement("script");el.src="version.js?"+Date.now();el.onload=el.onerror=()=>el.remove();document.head.appendChild(el)}
-    function tryReload(){if(!want)return;const quiet=Date.now()-lastMsg>4000,busy=window.__ltBusy&&window.__ltBusy();
+    function tryReload(){if(!want)return;const late=Date.now()-wantAt>90000,quiet=Date.now()-lastMsg>4000||late,busy=window.__ltBusy&&window.__ltBusy()&&Date.now()-wantAt<180000;
       if(STREAM){if(quiet&&!busy){let tried="";try{tried=sessionStorage.getItem("liveTools.reloadedFor."+location.pathname+location.search)||""}catch(e){}if(tried===want)return;try{sessionStorage.setItem("liveTools.reloadedFor."+location.pathname+location.search,want)}catch(e){}location.reload()}}   // at most one reload per new version
       else if(!document.getElementById("ltNewVer")&&document.body){const b=document.createElement("button");b.id="ltNewVer";b.type="button";b.textContent="新しいバージョンがあります（押して更新）";
         b.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:95;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid #6ff0a0;background:#1f8a5a;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)";
         b.onclick=()=>location.reload();document.body.append(b)}}
-    if(location.protocol==="file:"){setTimeout(poll,4000);setInterval(poll,20000);setInterval(tryReload,5000)}
+    if(location.protocol==="file:"||/github\.io$/.test(location.hostname)){setTimeout(poll,4000);setInterval(poll,20000);setInterval(tryReload,5000)}
   }
   window.LiveGifts={KNOWN,find,LIST,img:n=>{const f=find(n);return f&&f.f?SRC(f.f):""},seen,remember,cfgFromUrl,makeLink,linkUI,obsPush:c=>window.__obsPush?window.__obsPush(c):false,same:(a,b)=>{a=String(a||"").trim();b=String(b||"").trim();if(!a||!b)return false;if(a.toLowerCase()===b.toLowerCase())return true;const x=find(a),y=find(b);return !!(x&&y&&(x===y||(x.j&&x.j===y.j)||(x.e&&x.e===y.e)))},obsAdd:n=>window.__obsAddSource?window.__obsAddSource(n):Promise.resolve("noconn"),obsReady:()=>window.__obsReady?window.__obsReady():false};
 })();
