@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="gifts.js"></script>
 <script src="pachinko_board_meta.js" onerror="void 0"></script>
+<script src="pk_atlas.js" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ギフト玉落とし パチンコ</title>
 <meta name="claude:search" content="TikTok LIVEのギフトで玉が左のレールから打ち出されるパチンコ台。ヘソに入ると液晶の3つの数字が回り、リーチ・確変・大当たり・アタッカー・右打ちの演出が出る配信用ゲーム。">
@@ -566,7 +567,8 @@ let base=null;
 const BOARD=new Image();let boardImg=false;BOARD.onload=()=>{boardImg=BOARD.naturalWidth>0;drawBase();boardStat()};BOARD.onerror=()=>{boardImg=false;boardStat()};BOARD.src="pachinko_board.png";
 /* moving parts rendered in Blender (same run as the board). Used whenever the files are there; otherwise drawn here */
 const SPR={},SPRLIST=Array.isArray(window.PACHI_SPRITES)?window.PACHI_SPRITES:[];
-{const F={mill:"pk_mill.png",arm:"pk_arm.png",slide:"pk_slide.png",petal:"pk_petal.png",ball:"pk_ball.png",ballG:"pk_ball_gold.png",croon:"pk_croon.png"};
+if(window.PACHI_ATLAS){const at=new Image();at.onload=()=>{for(const k in window.PACHI_ATLAS){const [x,y,w,h]=window.PACHI_ATLAS[k];const cv2=document.createElement("canvas");cv2.width=w;cv2.height=h;cv2.getContext("2d").drawImage(at,x,y,w,h,0,0,w,h);SPR[k]=cv2}};at.src="pk_atlas.png?"+(window.PACHI_BOARD_SIG||"")}
+else{const F={mill:"pk_mill.png",arm:"pk_arm.png",slide:"pk_slide.png",petal:"pk_petal.png",ball:"pk_ball.png",ballG:"pk_ball_gold.png",croon:"pk_croon.png"};
  for(const k in F){if(!SPRLIST.includes(k==="ballG"?"ball":k))continue;const im=new Image();im.onload=()=>{if(im.naturalWidth)SPR[k]=im};im.src=F[k]+"?"+(window.PACHI_BOARD_SIG||"")}}
 const boardMatches=()=>boardImg&&window.PACHI_BOARD_SIG&&window.PACHI_BOARD_SIG===boardExport().sig;
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.max(10,Math.round(r.width*DPR));cv.height=Math.max(10,Math.round(r.height*DPR));SC=cv.width/W;drawBase()}
