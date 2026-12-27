@@ -183,7 +183,7 @@ body.stream.showExit .exitStream{opacity:1}
 
     <h3>クルーン（真ん中の下の回る皿）</h3>
     <div class="grid2">
-      <div class="field"><label for="croonP">玉がクルーンに乗る確率%</label><input id="croonP" type="number" min="0" max="100"></div>
+      <div class="field"><label for="croonP">クルーンに乗る確率%（玉1個ごと・ヘソとは別）</label><input id="croonP" type="number" min="0" max="100"></div>
       <div class="field"><label for="croonHit">クルーンで赤い穴に入る確率%</label><input id="croonHit" type="number" min="0" max="100"></div>
       <div class="field"><label for="croonWin">赤い穴に入ったら</label><select id="croonWin"><option value="big">そのまま大当たり（V入賞）</option><option value="hold">金の保留（激アツ）が1個たまる</option></select></div>
     </div>
@@ -375,7 +375,7 @@ function stepBall(b,att,t,hit){
   if(g.SLIDE){const s=g.SLIDE;if(Math.abs(b.y-s.y)<14){const x=slideX(s,t),vx=s.A*2*Math.PI/s.P*Math.cos(2*Math.PI*t/s.P);seg(x-s.half,s.y,x+s.half,s.y,3.5,.6,()=>[vx,0])}}
   const Cr=g.CROON;
   if(Cr){if(Math.abs(b.x-Cr.x)<Cr.R+10&&b.y>Cr.top-14&&b.y<Cr.y+Cr.ry+10)seg(Cr.x-Cr.R+Cr.ry,Cr.y,Cr.x+Cr.R-Cr.ry,Cr.y,Cr.ry,.3)}
-  if(Cr&&Math.abs(b.x-Cr.x)<Cr.R*.78&&b.y>Cr.top-9&&b.y<Cr.top+3)return"croon";
+  if(Cr&&!b.nocr&&Math.abs(b.x-Cr.x)<Cr.R*.78&&b.y>Cr.top-9&&b.y<Cr.top+3)return"croon";
   if(b.vy>0){
     if(!b.hz&&Math.abs(b.x-g.HESO.x)<9&&b.y>g.HESO.y-3&&b.y<g.HESO.y+7){if(HESO_PASS){b.hz=1;return"hesoP"}return"heso"}
     for(let i=0;i<g.TUL.length;i++){const q=g.TUL[i];if(Math.abs(b.x-q.x)<8.5&&b.y>q.y-2&&b.y<q.y+7)return"tul"+i}
@@ -453,8 +453,12 @@ function gift(name,times,who){
 const attOpen=()=>!!(jp&&jp.state==="open");
 function pickWant(att){const r=Math.random()*100;
   if(att)return r<90?"att":"out";if(jp)return"out";
-  let a=S.hesoP;if(r<a)return"heso";a+=S.tulP;if(r<a&&GEO.TUL.length)return"tul";a+=S.croonP;if(r<a&&GEO.CROON)return"croon";return"out"}
-const match=(r,w)=>w==="out"?!/heso|tul|croon|att/.test(r):w==="heso"?r.includes("heso")&&!r.includes("croon"):r.includes(w);
+  const cr=GEO.CROON&&Math.random()*100<S.croonP;
+  if(r<S.hesoP)return cr&&HESO_PASS?"heso>croon":"heso";
+  if(cr)return"croon";
+  if(r<S.hesoP+S.tulP&&GEO.TUL.length)return"tul";return"out"}
+const match=(r,w)=>w==="out"?!/heso|tul|croon|att/.test(r):w==="heso"?r.includes("heso")&&!r.includes("croon"):w==="croon"?r.includes("croon")&&!r.includes("heso"):r.includes(w);
+const fallOK=(r,w)=>w==="heso>croon"?match(r,"heso"):!r.includes("croon");
 function gapNow(){return jp?.24:queue.length>40?.16:queue.length>8?.22:.3}
 function planWork(ms){
   const t0=performance.now();
@@ -468,8 +472,8 @@ function planWork(ms){
     const V=vmin(),rng=plan.side==="right"?[V+430,V+700]:[V+20,V+132];   // left shots stay on the left (stronger ones fly over the top into the right lane)
     const v=rng[0]+Math.random()*(rng[1]-rng[0]);const r=simulate(v,plan.att,plan.step);plan.tries++;
     const lane=!jp&&r.includes("|lane");   // outside a jackpot, never send a ball down the right lane (it would just slide away)
-    if(r!=="foul"&&!lane){if(match(r,plan.want)){commit(v);continue}if(plan.best==null&&(plan.want==="croon"||!r.includes("croon")))plan.best=v}
-    if(plan.tries>=(plan.want==="out"?6:20)&&plan.best!=null){commit(plan.best)}
+    if(r!=="foul"&&!lane){if(match(r,plan.want)){commit(v);continue}if(plan.best==null&&fallOK(r,plan.want))plan.best=v}
+    if(plan.tries>=(plan.want==="out"?6:plan.want.includes("croon")?40:20)&&plan.best!=null){commit(plan.best)}
     else if(plan.tries>=40){commit(rng[0]+(rng[1]-rng[0])*.3)}}}
 function commit(v){ready.push({v,ball:plan.q.ball,who:plan.q.who,tag:plan.q.tag,auto:!!plan.q.auto,step:plan.step});lastLaunch=plan.step;plan=null}
 function spawn(p){balls.push({ph:"rail",s:0,v:p.v,ball:p.ball,who:p.who,auto:p.auto,tag:p.tag?99:0});if(!p.auto){S.count.ball++;showCount()}snd.launch()}
@@ -591,11 +595,13 @@ function croonEnter(ball,who,force){
   const target=win?0:1+(Math.random()*2|0),T=3.4+Math.random()*1.8;
   const th0=-Math.PI/2,holeEnd=crPhi+CR_W*T+target*2*Math.PI/3;
   let d=((holeEnd-th0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+2*Math.PI*2;
-  crBalls.push({t:0,T,th0,w0:2*d/T,win,target,who:who||"",ball,drop:0});snd.croonIn();if(who&&!spin)showWho(`${who}さんの玉がクルーンへ`)}
+  crBalls.push({t:0,T,th0,w0:2*d/T,win,target,who:who||"",ball,drop:0,spill:!win&&Math.random()<.7,e:0});snd.croonIn();if(who&&!spin)showWho(`${who}さんの玉がクルーンへ`)}
 function croonStep(dt){
   crPhi+=CR_W*dt;
   for(let i=crBalls.length-1;i>=0;i--){const c=crBalls[i];c.t+=dt;
-    if(c.t>=c.T){c.drop+=dt;if(c.drop>=.35){crBalls.splice(i,1);croonDone(c)}}
+    if(c.t>=c.T&&c.spill){c.e+=dt;if(c.e===dt){snd.croonOut()}
+      if(c.e>=.42){crBalls.splice(i,1);spillOut(c)}}
+    else if(c.t>=c.T){c.drop+=dt;if(c.drop>=.35){crBalls.splice(i,1);croonDone(c)}}
     else if(c.t>c.T-1.2&&!c.tense){c.tense=1;if(c.win||Math.random()<.4)snd.croonTense()}}}
 function croonDone(c){if(!spin)showWho("");
   if(c.win){snd.vin();burst(GEO.CROON.x,GEO.CROON.y,40,"#ff2850");flash(.8);
@@ -605,7 +611,15 @@ function croonDone(c){if(!spin)showWho("");
     else{showBan("V入賞!!<small>金の保留GET</small>","red");addHold(c.ball,c.who,"gold")}
     log(`クルーン：赤い穴にIN！${c.who?"　"+c.who+"さん":""}`)}
   else snd.croonOut()}
-function croonBallPos(c){const Cr=GEO.CROON,k=Math.min(1,c.t/c.T),th=c.th0+c.w0*c.t*(1-c.t/(2*c.T)),r=Cr.R*(.86-.34*Math.pow(k,1.6))+(k<1?Math.sin(c.t*9)*1.2*(1-k):0);
+function spillOut(c){const Cr=GEO.CROON,p=croonBallPos(c),wE=Math.max(2.2,c.w0*.18),
+    tx=-Math.sin(p.th),ty=Math.cos(p.th)*Cr.ry/Cr.R,ox=Math.cos(p.th),oy=Math.sin(p.th)*Cr.ry/Cr.R,rr=Cr.R;
+  {const ax=Cr.x-Cr.R+Cr.ry,bx=Cr.x+Cr.R-Cr.ry,qx=Math.max(ax,Math.min(bx,p.x)),dx=p.x-qx,dy=p.y-Cr.y,dd=Math.hypot(dx,dy)||1,need=Cr.ry+BR+.8;if(dd<need){p.x=qx+dx/dd*need;p.y=Cr.y+dy/dd*need}}
+  balls.push({ph:"free",x:p.x,y:p.y,vx:tx*wE*rr+ox*70,vy:ty*wE*rr+oy*70+30,ball:c.ball,who:c.who,auto:1,tag:c.who?2:0,hz:1,nocr:1});
+  if(!spin)showWho("")}
+function croonBallPos(c){const Cr=GEO.CROON;
+  if(c.spill&&c.t>=c.T){const k0=Math.min(1,c.e/.42),thE=c.th0+c.w0*c.T*.5,wE=Math.max(2.2,c.w0*.18),th=thE+wE*c.e,r0=Cr.R*.52,r=r0+(Cr.R*1.04-r0)*(k0*k0*(3-2*k0))+Math.sin(c.e*30)*1.5*(1-k0);
+    return{x:Cr.x+r*Math.cos(th),y:Cr.y+r*Math.sin(th)*Cr.ry/Cr.R-Math.sin(k0*Math.PI)*3,th}}
+  const k=Math.min(1,c.t/c.T),th=c.th0+c.w0*c.t*(1-c.t/(2*c.T)),r=Cr.R*(.86-.34*Math.pow(k,1.6))+(k<1?Math.sin(c.t*9)*1.2*(1-k):0);
   return{x:Cr.x+r*Math.cos(th),y:Cr.y+r*Math.sin(th)*Cr.ry/Cr.R,th}}
 
 /* ================= drawing ================= */
@@ -768,7 +782,7 @@ function drawAtt(c,dt){if(!GEO.ATT)return;const g=GEO,want=attOpen()?1:0;attLid+
 function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
   if(SPR.croon){c.save();c.translate(Cr.x,Cr.y);c.scale(1,Cr.ry/Cr.R);c.rotate(crPhi);c.drawImage(SPR.croon,-Cr.R,-Cr.R,2*Cr.R,2*Cr.R);c.restore();
     c.save();c.lineWidth=1.2;c.strokeStyle="rgba(255,255,255,.5)";c.beginPath();c.ellipse(Cr.x,Cr.y-1,Cr.R-2,Cr.ry-2,0,Math.PI*1.1,Math.PI*1.9);c.stroke();c.restore();
-    for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9);if(b.who)nameTag(c,p.x,p.y,b.who)}return}
+    for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T&&!b.spill?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9);if(b.who)nameTag(c,p.x,p.y,b.who)}return}
   c.save();
   // dish
   const dg=c.createRadialGradient(Cr.x,Cr.y-Cr.ry*.3,4,Cr.x,Cr.y,Cr.R);dg.addColorStop(0,"#5a2a8a");dg.addColorStop(.6,"#2a0f4a");dg.addColorStop(1,"#120420");
@@ -785,7 +799,7 @@ function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
   c.lineWidth=4;c.strokeStyle=goldGrad(c,Cr.y-Cr.ry,Cr.y+Cr.ry);c.beginPath();c.ellipse(Cr.x,Cr.y,Cr.R,Cr.ry,0,0,7);c.stroke();
   c.lineWidth=1.2;c.strokeStyle="rgba(255,255,255,.7)";c.beginPath();c.ellipse(Cr.x,Cr.y-1,Cr.R-2,Cr.ry-2,0,Math.PI*1.1,Math.PI*1.9);c.stroke();
   // balls on the dish
-  for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9)}
+  for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T&&!b.spill?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9)}
   c.restore()}
 function nameTag(c,x,y,who){const t=who.length>10?who.slice(0,10)+"…":who;c.save();c.font='900 11px "Noto Sans JP",sans-serif';const w=c.measureText(t).width+12;
   c.fillStyle="rgba(0,0,0,.7)";rr(c,x-w/2,y-BR-21,w,16,8);c.fill();c.strokeStyle="rgba(255,215,90,.95)";c.lineWidth=1.2;c.stroke();c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(t,x,y-BR-13);c.restore()}

@@ -1,4 +1,4 @@
-window.LIVE_TOOLS_VER="20261228044402";
+window.LIVE_TOOLS_VER="20261228050238";
 /* ===== メンバー版：利用キーの確認（くるちゃむ配信ツール） ===== */
 (function(){
   window.__ltMember=true;
