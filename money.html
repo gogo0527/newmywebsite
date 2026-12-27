@@ -228,17 +228,18 @@ addEventListener("pointerdown",ac,{once:true});
 let lastClink=0;
 // a bundle landing: a soft paper "pasa" (not every bundle, so it never turns into an alarm)
 let nb=null;const vv=()=>Math.pow((+S.vol||0)/100,2);
-function clink(){if(S.sound!=="on"||!ac()||AC.state!=="running"||!vv())return;const now=AC.currentTime;if(now-lastClink<.16)return;lastClink=now;
+function clink(){if(S.sound!=="on"||!ac()||AC.state!=="running"||!vv())return;const now=AC.currentTime;if(now-lastClink<.35)return;lastClink=now;
   if(!nb){nb=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;f.type="bandpass";f.frequency.value=900+Math.random()*500;f.Q.value=.8;g.gain.value=.5*vv();s.connect(f).connect(g).connect(AC.destination);s.start(now)}
 // one soft "chalin" per gift
 let lastChing=0;
-function ching(){if(S.sound!=="on"||!ac()||AC.state!=="running"||!vv())return;const now=AC.currentTime;if(now-lastChing<.7)return;lastChing=now;
-  [[1318,0],[1760,.07]].forEach(([fq,t])=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=fq;g.gain.setValueAtTime(0,now+t);g.gain.linearRampToValueAtTime(.12*vv(),now+t+.01);g.gain.exponentialRampToValueAtTime(.0001,now+t+.45);o.connect(g).connect(AC.destination);o.start(now+t);o.stop(now+t+.5)})}
+function ching(d){if(S.sound!=="on"||!ac()||AC.state!=="running"||!vv())return;if((+d||0)<100)return;   // small gifts (ローザ etc.) make no "chalin": repeated, it sounded like an alarm
+  const now=AC.currentTime;if(now-lastChing<3)return;lastChing=now;
+  [[523,0],[784,.09]].forEach(([fq,t])=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=fq;g.gain.setValueAtTime(0,now+t);g.gain.linearRampToValueAtTime(.12*vv(),now+t+.01);g.gain.exponentialRampToValueAtTime(.0001,now+t+.45);o.connect(g).connect(AC.destination);o.start(now+t);o.stop(now+t+.5)})}
 
 /* ---------- gifts ---------- */
 function addDiamonds(d,who,name){d=Math.max(0,+d||0);if(!d)return;const yen=yenOf(d);S.dia=(S.dia||0)+d;S.total=(+S.total||0)+yen;bump=1;save();
-  const k=Math.max(5,Math.min(40,Math.round(4+Math.log2(1+d)*2.2)));throwBundles(k,who,yen);ching();ui();   // lots of bundles: it looks better full
+  const k=Math.max(5,Math.min(40,Math.round(4+Math.log2(1+d)*2.2)));throwBundles(k,who,yen);ching(d);ui();   // lots of bundles: it looks better full
   log(`${who?who+"さん：":""}${name||"ギフト"} ${d}コイン → +${fmt(yen)}`)}
 function ui(){$("nowTotal").textContent=fmt(S.total);$("nowDia").textContent=`（コイン ${Math.round(S.dia||0).toLocaleString("ja-JP")}）`}
 function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>40)$("feed").lastChild.remove()}
