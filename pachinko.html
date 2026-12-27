@@ -564,6 +564,10 @@ function croonBallPos(c){const Cr=GEO.CROON,k=Math.min(1,c.t/c.T),th=c.th0+c.w0*
 const cv=$("cv"),cx=cv.getContext("2d");let SC=1,DPR=1;
 let base=null;
 const BOARD=new Image();let boardImg=false;BOARD.onload=()=>{boardImg=BOARD.naturalWidth>0;drawBase();boardStat()};BOARD.onerror=()=>{boardImg=false;boardStat()};BOARD.src="pachinko_board.png";
+/* moving parts rendered in Blender (same run as the board). Used whenever the files are there; otherwise drawn here */
+const SPR={},SPRLIST=Array.isArray(window.PACHI_SPRITES)?window.PACHI_SPRITES:[];
+{const F={mill:"pk_mill.png",arm:"pk_arm.png",slide:"pk_slide.png",petal:"pk_petal.png",ball:"pk_ball.png",ballG:"pk_ball_gold.png",croon:"pk_croon.png"};
+ for(const k in F){if(!SPRLIST.includes(k==="ballG"?"ball":k))continue;const im=new Image();im.onload=()=>{if(im.naturalWidth)SPR[k]=im};im.src=F[k]+"?"+(window.PACHI_BOARD_SIG||"")}}
 const boardMatches=()=>boardImg&&window.PACHI_BOARD_SIG&&window.PACHI_BOARD_SIG===boardExport().sig;
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.max(10,Math.round(r.width*DPR));cv.height=Math.max(10,Math.round(r.height*DPR));SC=cv.width/W;drawBase()}
 addEventListener("resize",()=>requestAnimationFrame(resize));
@@ -653,6 +657,9 @@ function drawLCD(c){
   const hy=y1+h-11;c.fillStyle="rgba(0,0,0,.5)";c.fillRect(x1,hy-9,w,18);
   for(let i=0;i<4;i++){const x=C.x-36+i*24,on=i<holds.length;c.beginPath();const hh=holds[i],pop=on&&hh.pop?hh.pop:0;c.arc(x,hy,6+pop*4,0,7);
     if(on){const col=HOLDC[hh.show];c.fillStyle=col;c.shadowColor=col;c.shadowBlur=12;c.fill();c.shadowBlur=0;if(hh.show===4){c.lineWidth=2;c.strokeStyle="#fff";c.stroke()}}else{c.fillStyle="rgba(255,255,255,.14)";c.fill()}}
+  // LCD panel look: fine scanlines and the cover glass reflection
+  c.globalAlpha=.06;c.fillStyle="#000";for(let yy=y1;yy<y1+h;yy+=2)c.fillRect(x1,yy,w,.8);c.globalAlpha=1;
+  const gl=c.createLinearGradient(x1,y1,x1+w*.7,y1+h*.6);gl.addColorStop(0,"rgba(255,255,255,.16)");gl.addColorStop(.35,"rgba(255,255,255,.04)");gl.addColorStop(.36,"rgba(255,255,255,0)");c.fillStyle=gl;c.fillRect(x1,y1,w,h);
   c.restore()}
 function drawTile(c,n,x,y,tw,th,blur,hot){
   const [a,b,d,e]=NUMC(n);c.save();
@@ -666,6 +673,10 @@ function drawTile(c,n,x,y,tw,th,blur,hot){
   c.lineWidth=s*.07;c.strokeStyle="#fff";c.strokeText(n,x,y);c.fillStyle=g;if(hot){c.shadowColor="#fff";c.shadowBlur=14}c.fillText(n,x,y);c.restore()}
 function ballXY(b){if(b.ph==="rail"){const g=GEO;if(b.s<g.L1)return[g.C.x-g.RL,g.LANE_Y0-b.s];const a=Math.PI-(b.s-g.L1)/g.RL;return[g.C.x+g.RL*Math.cos(a),g.C.y-g.RL*Math.sin(a)]}return[b.x,b.y]}
 function drawBallAt(c,x,y,kind,sc){const R=BR*(sc||1);
+  if(SPR.ball){c.fillStyle="rgba(0,0,0,.35)";c.beginPath();c.ellipse(x+1.8,y+2.4,R*.95,R*.8,0,0,7);c.fill();const k=R*1.15;
+    if(kind==="gold"&&SPR.ballG)c.drawImage(SPR.ballG,x-k,y-k,2*k,2*k);
+    else if(kind==="rainbow"&&SPR.ballG){c.save();c.filter=`hue-rotate(${(tNow*300+x)%360|0}deg) saturate(2.5)`;c.drawImage(SPR.ballG,x-k,y-k,2*k,2*k);c.restore()}
+    else c.drawImage(SPR.ball,x-k,y-k,2*k,2*k);return}
   c.fillStyle="rgba(0,0,0,.4)";c.beginPath();c.arc(x+1.6,y+2.2,R,0,7);c.fill();
   const g=c.createRadialGradient(x-R*.4,y-R*.45,R*.1,x,y,R*1.05);
   if(kind==="gold"){g.addColorStop(0,"#fffbe0");g.addColorStop(.4,"#ffd04a");g.addColorStop(1,"#7a4a00")}
@@ -680,18 +691,24 @@ function drawLamps(c){
     c.beginPath();c.arc(x,y,2.6,0,7);c.fillStyle=on?col:"rgba(255,255,255,.18)";if(on){c.shadowColor=col;c.shadowBlur=8}c.fill();c.shadowBlur=0}}
 function drawMovers(c,dt){const g=GEO,t=gstep*DT;
   for(const w of g.MILLS){w.ang=(w.ang||0)+w.dir*dt*(2+Math.min(14,(w.kick||0)*.25));w.kick=Math.max(0,(w.kick||0)-dt*30);
+    if(SPR.mill){c.save();c.translate(w.x,w.y);c.rotate(w.ang);c.drawImage(SPR.mill,-18,-18,36,36);c.restore();continue}
     c.save();c.translate(w.x,w.y);c.rotate(w.ang);for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillStyle=i%2?"#ff3b6a":"#ffd23f";c.beginPath();c.moveTo(0,0);c.lineTo(w.r+4,-4);c.lineTo(w.r+4,4);c.closePath();c.fill()}c.fillStyle="#fff";c.beginPath();c.arc(0,0,3.4,0,7);c.fill();c.restore()}
-  for(const a of g.ARMS){const an=armAngle(a,t);c.save();c.translate(a.x,a.y);c.rotate(an);const ag=c.createLinearGradient(0,-4,0,4);ag.addColorStop(0,"#9ff");ag.addColorStop(.5,"#1aa6c8");ag.addColorStop(1,"#063a4a");
+  for(const a of g.ARMS){const an=armAngle(a,t);if(SPR.arm){c.save();c.translate(a.x,a.y);c.rotate(an);c.drawImage(SPR.arm,-28,-28,56,56);c.restore();continue}c.save();c.translate(a.x,a.y);c.rotate(an);const ag=c.createLinearGradient(0,-4,0,4);ag.addColorStop(0,"#9ff");ag.addColorStop(.5,"#1aa6c8");ag.addColorStop(1,"#063a4a");
     c.fillStyle=ag;rr(c,-a.len-3,-3.5,2*a.len+6,7,3.5);c.fill();c.fillStyle="#fff";c.globalAlpha=.6;c.fillRect(-a.len,-2.5,2*a.len,1.2);c.globalAlpha=1;c.restore();
     c.fillStyle="#ffd23f";c.beginPath();c.arc(a.x,a.y,4.5,0,7);c.fill();c.fillStyle="#7a4a00";c.beginPath();c.arc(a.x,a.y,1.8,0,7);c.fill()}
-  if(g.SLIDE){const s=g.SLIDE,x=slideX(s,t);const sg=c.createLinearGradient(0,s.y-4,0,s.y+4);sg.addColorStop(0,"#ffb0d0");sg.addColorStop(.5,"#e0186a");sg.addColorStop(1,"#5a0028");c.fillStyle=sg;rr(c,x-s.half-3,s.y-4,2*s.half+6,8,4);c.fill();c.fillStyle="rgba(255,255,255,.7)";c.fillRect(x-s.half,s.y-3,2*s.half,1.2)}}
+  if(g.SLIDE&&SPR.slide){const s=g.SLIDE,x=slideX(s,t);c.drawImage(SPR.slide,x-28,s.y-6,56,12)}
+  else if(g.SLIDE){const s=g.SLIDE,x=slideX(s,t);const sg=c.createLinearGradient(0,s.y-4,0,s.y+4);sg.addColorStop(0,"#ffb0d0");sg.addColorStop(.5,"#e0186a");sg.addColorStop(1,"#5a0028");c.fillStyle=sg;rr(c,x-s.half-3,s.y-4,2*s.half+6,8,4);c.fill();c.fillStyle="rgba(255,255,255,.7)";c.fillRect(x-s.half,s.y-3,2*s.half,1.2)}}
 function drawTulips(c,dt){GEO.TUL.forEach((t,i)=>{tulOpen[i]=Math.max(0,tulOpen[i]-dt);const o=tulOpen[i]>0?1:0;c.save();c.translate(t.x,t.y);
+  if(SPR.petal){for(const s of[-1,1]){c.save();c.translate(s*8,4);c.rotate(s*(o?.8:.15));c.drawImage(SPR.petal,-7+s*3,-24,14,26);c.restore()}c.restore();return}
   for(const s of[-1,1]){c.save();c.translate(s*8,4);c.rotate(s*(o?.8:.15));c.fillStyle=o?"#ff4a7a":"#d0204a";c.beginPath();c.ellipse(s*4,-8,5,11,0,0,7);c.fill();c.fillStyle="rgba(255,255,255,.35)";c.beginPath();c.ellipse(s*3,-11,1.6,5,0,0,7);c.fill();c.restore()}
   c.restore()})}
 function drawAtt(c,dt){const g=GEO,want=attOpen()?1:0;attLid+=(want-attLid)*Math.min(1,dt*10);const x1=g.ATT.x1,x2=g.ATT.x2,y=g.ATT.y;
   if(attLid>.05){c.save();c.globalAlpha=attLid;const gg=c.createLinearGradient(0,y-8,0,y+10);gg.addColorStop(0,"rgba(255,220,80,.9)");gg.addColorStop(1,"rgba(255,60,90,0)");c.fillStyle=gg;c.fillRect(x1,y-8,x2-x1,18);c.restore()}
   c.save();c.translate(x2+3,y-7);c.rotate(Math.atan2(8,-(x2-x1+6))+attLid*1.1);c.fillStyle="#ffcf3a";c.fillRect(0,-2.5,x2-x1+6,5);c.fillStyle="#fff";c.fillRect(0,-2.5,x2-x1+6,1.5);c.restore()}
 function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
+  if(SPR.croon){c.save();c.translate(Cr.x,Cr.y);c.scale(1,Cr.ry/Cr.R);c.rotate(crPhi);c.drawImage(SPR.croon,-Cr.R,-Cr.R,2*Cr.R,2*Cr.R);c.restore();
+    c.save();c.lineWidth=1.2;c.strokeStyle="rgba(255,255,255,.5)";c.beginPath();c.ellipse(Cr.x,Cr.y-1,Cr.R-2,Cr.ry-2,0,Math.PI*1.1,Math.PI*1.9);c.stroke();c.restore();
+    for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9)}return}
   c.save();
   // dish
   const dg=c.createRadialGradient(Cr.x,Cr.y-Cr.ry*.3,4,Cr.x,Cr.y,Cr.R);dg.addColorStop(0,"#5a2a8a");dg.addColorStop(.6,"#2a0f4a");dg.addColorStop(1,"#120420");
