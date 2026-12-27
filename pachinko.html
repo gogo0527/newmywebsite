@@ -137,7 +137,8 @@ body.stream.showExit .exitStream{opacity:1}
       <button class="tbtn red" type="button" id="tHold"><b>ヘソに入れる</b><span>液晶が1回まわる</span></button>
       <button class="tbtn red" type="button" id="tReach"><b>リーチを見る</b><span>激アツリーチ（ハズレ）</span></button>
       <button class="tbtn red" type="button" id="tBig"><b>大当たりを見る</b><span>777→右打ち→確変</span></button>
-      <button class="tbtn red" type="button" id="tSaki"><b>プチュンを見る</b><span>先バレ→大当たり確定</span></button>
+      <button class="tbtn red" type="button" id="tSakibare"><b>先バレを見る</b><span>金のリング→激アツリーチ</span></button>
+      <button class="tbtn red" type="button" id="tSaki"><b>プチュンを見る</b><span>大当たり確定</span></button>
       <button class="tbtn red" type="button" id="tCroon"><b>クルーンに入れる</b><span>赤い穴に入ればV入賞</span></button>
     </div>
     <p class="note">最初に入っているギフトと玉の数はサンプルです。設定から自由に変えられます。金の玉はヘソに入ると当たりやすく、虹の玉は必ずリーチになります。</p>
@@ -168,7 +169,9 @@ body.stream.showExit .exitStream{opacity:1}
       <div class="field"><label for="hesoP">玉がヘソに入る確率%</label><input id="hesoP" type="number" min="0" max="100"></div>
       <div class="field"><label for="tulP">チューリップに入る確率%</label><input id="tulP" type="number" min="0" max="100"></div>
       <div class="field"><label for="reachP">ハズレの時にリーチになる確率%</label><input id="reachP" type="number" min="0" max="100"></div>
-      <div class="field"><label for="sakiP">プチュン（先バレ・大当たり確定）になる確率%</label><input id="sakiP" type="number" min="0" max="100" step="0.1"></div>
+      <div class="field"><label for="sakiP">プチュン（大当たり確定）になる確率%</label><input id="sakiP" type="number" min="0" max="100" step="0.1"></div>
+      <div class="field"><label for="sakibareP">先バレ（金のリングの演出）が出る確率%</label><input id="sakibareP" type="number" min="0" max="100" step="0.1"></div>
+      <div class="field"><label for="sakibareWin">先バレが出たときに当たる確率%（画面には出ません）</label><input id="sakibareWin" type="number" min="0" max="100"></div>
     </div>
 
     <h3>クルーン（真ん中の下の回る皿）</h3>
@@ -235,7 +238,7 @@ body.stream.showExit .exitStream{opacity:1}
 const BR=5.6,NR=2.5,G=1150,DT=1/480;
 let W=540,H=860,GEO=null,NAILS=[],GRID=new Map();
 const gk=(i,j)=>i*4096+j;
-const BOARD_DEF={w:540,h:860,dens:1,mill:true,tul:true,kick:2,arm:2,slide:1,croon:true};
+const BOARD_DEF={w:540,h:860,dens:1,mill:true,tul:true,kick:2,arm:2,slide:1,croon:true,lane:true};
 function buildGeo(bd){
   bd={...BOARD_DEF,...(bd||{})};
   W=Math.round(Math.max(420,Math.min(760,+bd.w||540)));H=Math.round(Math.max(680,Math.min(1240,+bd.h||860)));
@@ -249,24 +252,27 @@ function buildGeo(bd){
   g.STAGE={y:g.LCD.y2+9,A:Math.round(lw*.42)};
   g.WARP=[{x:g.LCD.x1-9,y1:g.LCD.y1+lh*.22,y2:g.LCD.y1+lh*.78,s:-1},{x:g.LCD.x2+9,y1:g.LCD.y1+lh*.22,y2:g.LCD.y1+lh*.78,s:1}];
   const low=H-g.HESO.y;g.low=low;
+  g.hasLane=bd.lane!==false;
   g.ATT={x1:W-72,x2:W-16,y:Math.round(H-166)};
-  g.LANE={x:W-75,y1:Math.round(g.C.y+26),y2:g.ATT.y-22};
-  g.LSEG=[];for(let y=g.LANE.y1+30,k=0;y<=g.LANE.y2-30;y+=46,k++){const xr=g.C.x+g.RO;g.LSEG.push(k%2?[g.LANE.x+3,y,g.LANE.x+24,y+11]:[xr-1,y,xr-24,y+11])}   // zigzag in the right lane
+  g.LANE=g.hasLane?{x:W-75,y1:Math.round(g.C.y+26),y2:g.ATT.y-22}:{x:W+400,y1:H*3,y2:H*3};   // no right lane: a far-away dummy
+  const LX=g.hasLane?g.LANE.x:W-14;
+  if(!g.hasLane)g.ATT=null;
+  g.LSEG=[];if(g.hasLane)for(let y=g.LANE.y1+30,k=0;y<=g.LANE.y2-30;y+=46,k++){const xr=g.C.x+g.RO;g.LSEG.push(k%2?[g.LANE.x+3,y,g.LANE.x+24,y+11]:[xr-1,y,xr-24,y+11])}   // zigzag in the right lane
   g.FUN=[[16,H-78,W/2-38,H-14],[W-16,H-78,W/2+38,H-14]];
   g.ROOF=[[g.C.x,g.LCD.y1-36,g.LCD.x1-6,g.LCD.y1+8],[g.C.x,g.LCD.y1-36,g.LCD.x2+6,g.LCD.y1+8]];
-  g.LIDSEG=[g.ATT.x2+3,g.ATT.y-7,g.ATT.x1-3,g.ATT.y+1];
-  g.MILLS=bd.mill?[{x:Math.round(W*.152),y:g.C.y+40,r:12,dir:1},{x:Math.round(Math.min(W*.848,g.LANE.x-24)),y:g.C.y+40,r:12,dir:-1}]:[];
+  g.LIDSEG=g.ATT?[g.ATT.x2+3,g.ATT.y-7,g.ATT.x1-3,g.ATT.y+1]:null;
+  g.MILLS=bd.mill?[{x:Math.round(W*.152),y:g.C.y+40,r:12,dir:1},{x:Math.round(Math.min(W*.848,LX-24)),y:g.C.y+40,r:12,dir:-1}]:[];
   g.CROON=bd.croon?{x:g.C.x,y:Math.round(g.HESO.y+low*.40),R:Math.round(Math.min(W*.15,low*.19))}:null;
   if(g.CROON){const c=g.CROON;c.ry=c.R*.42;c.top=c.y-c.ry;c.ent={x:c.x,y:c.top-5}}
   const ty=Math.round(g.HESO.y+low*(g.CROON?.30:.40));
-  g.TUL=bd.tul?[{x:Math.round(W*.237),y:ty},{x:Math.round(Math.min(W*.763,g.LANE.x-40)),y:ty}]:[];
+  g.TUL=bd.tul?[{x:Math.round(W*.237),y:ty},{x:Math.round(Math.min(W*.763,LX-40)),y:ty}]:[];
   // 切り返し: short slanted rails that send side balls back toward the middle
-  const ks=[[18,Math.round(H-250),70,Math.round(H-226)],[g.LANE.x-4,Math.round(H-250),g.LANE.x-56,Math.round(H-226)],
-            [18,Math.round(g.HESO.y+low*.12),62,Math.round(g.HESO.y+low*.12)+20],[g.LANE.x-4,Math.round(g.HESO.y+low*.12),g.LANE.x-48,Math.round(g.HESO.y+low*.12)+20]];
+  const ks=[[18,Math.round(H-250),70,Math.round(H-226)],[LX-4,Math.round(H-250),LX-56,Math.round(H-226)],
+            [18,Math.round(g.HESO.y+low*.12),62,Math.round(g.HESO.y+low*.12)+20],[LX-4,Math.round(g.HESO.y+low*.12),LX-48,Math.round(g.HESO.y+low*.12)+20]];
   g.KICK=ks.slice(0,Math.max(0,Math.min(4,bd.kick|0)));
   // moving parts: rotating arms and a sliding bar (time-driven, the planner knows the clock)
   const ay=Math.round(g.HESO.y+low*(g.CROON?.60:.55));
-  const arms=[{x:Math.round(W*.27),y:ay,len:24,w:2.6},{x:Math.round(Math.min(W*.73,g.LANE.x-44)),y:ay,len:24,w:-2.6}];
+  const arms=[{x:Math.round(W*.27),y:ay,len:24,w:2.6},{x:Math.round(Math.min(W*.73,LX-44)),y:ay,len:24,w:-2.6}];
   g.ARMS=arms.slice(0,Math.max(0,Math.min(2,bd.arm|0)));
   g.SLIDE=(bd.slide|0)>0?{y:Math.round(g.HESO.y+low*(g.CROON?.75:.70)),cx:g.C.x-10,A:Math.round(W*.17),half:24,P:3.2}:null;
   g.sp=Math.max(19,Math.min(30,24/(+bd.dens||1)));
@@ -298,13 +304,13 @@ function layout(bd){
     for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;if(gaps.some(q=>Math.abs(t-q)<.035)){if(st&&st.c>1)g.PATH.push([st.x,st.y,st.lx,st.ly]);st=null;continue}
       g.PNAILS.push([+x.toFixed(2),+y.toFixed(2)]);if(!st)st={x,y,c:0};st.lx=x;st.ly=y;st.c++}
     if(st&&st.c>1)g.PATH.push([st.x,st.y,st.lx,st.ly])};
-  path(36,LCD.y2+26,HESO.x-31,HESO.y-23,[.45]);path(LANE.x-13,LCD.y2+26,HESO.x+31,HESO.y-23,[.5]);
+  path(36,LCD.y2+26,HESO.x-31,HESO.y-23,[.45]);path(Math.min(LANE.x-13,W-36),LCD.y2+26,HESO.x+31,HESO.y-23,[.5]);
   const sp=g.sp;
   for(let r=0,y=LCD.y1+26;y<=LCD.y2+6;y+=sp*.88,r++)for(let x=22+(r%2?sp/2:0);x<=LCD.x1-8;x+=sp)add(x,y);
   for(let r=0,y=LCD.y1+26;y<=LCD.y2+6;y+=sp*.88,r++)for(let x=LCD.x2+8+(r%2?sp/2:0);x<=W-20;x+=sp)add(x,y);
   for(let r=0,y=HESO.y+28;y<=H-88;y+=sp*.96,r++)for(let x=24+(r%2?sp/2:0);x<=W-24;x+=sp){
     if(Math.abs(x-HESO.x)<34&&y<HESO.y+56)continue;
-    if(x>ATT.x1-16&&y>ATT.y-26&&y<ATT.y+20)continue;
+    if(ATT&&x>ATT.x1-16&&y>ATT.y-26&&y<ATT.y+20)continue;
     if(g.FUN.some(f=>y>f[1]+(f[3]-f[1])*Math.max(0,Math.min(1,(x-f[0])/(f[2]-f[0])))-12))continue;
     add(x,y)}
   GRID=new Map();
@@ -352,9 +358,9 @@ function stepBall(b,att,t,hit){
   for(const f of g.ROOF)seg(f[0],f[1],f[2],f[3],3,.3);
   for(const f of g.PATH)seg(f[0],f[1],f[2],f[3],NR,.25);
   for(const k of g.KICK)if(seg(k[0],k[1],k[2],k[3],3,.55)&&hit)hit(300);
-  seg(g.LANE.x,g.LANE.y1,g.LANE.x,g.LANE.y2,2.5,.3);
-  if(b.x>g.LANE.x)for(const f of g.LSEG)seg(f[0],f[1],f[2],f[3],2.5,.3);
-  if(!att)seg(g.LIDSEG[0],g.LIDSEG[1],g.LIDSEG[2],g.LIDSEG[3],3,.3);
+  if(g.hasLane)seg(g.LANE.x,g.LANE.y1,g.LANE.x,g.LANE.y2,2.5,.3);
+  if(g.hasLane&&b.x>g.LANE.x)for(const f of g.LSEG)seg(f[0],f[1],f[2],f[3],2.5,.3);
+  if(!att&&g.LIDSEG)seg(g.LIDSEG[0],g.LIDSEG[1],g.LIDSEG[2],g.LIDSEG[3],3,.3);
   for(const a of g.ARMS){const an=armAngle(a,t),ux=Math.cos(an),uy=Math.sin(an);
     if(Math.abs(b.x-a.x)<a.len+12&&Math.abs(b.y-a.y)<a.len+12)seg(a.x-ux*a.len,a.y-uy*a.len,a.x+ux*a.len,a.y+uy*a.len,3,.6,(px,py)=>[-a.w*(py-a.y),a.w*(px-a.x)])}
   if(g.SLIDE){const s=g.SLIDE;if(Math.abs(b.y-s.y)<14){const x=slideX(s,t),vx=s.A*2*Math.PI/s.P*Math.cos(2*Math.PI*t/s.P);seg(x-s.half,s.y,x+s.half,s.y,3.5,.6,()=>[vx,0])}}
@@ -364,7 +370,7 @@ function stepBall(b,att,t,hit){
   if(b.vy>0){
     if(Math.abs(b.x-g.HESO.x)<9&&b.y>g.HESO.y-3&&b.y<g.HESO.y+7)return"heso";
     for(let i=0;i<g.TUL.length;i++){const q=g.TUL[i];if(Math.abs(b.x-q.x)<8.5&&b.y>q.y-2&&b.y<q.y+7)return"tul"+i}
-    if(att&&b.x>g.ATT.x1+2&&b.x<g.ATT.x2-2&&b.y>g.ATT.y-4&&b.y<g.ATT.y+9)return"att";
+    if(att&&g.ATT&&b.x>g.ATT.x1+2&&b.x<g.ATT.x2-2&&b.y>g.ATT.y-4&&b.y<g.ATT.y+9)return"att";
   }
   if(b.y>H-12||(b.y>H-24&&b.x>W/2-38&&b.x<W/2+38))return"out";
   const sp=Math.hypot(b.vx,b.vy);if(sp>2300){b.vx*=2300/sp;b.vy*=2300/sp}
@@ -373,7 +379,7 @@ function stepBall(b,att,t,hit){
 function vmin(){const g=GEO;return Math.sqrt(2*G*(g.L1+g.RL*Math.sin(g.A_END)))}
 function simulate(v0,att,step0){const b={ph:"rail",s:0,v:v0};for(let i=0;i<480*16;i++){const r=stepBall(b,att,(step0+i)*DT);if(r&&r!=="warp")return r}return"out"}
 /* the export for the Blender board (fixed parts only) */
-function boardExport(){const g=GEO;const o={W,H,BR,NR,C:g.C,RO:g.RO,RI:g.RI,A_END:g.A_END,LCD:g.LCD,HESO:g.HESO,TUL:g.TUL,ATT:g.ATT,LANE:g.LANE,LSEG:g.LSEG,FUN:g.FUN,ROOF:g.ROOF,PATH:g.PATH,PNAILS:g.PNAILS,KICK:g.KICK,
+function boardExport(){const g=GEO;const o={W,H,BR,NR,C:g.C,RO:g.RO,RI:g.RI,A_END:g.A_END,LCD:g.LCD,HESO:g.HESO,TUL:g.TUL,ATT:g.ATT,LANE:g.hasLane?g.LANE:null,LSEG:g.LSEG,FUN:g.FUN,ROOF:g.ROOF,PATH:g.PATH,PNAILS:g.PNAILS,KICK:g.KICK,
   STAGE:g.STAGE,WARP:g.WARP,MILLS:g.MILLS.map(m=>({x:m.x,y:m.y,r:m.r})),ARMS:g.ARMS.map(a=>({x:a.x,y:a.y,len:a.len})),SLIDE:g.SLIDE?{y:g.SLIDE.y,cx:g.SLIDE.cx,A:g.SLIDE.A,half:g.SLIDE.half}:null,
   CROON:g.CROON?{x:g.CROON.x,y:g.CROON.y,R:g.CROON.R,ry:g.CROON.ry}:null,nails:NAILS.map(n=>[n.x,n.y])};
   let h=5381;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=((h*33)^j.charCodeAt(i))>>>0;o.sig="b"+h.toString(36);return o}
@@ -385,7 +391,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const ISSTREAM=/[?&]stream=1/.test(location.search);
 
 /* ================= settings ================= */
-const KEY="pachinko.v1";
+const MODE=/[?&]mode=simple/.test(location.search)?"simple":"full";   // simple: slot, heso, croon and misses only
+const KEY=MODE==="simple"?"pachinko.simple.v1":"pachinko.v1";
 const DEF={
   rules:[
     {gift:"Rosa",label:"ローザ",ball:"silver",n:1},
@@ -396,15 +403,17 @@ const DEF={
     {gift:"Galaxy",label:"銀河",ball:"rainbow",n:5}
   ],
   sakiP:1,bigN:39,kakuN:8,kakuP:50,stN:40,rounds:10,hesoP:30,tulP:10,reachP:25,croonP:6,croonHit:25,croonWin:"big",
-  vol:60,nailSnd:"0",bg:"dark",autoJP:"1",board:{...BOARD_DEF},
+  sakibareP:2,sakibareWin:50,
+  vol:60,nailSnd:"0",bg:"dark",autoJP:"1",board:MODE==="simple"?{...BOARD_DEF,tul:false,kick:0,arm:0,slide:0,lane:false,croon:true}:{...BOARD_DEF},
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,spin:0,ball:0}
 };
+if(MODE==="simple"){DEF.tulP=0;DEF.croonP=12;DEF.hesoP=35}
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S={...structuredClone(DEF),...(S||{})};if(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);S.board={...BOARD_DEF,...(S.board||{})};save()}}
-const SHARE=["sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
+const SHARE=["sakibareP","sakibareWin","sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
 const BALL={silver:"銀の玉",gold:"金の玉（当たりやすい）",rainbow:"虹の玉（必ずリーチ）"};
 
 /* ================= game state ================= */
@@ -415,7 +424,7 @@ let spin=null,jp=null,kaku=0;
 let tulOpen=[0,0],attLid=0,crPhi=0;
 const CR_W=1.5;               // croon turning speed (rad/s)
 const reels=[0,1,2].map(()=>({pos:Math.random()*9,v:0,anim:null}));
-const STK=ISSTREAM?"pachinko.state.stream":"pachinko.state";
+const STK=(MODE==="simple"?"pachinko.simple.state":"pachinko.state")+(ISSTREAM?".stream":"");
 try{const o=JSON.parse(localStorage.getItem(STK)||"null");if(o&&Date.now()-o.t<6*3600e3){(o.holds||[]).slice(0,4).forEach(h=>holds.push(h));kaku=o.kaku|0;if(o.jp)jp={round:Math.max(1,o.jp.round|0),state:"gap",t:0,cnt:0,total:o.jp.total|0,kakuhen:!!o.jp.kakuhen,who:o.jp.who||""};if(o.reel)o.reel.forEach((p,i)=>reels[i].pos=p)}}catch(e){}
 const keepState=()=>{try{localStorage.setItem(STK,JSON.stringify({t:Date.now(),holds,kaku,jp:jp?{round:jp.round,total:jp.total,kakuhen:jp.kakuhen,who:jp.who}:null,reel:reels.map(r=>r.pos%9)}))}catch(e){}};
 setInterval(keepState,1000);addEventListener("pagehide",keepState);
@@ -454,25 +463,29 @@ function spawn(p){balls.push({ph:"rail",s:0,v:p.v,ball:p.ball,who:p.who,auto:p.a
 /* ----- lottery when a ball enters the heso (decided at entry, like a real machine) ----- */
 const wpick=w=>{let s=w.reduce((a,b)=>a+b,0),r=Math.random()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0};
 function lottery(ball,who,force){
-  const inKaku=kaku>0;let p=1/Math.max(1,inKaku?S.kakuN:S.bigN);
+  const inKaku=kaku>0&&MODE!=="simple";let p=1/Math.max(1,inKaku?S.kakuN:S.bigN);
   if(ball==="gold")p*=3;if(ball==="rainbow")p=Math.max(p*8,1/3);p=Math.min(.95,p);
   let win=Math.random()<p;if(force==="big")win=true;if(force==="reach")win=false;
   if(force==="saki"||(!force&&Math.random()*100<(+S.sakiP||0))){   // プチュン: a jackpot announced by a blackout
-    const kk=Math.random()*100<Math.max(S.kakuP,70);return{win:true,saki:true,tier:4,col:4,show:0,who:who||"",ball,kk,num:kk?7:[2,4,6,8][Math.random()*4|0],su:0,pseudo:0,group:false,allspin:false,revive:false,slip:false,promo:false}}
+    const kk=MODE!=="simple"&&Math.random()*100<Math.max(S.kakuP,70);return{win:true,saki:true,tier:4,col:4,show:0,who:who||"",ball,kk,num:kk?7:[2,4,6,8][Math.random()*4|0],su:0,pseudo:0,group:false,allspin:false,revive:false,slip:false,promo:false}}
+  let sb=false;   // 先バレ: a strong sign, not a promise (how strong is set in the settings, never shown as a number)
+  if(force==="sakibare"||(!force&&Math.random()*100<(+S.sakibareP||0))){sb=true;win=Math.random()*100<(+S.sakibareWin||0)}
   let tier=0;   // 0 none, 1 normal, 2 SP, 3 激アツ, 4 大当たり濃厚
-  if(win)tier=1+wpick([8,22,40,30]);
+  if(sb)tier=win?(Math.random()<.6?4:3):(Math.random()<.8?3:4);
+  else if(win)tier=1+wpick([8,22,40,30]);
   else if(force==="reach")tier=3;
   else if(ball==="rainbow"||Math.random()*100<S.reachP)tier=1+(ball==="rainbow"?wpick([20,40,32,8]):wpick([62,28,9,1]));
   const r=Math.random();let col;   // final hold color 0 white 1 blue 2 green 3 red 4 gold
   if(win)col=r<.15?4:r<.5?3:r<.75?2:r<.9?1:0;else if(tier>=3)col=r<.3?3:r<.6?2:r<.8?1:0;else if(tier>=1)col=r<.18?1:r<.25?2:0;else col=r<.06?1:0;
   const show=col>0&&Math.random()<.55?Math.max(0,col-1-(Math.random()*2|0)):col;   // shown color: may change later (保留変化)
-  const kk=win&&Math.random()*100<S.kakuP;
+  if(sb)col=win?(Math.random()<.5?4:3):3;
+  const kk=MODE!=="simple"&&win&&Math.random()*100<S.kakuP;
   let num=0;if(win){const odd=[1,3,5,7,7,7,9],even=[2,4,6,8];num=kk?odd[Math.random()*odd.length|0]:even[Math.random()*even.length|0]}
   const su=win?1+wpick([5,15,30,30,20]):tier>=3?wpick([10,30,30,20,10]):tier>=1?wpick([55,30,15]):(Math.random()<.05?1:0);
   const pseudo=win?wpick([25,40,35]):tier>=2?wpick([60,30,10]):tier===1?wpick([85,15]):0;
-  return{win,tier,col,show,who:who||"",ball,kk,num,su,pseudo,
+  return{win,tier,col,show:sb?col:show,who:who||"",ball,kk,num,su:sb?0:su,pseudo:sb?0:pseudo,sb,
     group:win?Math.random()<.35:tier>=3?Math.random()<.15:Math.random()<.01,
-    allspin:win&&Math.random()<.05,revive:win&&tier>=2&&Math.random()<.18,slip:!win&&tier>=3&&Math.random()<.25,promo:win&&!kk&&Math.random()<.4}}
+    allspin:!sb&&win&&Math.random()<.05,revive:win&&tier>=2&&Math.random()<.18,slip:!win&&tier>=3&&Math.random()<.25,promo:MODE!=="simple"&&win&&!kk&&Math.random()<.4}}
 function addHold(ball,who,force){
   if(holds.length>=4){log("保留がいっぱい（入賞ムダ）");return false}
   const h=lottery(ball,who,force);if(force==="gold"){h.col=4;h.show=4}
@@ -497,6 +510,7 @@ function startSpin(){
     sp.end=15.2;log(`プチュン！！${h.who?"　"+h.who+"さん":""}`);return}
   if(h.who)showWho(`${h.who}さんの玉`);
   snd.spinStart();
+  if(h.sb){sp.sb=1;snd.sakibare();flash(.5);at(1.7,()=>{sp.sb=0})}
   if(h.group)at(.05,()=>{groupFx();snd.group()});
   for(let k=1;k<=h.su;k++)at(k===1?.3:.5,()=>{sp.su=k;snd.su(k);if(k===5)flash(.5)});
   for(let p=1;p<=h.pseudo;p++){
@@ -529,9 +543,12 @@ function bigWin(h,src){
   flash(1);showBan(`${src==="croon"?"V入賞!!":"大当たり!!"}<small>${h.num}${h.num}${h.num}${h.who?"　"+esc(h.who)+"さん":""}</small>`,h.kk?"rb":"");
   snd.big();log(`${src==="croon"?"クルーンV入賞！":"大当たり！"} ${h.num}${h.num}${h.num}${h.kk?"（確変）":""}${h.who?"　"+h.who+"さん":""}`);
   fxSend("big",h.who,"パチンコ",h.kk?"確変大当たり！！":"大当たり！！");
-  kaku=0;jp={round:1,state:h.promo?"promo":"intro",t:0,cnt:0,total:0,kakuhen:h.kk,who:h.who,num:h.num,promoDone:false}}
+  kaku=0;
+  if(MODE==="simple"){jp={state:"party",t:0,total:0,round:0,who:h.who};for(let i=0;i<6;i++)setTimeout(()=>burst(W*(.2+Math.random()*.6),H*(.2+Math.random()*.5),40,["#ffd23f","#ff2850","#3dff7a","#3aa0ff"][i%4]),i*450);return}
+  jp={round:1,state:h.promo?"promo":"intro",t:0,cnt:0,total:0,kakuhen:h.kk,who:h.who,num:h.num,promoDone:false}}
 function jpStep(dt){
   const j=jp;j.t+=dt;
+  if(j.state==="party"){if(j.t>6){jp=null}return}
   if(j.state==="promo"){
     if(!j.promoDone&&j.t>2.4){j.promoDone=true;j.msg="確変昇格チャンス";reels.forEach(r=>{r.anim=null;r.v=18});showCut("昇格チャンス","gold");snd.reach(3)}
     if(j.t>5.2&&!j.stopped){j.stopped=true;const up=Math.random()<.5;if(up){j.kakuhen=true;j.num=[1,3,5,7,9][Math.random()*5|0]}reels.forEach((r,i)=>stopReel(i,j.num,true));j.up=up}
@@ -574,7 +591,11 @@ function croonBallPos(c){const Cr=GEO.CROON,k=Math.min(1,c.t/c.T),th=c.th0+c.w0*
 /* ================= drawing ================= */
 const cv=$("cv"),cx=cv.getContext("2d");let SC=1,DPR=1;
 let base=null;
-const BOARD=new Image();let boardImg=false;BOARD.onload=()=>{boardImg=BOARD.naturalWidth>0;drawBase();boardStat()};BOARD.onerror=()=>{boardImg=false;boardStat()};BOARD.src="pachinko_board.png";
+let BOARD=null,boardImg=false,boardBySig=false;
+function loadBoard(){const sig=boardExport().sig;boardImg=false;boardBySig=false;
+  const a=new Image();a.onload=()=>{if(a.naturalWidth){BOARD=a;boardImg=true;boardBySig=true;drawBase();boardStat()}};
+  a.onerror=()=>{const b=new Image();b.onload=()=>{if(b.naturalWidth){BOARD=b;boardImg=true;drawBase();boardStat()}};b.onerror=()=>{boardStat()};b.src="pachinko_board.png"};
+  a.src="pachinko_board_"+sig+".png"}
 const CHAR=new Image();let charOK=false;CHAR.onload=()=>{charOK=CHAR.naturalWidth>0};
 const SAKI=new Image();let sakiOK=false;SAKI.onload=()=>{sakiOK=SAKI.naturalWidth>0};
 if(!window.PACHI_ATLAS||!window.PACHI_ATLAS.saki){CHAR.src="cutin_char.png";SAKI.src="saki_char.png"}
@@ -583,7 +604,7 @@ const SPR={},SPRLIST=Array.isArray(window.PACHI_SPRITES)?window.PACHI_SPRITES:[]
 if(window.PACHI_ATLAS){const at=new Image();at.onload=()=>{for(const k in window.PACHI_ATLAS){const [x,y,w,h]=window.PACHI_ATLAS[k];const cv2=document.createElement("canvas");cv2.width=w;cv2.height=h;cv2.getContext("2d").drawImage(at,x,y,w,h,0,0,w,h);if(k==="saki"||k==="cutin"){(k==="saki"?SAKI:CHAR).src=cv2.toDataURL()}else SPR[k]=cv2}};at.src="pk_atlas.png?"+(window.PACHI_BOARD_SIG||"")}
 else{const F={mill:"pk_mill.png",arm:"pk_arm.png",slide:"pk_slide.png",petal:"pk_petal.png",ball:"pk_ball.png",ballG:"pk_ball_gold.png",croon:"pk_croon.png"};
  for(const k in F){if(!SPRLIST.includes(k==="ballG"?"ball":k))continue;const im=new Image();im.onload=()=>{if(im.naturalWidth)SPR[k]=im};im.src=F[k]+"?"+(window.PACHI_BOARD_SIG||"")}}
-const boardMatches=()=>boardImg&&window.PACHI_BOARD_SIG&&window.PACHI_BOARD_SIG===boardExport().sig;
+const boardMatches=()=>boardImg&&(boardBySig||(window.PACHI_BOARD_SIG&&window.PACHI_BOARD_SIG===boardExport().sig));
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.max(10,Math.round(r.width*DPR));cv.height=Math.max(10,Math.round(r.height*DPR));SC=cv.width/W;drawBase()}
 addEventListener("resize",()=>requestAnimationFrame(resize));
 function fieldPath(c,inset){const g=GEO;c.beginPath();c.arc(g.C.x,g.C.y,g.RO+inset,Math.PI,0);c.lineTo(g.C.x+g.RO+inset,H-8);c.lineTo(g.C.x-g.RO-inset,H-8);c.closePath()}
@@ -609,7 +630,7 @@ function drawBase(){
   for(const f of g.FUN)rail(f,6,"#b98a2c","#ffe7a8");
   for(const f of g.ROOF)rail(f,6,"#b98a2c","#ffe7a8");
   for(const f of g.KICK)rail(f,7,"#c01840","#ff9ab0");
-  rail([g.LANE.x,g.LANE.y1,g.LANE.x,g.LANE.y2],4,"#d8dde6","#fff");for(const f of g.LSEG)rail(f,4,"#d8dde6","#fff");
+  if(g.hasLane){rail([g.LANE.x,g.LANE.y1,g.LANE.x,g.LANE.y2],4,"#d8dde6","#fff");for(const f of g.LSEG)rail(f,4,"#d8dde6","#fff")}
   // stage under the screen
   c.lineWidth=4;c.strokeStyle="#e7b450";c.beginPath();for(let i=0;i<=30;i++){const u=-1+i/15,x=C.x+u*g.STAGE.A,y=g.STAGE.y+BR-12*u*u;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
   for(const w of g.WARP){c.fillStyle="#120018";rr(c,w.x-6,w.y1,12,w.y2-w.y1,6);c.fill();c.lineWidth=1.5;c.strokeStyle="#ff4fa8";c.stroke()}
@@ -625,8 +646,8 @@ function drawBase(){
   c.fillStyle=hg;c.beginPath();c.moveTo(-15,-2);c.lineTo(15,-2);c.lineTo(11,14);c.lineTo(-11,14);c.closePath();c.fill();c.fillStyle="#120800";c.fillRect(-9,-1,18,6);
   c.font='900 8px "Noto Sans JP",sans-serif';c.textAlign="center";c.fillStyle="#3a1a00";c.fillText("START",0,12);c.restore();
   // attacker
-  c.fillStyle="#1a0006";rr(c,g.ATT.x1-8,g.ATT.y-8,g.ATT.x2-g.ATT.x1+6,30,6);c.fill();c.lineWidth=2.5;c.strokeStyle=fg;c.stroke();
-  c.font='900 8px "Noto Sans JP",sans-serif';c.textAlign="center";c.fillStyle="#ffcf5a";c.fillText("ATTACKER",(g.ATT.x1+g.ATT.x2)/2-2,g.ATT.y+16);
+  if(g.ATT){c.fillStyle="#1a0006";rr(c,g.ATT.x1-8,g.ATT.y-8,g.ATT.x2-g.ATT.x1+6,30,6);c.fill();c.lineWidth=2.5;c.strokeStyle=fg;c.stroke();
+  c.font='900 8px "Noto Sans JP",sans-serif';c.textAlign="center";c.fillStyle="#ffcf5a";c.fillText("ATTACKER",(g.ATT.x1+g.ATT.x2)/2-2,g.ATT.y+16)}
   for(const m of g.MILLS){c.fillStyle="rgba(120,40,160,.6)";c.beginPath();c.arc(m.x,m.y,m.r+6,0,7);c.fill()}
   for(const t of g.TUL){c.fillStyle="#7a0018";rr(c,t.x-10,t.y-1,20,10,3);c.fill()}
   for(const a of g.ARMS){c.fillStyle="rgba(255,255,255,.08)";c.beginPath();c.arc(a.x,a.y,a.len+4,0,7);c.fill()}
@@ -701,9 +722,10 @@ function drawBallAt(c,x,y,kind,sc){const R=BR*(sc||1);
   c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.fillStyle="rgba(255,255,255,.9)";c.beginPath();c.arc(x-R*.38,y-R*.42,R*.22,0,7);c.fill()}
 function drawLamps(c){
   if(spin&&spin.saki&&spin.t<7.4)return;
-  const g=GEO,n=44,mode=jp||(spin&&spin.saki)?3:spin&&(spin.reach>=3||spin.allspin)?2:spin&&spin.reach?1:0;
+  const g=GEO,n=44,mode=jp||(spin&&spin.saki)?3:spin&&spin.sb?4:spin&&(spin.reach>=3||spin.allspin)?2:spin&&spin.reach?1:0;
   for(let i=0;i<n;i++){const a=Math.PI+i/(n-1)*Math.PI,x=g.C.x+(g.RO+5)*Math.cos(a),y=g.C.y+(g.RO+5)*Math.sin(a);let on,col;
-    if(mode===3){on=((i+Math.floor(tNow*20))%3)===0;col=`hsl(${(i*20+tNow*400)%360},100%,60%)`}else if(mode===2){on=Math.floor(tNow*12)%2===0;col="#ff2850"}
+    if(mode===4){on=((i+Math.floor(tNow*30))%2)===0;col="#ffd23f"}
+    else if(mode===3){on=((i+Math.floor(tNow*20))%3)===0;col=`hsl(${(i*20+tNow*400)%360},100%,60%)`}else if(mode===2){on=Math.floor(tNow*12)%2===0;col="#ff2850"}
     else if(mode===1){on=((i+Math.floor(tNow*14))%4)===0;col="#4ab8ff"}else{on=((i+Math.floor(tNow*5))%8)===0;col="#ffd86a"}
     c.beginPath();c.arc(x,y,2.6,0,7);c.fillStyle=on?col:"rgba(255,255,255,.18)";if(on){c.shadowColor=col;c.shadowBlur=8}c.fill();c.shadowBlur=0}}
 function drawMovers(c,dt){const g=GEO,t=gstep*DT;
@@ -719,7 +741,7 @@ function drawTulips(c,dt){GEO.TUL.forEach((t,i)=>{tulOpen[i]=Math.max(0,tulOpen[
   if(SPR.petal){for(const s of[-1,1]){c.save();c.translate(s*8,4);c.rotate(s*(o?.8:.15));c.drawImage(SPR.petal,-7+s*3,-24,14,26);c.restore()}c.restore();return}
   for(const s of[-1,1]){c.save();c.translate(s*8,4);c.rotate(s*(o?.8:.15));c.fillStyle=o?"#ff4a7a":"#d0204a";c.beginPath();c.ellipse(s*4,-8,5,11,0,0,7);c.fill();c.fillStyle="rgba(255,255,255,.35)";c.beginPath();c.ellipse(s*3,-11,1.6,5,0,0,7);c.fill();c.restore()}
   c.restore()})}
-function drawAtt(c,dt){const g=GEO,want=attOpen()?1:0;attLid+=(want-attLid)*Math.min(1,dt*10);const x1=g.ATT.x1,x2=g.ATT.x2,y=g.ATT.y;
+function drawAtt(c,dt){if(!GEO.ATT)return;const g=GEO,want=attOpen()?1:0;attLid+=(want-attLid)*Math.min(1,dt*10);const x1=g.ATT.x1,x2=g.ATT.x2,y=g.ATT.y;
   if(attLid>.05){c.save();c.globalAlpha=attLid;const gg=c.createLinearGradient(0,y-8,0,y+10);gg.addColorStop(0,"rgba(255,220,80,.9)");gg.addColorStop(1,"rgba(255,60,90,0)");c.fillStyle=gg;c.fillRect(x1,y-8,x2-x1,18);c.restore()}
   c.save();c.translate(x2+3,y-7);c.rotate(Math.atan2(8,-(x2-x1+6))+attLid*1.1);c.fillStyle="#ffcf3a";c.fillRect(0,-2.5,x2-x1+6,5);c.fillStyle="#fff";c.fillRect(0,-2.5,x2-x1+6,1.5);c.restore()}
 function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
@@ -871,8 +893,8 @@ function showBan(html,cls){const e=$("ban");e.innerHTML=html;e.className="ban dg
 function showCut(t,cls){const e=$("cut");e.textContent=t;e.className="cut "+(cls||"");void e.offsetWidth;e.classList.add("go")}
 function showWho(t){const e=$("whoTag");e.textContent=t;e.classList.toggle("on",!!t)}
 function infoUI(){$("info").innerHTML=kaku>0?`<b>確変中　あと${kaku}回</b>`:"";
-  const r=$("round");r.classList.toggle("on",!!(jp&&jp.state!=="intro"&&jp.state!=="promo"));if(jp)r.innerHTML=`ROUND ${jp.round}/${S.rounds}<small>出玉 ${jp.total}</small>`;
-  $("migi").classList.toggle("on",!!jp)}
+  const r=$("round");r.classList.toggle("on",!!(jp&&jp.state!=="intro"&&jp.state!=="promo"&&jp.state!=="party"));if(jp)r.innerHTML=`ROUND ${jp.round}/${S.rounds}<small>出玉 ${jp.total}</small>`;
+  $("migi").classList.toggle("on",!!(jp&&jp.state!=="party"))}
 function showCount(){$("cBig").textContent=S.count.big;$("cSpin").textContent=S.count.spin;$("cBall").textContent=S.count.ball}
 function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>50)$("feed").lastChild.remove()}
 const fxbc=(()=>{try{return new BroadcastChannel("liveTools.fx")}catch(e){return null}})();
@@ -881,6 +903,8 @@ function fxSend(kind,who,stage,msg){if(!(ISSTREAM||document.body.classList.conta
 
 /* ================= sound (soft, never repeating faster than set gaps) ================= */
 let AC=null,NB=null;
+const SFX={};for(const k of["putyun","kakutei"]){const a=new Audio("sounds/"+k+".mp3");a.preload="auto";a.oncanplaythrough=()=>{SFX[k]=a};a.onerror=()=>{}}
+function playSfx(k){const a=SFX[k];if(!a||!vv())return false;try{a.pause();a.currentTime=0;a.volume=Math.min(1,vv()*1.3);a.play().catch(()=>{})}catch(e){return false}return true}
 function ac(){if(!AC)try{AC=new AudioContext()}catch(e){}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
 addEventListener("pointerdown",ac,{once:true});
 const vv=()=>Math.pow((+S.vol||0)/100,2);
@@ -917,17 +941,21 @@ const snd={
   vin(){if(!okS("vi",1))return;const t=AC.currentTime;[784,1047,1319,1568,2093].forEach((f,i)=>tone(f,"square",t+i*.06,.4,.05))},
   croonOut(){if(!okS("co",.5))return;tone(300,"sine",AC.currentTime,.25,.05,150)},
   putyun(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime,o=rv();
+    const own=playSfx("putyun");
     // プチュン: a sharp zap down, a click, a deep thud
-    tone(4200,"square",t,.05,.3,180,o);tone(2400,"sawtooth",t,.03,.2,300,o);noise(t,.05,.6,5000,.4,o);tone(110,"sine",t+.01,.6,.9,35,o);tone(55,"sine",t+.02,1.0,.7,28);
+    if(!own)tone(4200,"square",t,.05,.3,180,o);tone(2400,"sawtooth",t,.03,.2,300,o);noise(t,.05,.6,5000,.4,o);tone(110,"sine",t+.01,.6,.9,35,o);tone(55,"sine",t+.02,1.0,.7,28);
     tone(70,"sine",t+.45,.7,.2,160,o);   // the light line
     tone(40,"sawtooth",t+1.05,.6,.18,30);noise(t+1.05,.6,.3,180,.5,o);   // rumble on the glimpse
     for(let i=0;i<14;i++)noise(t+1.65+i*.19,.16,.08+i*.008,700+i*200,.8,o);tone(180,"sawtooth",t+1.65,2.75,.06,1800,o);   // rush
     for(let r=0;r<6;r++)tone(880,"sawtooth",t+4.5+r*.48,.4,.08,2800+r*200,o);tone(260,"triangle",t+4.4,3,.06,1300,o)},
   impact(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime,o=rv();
+    if(playSfx("kakutei")){tone(60,"sine",t,1.0,.8,26);return}
     tone(60,"sine",t,1.2,1.0,26);tone(120,"sine",t,.6,.6,40,o);noise(t,.7,.7,700,.35,o);noise(t,.15,.6,6000,.5,o);
     tone(2600,"triangle",t+.05,1.6,.12,2500,o);tone(3900,"sine",t+.05,1.8,.06,3900,o);   // キィィン
     [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,"square",t+.3+i*.065,.55,.07,0,o));[1047,1319,1568,2093].forEach(f=>tone(f,"triangle",t+.9,2.8,.06,0,o));
     for(let i=0;i<5;i++){[784,988,1175].forEach((f,k)=>tone(f*(1+i*.12),"square",t+3+i*.55+k*.06,.32,.045,0,o))}},
+  sakibare(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime,o=rv();tone(80,"sine",t,.5,.7,40,o);noise(t,.12,.4,3000,.6,o);
+    tone(600,"sawtooth",t+.05,.9,.08,3200,o);tone(1200,"square",t+.1,.8,.04,4000,o);[1319,1568,2093].forEach((f,i)=>tone(f,"triangle",t+.9+i*.08,.4,.06,0,o))},
   pyun(){if(!okS("py",.3))return;const t=AC.currentTime;noise(t,.18,.25,2500,.6);tone(500,"sine",t,.16,.12,2600);tone(1200,"triangle",t+.12,.25,.05,1800)},
   tick(){if(!okS("ti",.11))return;tone(1500,"square",AC.currentTime,.02,.012)}
 };
@@ -967,11 +995,14 @@ function render(dt){
   drawLamps(c);drawCroon(c);drawLCD(c);drawMovers(c,dt);drawTulips(c,dt);drawAtt(c,dt);
   for(const b of balls){if(b.ph==="warp")continue;const [x,y]=ballXY(b);drawBallAt(c,x,y,b.ball)}
   for(const p of parts){c.globalAlpha=Math.max(0,1-p.t/p.life);c.fillStyle=p.col;c.beginPath();if(p.coin){c.ellipse(p.x,p.y,5,5*Math.abs(Math.cos(p.t*12)),0,0,7)}else c.arc(p.x,p.y,2.2,0,7);c.fill()}c.globalAlpha=1;
+  if(spin&&spin.sb){const u=spin.t/1.7,Hh=GEO.HESO;c.save();c.globalAlpha=.45*(1-u);c.fillStyle="#000";c.fillRect(0,0,W,H);c.globalAlpha=1;
+    for(let k=0;k<3;k++){const q=(u*1.4-k*.18);if(q<=0||q>=1)continue;c.strokeStyle=`rgba(255,215,80,${(1-q)*.9})`;c.lineWidth=6*(1-q)+1;c.beginPath();c.arc(Hh.x,Hh.y,q*H*.8,0,7);c.stroke()}
+    const L=GEO.LCD;c.globalAlpha=Math.max(0,.7-u)*(.6+.4*Math.sin(spin.t*40));c.fillStyle="#ffd23f";c.fillRect(L.x1,L.y1,L.x2-L.x1,L.y2-L.y1);c.restore()}
   drawSaki();
   if(flashT>0){c.globalAlpha=Math.min(.8,flashT);c.fillStyle="#fff";c.fillRect(0,0,W,H);c.globalAlpha=1}}
 
 /* ================= board (size and parts) ================= */
-function applyBoard(){layout(S.board);balls=[];ready=[];plan=null;crBalls=[];
+function applyBoard(){layout(S.board);loadBoard();balls=[];ready=[];plan=null;crBalls=[];
   const st=$("board").style;st.setProperty("--arr",`${W}/${H}`);document.documentElement.style.setProperty("--ar",String(W/H));
   requestAnimationFrame(resize);boardStat()}
 function boardStat(){const e=$("bStat");if(!e)return;e.textContent=boardMatches()?"Blenderで作った盤面を使っています":boardImg?"この盤面用のBlenderの絵はまだありません（今は簡易の絵）":"";e.className="status "+(boardMatches()?"ok":"")}
@@ -981,17 +1012,18 @@ function exportBoard(){const o=boardExport();const blob=new Blob([JSON.stringify
 /* ================= settings UI ================= */
 function renderTests(){$("trow").innerHTML=S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${esc(BALL[r.ball]||"")}×${r.n|0}</span></button>`).join("")||'<span class="note">ギフトがありません</span>'}
 $("trow").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;ac();const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト");sendTest({gift:r.gift})});
-const doTest=a=>{if(a==="saki"){addHold("gold","テスト","saki");return}if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
+const doTest=a=>{if(a==="saki"){addHold("gold","テスト","saki");return}if(a==="sakibare"){addHold("silver","テスト","sakibare");return}if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
 $("tHold").onclick=()=>{ac();doTest("hold");sendTest({act:"hold"})};
 $("tReach").onclick=()=>{ac();doTest("reach");sendTest({act:"reach"})};
 $("tBig").onclick=()=>{ac();doTest("big");sendTest({act:"big"})};
+$("tSakibare").onclick=()=>{ac();doTest("sakibare");sendTest({act:"sakibare"})};
 $("tSaki").onclick=()=>{ac();doTest("saki");sendTest({act:"saki"})};
 $("tCroon").onclick=()=>{ac();doTest("croon");sendTest({act:"croon"})};
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).catch(()=>{})}
 addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.gift)gift(t.gift,1,"テスト");else if(t.act)doTest(t.act)});
 const opts=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${n}</option>`).join("");
-const NUMF=["sakiP","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit"];
-const LIM={sakiP:[0,100],bigN:[2,400],kakuN:[1,100],kakuP:[0,100],stN:[1,300],rounds:[1,16],hesoP:[0,100],tulP:[0,100],reachP:[0,100],croonP:[0,100],croonHit:[0,100]};
+const NUMF=["sakibareP","sakibareWin","sakiP","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit"];
+const LIM={sakibareP:[0,100],sakibareWin:[0,100],sakiP:[0,100],bigN:[2,400],kakuN:[1,100],kakuP:[0,100],stN:[1,300],rounds:[1,16],hesoP:[0,100],tulP:[0,100],reachP:[0,100],croonP:[0,100],croonHit:[0,100]};
 function renderSet(){
   $("rules").innerHTML=S.rules.map((r,i)=>`<div class="rule" data-i="${i}">
     <div><label for="rg${i}">ギフト名</label><input id="rg${i}" data-k="gift" value="${esc(r.gift)}" spellcheck="false"></div>
@@ -1033,7 +1065,7 @@ $("resetAll").onclick=()=>{const c=S.count;S={...structuredClone(DEF),count:c};s
 function modeUI(){const tt=S.mode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
 function applyBg(){document.body.classList.toggle("bg-clear",S.bg==="clear");document.body.classList.toggle("bg-green",S.bg==="green");drawBase()}
 /* sets */
-const PKEY="pachinko.presets",GKEYS=["sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","board","vol","nailSnd","bg","autoJP"];
+const PKEY=MODE==="simple"?"pachinko.simple.presets":"pachinko.presets",GKEYS=["sakibareP","sakibareWin","sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","board","vol","nailSnd","bg","autoJP"];
 let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
 const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
 function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
@@ -1048,7 +1080,7 @@ $("set").addEventListener("click",e=>{if(e.target.id==="set")$("set").classList.
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("set").classList.remove("on");document.body.classList.remove("stream");requestAnimationFrame(resize)}});
 $("streamBtn").onclick=()=>{document.body.classList.add("stream");requestAnimationFrame(resize)};
 $("board").addEventListener("dblclick",()=>{document.body.classList.toggle("stream");requestAnimationFrame(resize)});
-if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("linkAnchor"),file:"pachinko.html",get:()=>{const o={};[...SHARE,"mode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
+if(window.LiveGifts&&LiveGifts.linkUI)LiveGifts.linkUI({anchor:$("linkAnchor"),file:MODE==="simple"?"pachinko.html?mode=simple":"pachinko.html",get:()=>{const o={};[...SHARE,"mode","ws","user","auto"].forEach(k=>{if(k in S)o[k]=structuredClone(S[k])});return o},name:()=>S.preset||""});
 addEventListener("liveToolsLive",e=>{const o=e.detail;if(!o||typeof o!=="object")return;const ch=SHARE.filter(k=>k in o&&JSON.stringify(o[k])!==JSON.stringify(S[k]));if(!ch.length)return;ch.forEach(k=>S[k]=structuredClone(o[k]));S.board={...BOARD_DEF,...S.board};save();if(ch.includes("board"))applyBoard();if(ch.includes("bg"))applyBg();renderTests()});
 {const b=$("exitStream");let t=null;const show=()=>{if(!document.body.classList.contains("stream"))return;document.body.classList.add("showExit");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("showExit"),2500)};
  ["mousemove","pointerdown","touchstart"].forEach(ev=>addEventListener(ev,show,{passive:true}));b.onclick=()=>{document.body.classList.remove("stream","showExit");requestAnimationFrame(resize)}}
@@ -1074,6 +1106,8 @@ function connect(){
 $("wsBtn").onclick=()=>{ac();if(ws){wantConn=false;ws.close();return}wantConn=true;connect()};
 
 /* ================= boot ================= */
+if(MODE==="simple"){document.querySelector(".top h1").innerHTML='ギフト玉落とし（かんたん）<small>玉がヘソに入るとスロットが回る。クルーンの赤い穴でも当たり</small>';document.title="ギフト玉落とし かんたん";
+  ["kakuN","kakuP","stN","rounds","tulP","auto2","btul","bkick","barm","bslide"].forEach(id=>{const e=$(id);if(e&&e.closest(".field"))e.closest(".field").style.display="none"})}
 applyBoard();applyBg();renderTests();showCount();
 document.fonts?.ready.then(()=>drawBase());
 requestAnimationFrame(frame);
