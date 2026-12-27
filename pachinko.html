@@ -66,6 +66,12 @@ body.stream .stage{max-width:min(100vw,calc(100vh * var(--ar,.628)));padding:0}
 .round{position:absolute;left:0;right:0;top:7%;text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:6cqw;color:#fff3c4;-webkit-text-stroke:.3cqw #6a3a00;paint-order:stroke;display:none}
 .round.on{display:block}
 .round small{display:block;font-size:.6em;color:#ffe48a}
+.winner{position:absolute;left:50%;top:3%;transform:translate(-50%,-140%);display:flex;flex-direction:column;align-items:center;gap:.1em;padding:.5em 1.4em .6em;border-radius:1.2em;
+  background:linear-gradient(180deg,rgba(60,20,0,.92),rgba(20,0,0,.92));border:.5cqw solid #ffd23f;box-shadow:0 0 3cqw rgba(255,200,60,.8);color:#fff;text-align:center;transition:transform .45s cubic-bezier(.2,1.4,.4,1);z-index:4}
+.winner.on{transform:translate(-50%,0)}
+.winner .wl{font:900 2.6cqw/1 "Noto Sans JP",sans-serif;letter-spacing:.3em;color:#ffd23f}
+.winner b{font:400 6.4cqw/1.15 "Dela Gothic One",sans-serif;color:#fff6c8;text-shadow:0 0 1.5cqw #ff9a00;max-width:80cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winner .ww{font:900 3.2cqw/1.2 "Noto Sans JP",sans-serif;color:#ffb0b0}
 .whoTag{position:absolute;left:0;right:0;top:50.5%;text-align:center;font:900 3.4cqw/1.2 "Noto Sans JP",sans-serif;color:#fff;text-shadow:0 0 1cqw #000,0 0 2cqw #000;opacity:0;transition:opacity .3s}
 .whoTag.on{opacity:1}
 
@@ -127,6 +133,7 @@ body.stream.showExit .exitStream{opacity:1}
       <div class="cut" id="cut"></div>
       <div class="whoTag" id="whoTag"></div>
       <div class="migi" id="migi">右打ち→</div>
+      <div class="winner" id="winner"></div>
     </div>
   </div>
 
@@ -411,11 +418,11 @@ const DEF={
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,spin:0,ball:0}
 };
-if(MODE==="simple"){DEF.tulP=0;DEF.croonP=18;DEF.hesoP=35;HESO_PASS=true}
+if(MODE==="simple"){DEF.tulP=0;DEF.croonP=6;DEF.hesoP=35;HESO_PASS=true}
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S={...structuredClone(DEF),...(S||{})};
 if(MODE==="simple"&&!S.sameBoard){S.board={...BOARD_DEF};S.tulP=0;S.sameBoard=true}
-if(MODE==="simple"&&!S.passHeso){S.croonP=Math.max(S.croonP||0,18);S.passHeso=true}   // the easy mode uses the very same machineif(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
+if(MODE==="simple"&&!S.croonFix){S.croonP=6;S.croonFix=true}   // the easy mode uses the very same machineif(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);S.board={...BOARD_DEF,...(S.board||{})};save()}}
 const SHARE=["sakibareP","sakibareWin","sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
@@ -447,7 +454,7 @@ const attOpen=()=>!!(jp&&jp.state==="open");
 function pickWant(att){const r=Math.random()*100;
   if(att)return r<90?"att":"out";if(jp)return"out";
   let a=S.hesoP;if(r<a)return"heso";a+=S.tulP;if(r<a&&GEO.TUL.length)return"tul";a+=S.croonP;if(r<a&&GEO.CROON)return"croon";return"out"}
-const match=(r,w)=>w==="out"?!/heso|tul|croon|att/.test(r):r.includes(w);
+const match=(r,w)=>w==="out"?!/heso|tul|croon|att/.test(r):w==="heso"?r.includes("heso")&&!r.includes("croon"):r.includes(w);
 function gapNow(){return jp?.24:queue.length>40?.16:queue.length>8?.22:.3}
 function planWork(ms){
   const t0=performance.now();
@@ -461,7 +468,7 @@ function planWork(ms){
     const V=vmin(),rng=plan.side==="right"?[V+430,V+700]:[V+20,V+132];   // left shots stay on the left (stronger ones fly over the top into the right lane)
     const v=rng[0]+Math.random()*(rng[1]-rng[0]);const r=simulate(v,plan.att,plan.step);plan.tries++;
     const lane=!jp&&r.includes("|lane");   // outside a jackpot, never send a ball down the right lane (it would just slide away)
-    if(r!=="foul"&&!lane){if(match(r,plan.want)){commit(v);continue}if(plan.best==null)plan.best=v}
+    if(r!=="foul"&&!lane){if(match(r,plan.want)){commit(v);continue}if(plan.best==null&&(plan.want==="croon"||!r.includes("croon")))plan.best=v}
     if(plan.tries>=(plan.want==="out"?6:20)&&plan.best!=null){commit(plan.best)}
     else if(plan.tries>=40){commit(rng[0]+(rng[1]-rng[0])*.3)}}}
 function commit(v){ready.push({v,ball:plan.q.ball,who:plan.q.who,tag:plan.q.tag,auto:!!plan.q.auto,step:plan.step});lastLaunch=plan.step;plan=null}
@@ -517,9 +524,10 @@ function startSpin(){
   if(h.saki){sp.saki=1;sp.reach=0;reels.forEach(r=>{r.anim=null;r.v=0});snd.putyun();
     at(7.4,()=>{snd.impact()});at(.1,()=>{reels.forEach((r,i)=>{r.pos=Math.round(r.pos);stopReel(i,h.num,true)})});
     sp.end=15.2;log(`プチュン！！${h.who?"　"+h.who+"さん":""}`);return}
-  if(h.who)showWho(`${h.who}さんの玉`);
-  snd.spinStart();
-  if(h.sb){sp.sb=1;snd.sakibare();flash(.5);at(1.7,()=>{sp.sb=0})}
+  if(h.sb){sp.saki=1;sp.sbEnd=1;sp.reach=0;reels.forEach(r=>{r.anim=null;r.v=0});snd.putyun();
+    at(7.4,()=>{snd.sakibare()});
+    at(3.0,()=>{sp.saki=0;reels.forEach(r=>{r.anim=null;r.v=22});if(h.who)showWho(`${h.who}さんの玉`)})}
+  else{if(h.who)showWho(`${h.who}さんの玉`);snd.spinStart()}
   if(h.group)at(.05,()=>{groupFx();snd.group()});
   for(let k=1;k<=h.su;k++)at(k===1?.3:.5,()=>{sp.su=k;snd.su(k);if(k===5)flash(.5)});
   for(let p=1;p<=h.pseudo;p++){
@@ -549,7 +557,9 @@ function stopReel(i,num,slow){const r=reels[i];const cur=Math.ceil(r.pos);const 
   r.anim={from:r.pos,to:k,t:0,dur:slow?.9:.42};r.v=0;snd.stop(i)}
 function endSpin(){const h=spin.h;spin=null;showWho("");if(h.win){S.count.big++;showCount();save();bigWin(h,"heso")}}
 function bigWin(h,src){
-  flash(1);showBan(`${src==="croon"?"V入賞!!":"大当たり!!"}<small>${h.num}${h.num}${h.num}${h.who?"　"+esc(h.who)+"さん":""}</small>`,h.kk?"rb":"");
+  const nm=h.who||"";
+  flash(1);showBan(`${nm?`<span style="display:block;font-size:.42em;margin-bottom:.15em">${esc(nm)}さん</span>`:""}${src==="croon"?"V入賞!!":"大当たり!!"}<small>${h.num}${h.num}${h.num}</small>`,h.kk?"rb":"");
+  showWinner(nm,src==="croon"?"クルーンで大当たり！":"大当たり！");
   snd.big();log(`${src==="croon"?"クルーンV入賞！":"大当たり！"} ${h.num}${h.num}${h.num}${h.kk?"（確変）":""}${h.who?"　"+h.who+"さん":""}`);
   fxSend("big",h.who,"パチンコ",h.kk?"確変大当たり！！":"大当たり！！");
   kaku=0;
@@ -557,7 +567,7 @@ function bigWin(h,src){
   jp={round:1,state:h.promo?"promo":"intro",t:0,cnt:0,total:0,kakuhen:h.kk,who:h.who,num:h.num,promoDone:false}}
 function jpStep(dt){
   const j=jp;j.t+=dt;
-  if(j.state==="party"){if(j.t>6){jp=null}return}
+  if(j.state==="party"){if(j.t>6){jp=null;setTimeout(()=>$("winner")&&$("winner").classList.remove("on"),5000)}return}
   if(j.state==="promo"){
     if(!j.promoDone&&j.t>2.4){j.promoDone=true;j.msg="確変昇格チャンス";reels.forEach(r=>{r.anim=null;r.v=18});showCut("昇格チャンス","gold");snd.reach(3)}
     if(j.t>5.2&&!j.stopped){j.stopped=true;const up=Math.random()<.5;if(up){j.kakuhen=true;j.num=[1,3,5,7,9][Math.random()*5|0]}reels.forEach((r,i)=>stopReel(i,j.num,true));j.up=up}
@@ -568,6 +578,7 @@ function jpStep(dt){
   else if(j.state==="end"&&j.t>.4){
     if(j.kakuhen){kaku=Math.max(1,S.stN|0);showBan(`確変突入!!<small>あと${kaku}回は当たりやすい</small>`,"rb");snd.kakuhen()}
     else showBan(`おつかれさま<small>出玉 ${j.total}</small>`,"");
+    setTimeout(()=>$("winner")&&$("winner").classList.remove("on"),6000);
     log(`大当たり終了　出玉 ${j.total}`);jp=null}}
 function attEnter(b){if(!jp)return;jp.cnt++;jp.total+=15;burst(b.x,b.y,10,"#ffd23f");snd.att()}
 
@@ -731,6 +742,7 @@ function drawBallAt(c,x,y,kind,sc){const R=BR*(sc||1);
   c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.fillStyle="rgba(255,255,255,.9)";c.beginPath();c.arc(x-R*.38,y-R*.42,R*.22,0,7);c.fill()}
 function drawLamps(c){
   if(spin&&spin.saki&&spin.t<7.4)return;
+  if(spin&&spin.saki&&spin.sbEnd){for(let i=0;i<44;i++){const a=Math.PI+i/43*Math.PI,x=GEO.C.x+(GEO.RO+5)*Math.cos(a),y=GEO.C.y+(GEO.RO+5)*Math.sin(a),on=((i+Math.floor(tNow*24))%2)===0;c.beginPath();c.arc(x,y,2.6,0,7);c.fillStyle=on?"#b070ff":"rgba(255,255,255,.18)";c.fill()}return}
   const g=GEO,n=44,mode=jp||(spin&&spin.saki)?3:spin&&spin.sb?4:spin&&(spin.reach>=3||spin.allspin)?2:spin&&spin.reach?1:0;
   for(let i=0;i<n;i++){const a=Math.PI+i/(n-1)*Math.PI,x=g.C.x+(g.RO+5)*Math.cos(a),y=g.C.y+(g.RO+5)*Math.sin(a);let on,col;
     if(mode===4){on=((i+Math.floor(tNow*30))%2)===0;col="#ffd23f"}
@@ -879,6 +891,13 @@ function drawSaki(){
     if(PREM.dark){const pl=cover(PREM.dark,1.0+u*.08);figure(pl,(window.PACHI_PREMIUM||{}).rise,"dark",.55+u*.45,(1-Math.min(1,u*1.6))*H*.25,Math.min(1,u*2.5));sparks(60,"#d8b0ff",70)}
     else{c.fillStyle="#140020";c.fillRect(0,0,W,H);const bg=c.createRadialGradient(CX,CY,5,CX,CY,W*.8);bg.addColorStop(0,"#ffcf3a");bg.addColorStop(.25,"#a04000");bg.addColorStop(1,"#140020");c.globalAlpha=.4+u*.5;c.fillStyle=bg;c.fillRect(0,0,W,H);c.globalAlpha=1;figure(null,null,"dark",.4+u*.6,0,1);sparks(60,"#ffb000",90)}
     if(t>T_HIT-.25){c.globalAlpha=(t-(T_HIT-.25))/.25;c.fillStyle="#fff";c.fillRect(0,0,W,H);c.globalAlpha=1}return}
+  if(spin.sbEnd){const k=t-T_HIT,out=k>2.4?Math.min(1,(k-2.4)/.6):0;c.globalAlpha=1-out;
+    let pl=null;if(PREM.dark)pl=cover(PREM.dark,1.06-Math.min(.06,k*.03));else{const bg=c.createRadialGradient(CX,CY,10,CX,CY,W);bg.addColorStop(0,"#c8a0ff");bg.addColorStop(.35,"#4a10a0");bg.addColorStop(1,"#0a0018");c.fillStyle=bg;c.fillRect(0,0,W,H)}
+    figure(pl,(window.PACHI_PREMIUM||{}).rise,"dark",1,Math.sin(t*2.6)*2,1);sparks(70,"#d8b0ff",120);
+    const word="CHANCE!!",fs=W*.17*(1+Math.max(0,.25-k)*3);c.save();c.translate(CX,H*.76);c.rotate(-.05);c.font=`400 ${fs}px "Dela Gothic One",sans-serif`;c.textAlign="center";c.textBaseline="middle";c.lineJoin="round";
+    c.lineWidth=fs*.24;c.strokeStyle="#12003a";c.strokeText(word,0,0);c.lineWidth=fs*.1;c.strokeStyle="#c8a0ff";c.strokeText(word,0,0);
+    const tg=c.createLinearGradient(0,-fs/2,0,fs/2);tg.addColorStop(0,"#fff");tg.addColorStop(.48,"#e8d8ff");tg.addColorStop(.52,"#7a30ff");tg.addColorStop(1,"#d0b0ff");c.fillStyle=tg;c.fillText(word,0,0);c.restore();
+    if(k<.25){c.globalAlpha=(1-k/.25)*(1-out);c.fillStyle="#fff";c.fillRect(0,0,W,H)}c.globalAlpha=1;return}
   // 確定
   const out=t>T_OUT?Math.min(1,(t-T_OUT)/.7):0,k=t-T_HIT;c.globalAlpha=1-out;
   let pl=null;if(PREM.hot)pl=cover(PREM.hot,1.06-Math.min(.06,k*.02)+Math.max(0,.25-k)*.3);
@@ -902,6 +921,9 @@ function drawSaki(){
 /* ================= words on the screen ================= */
 function showBan(html,cls){const e=$("ban");e.innerHTML=html;e.className="ban dg "+(cls||"");void e.offsetWidth;e.classList.add("go")}
 function showCut(t,cls){const e=$("cut");e.textContent=t;e.className="cut "+(cls||"");void e.offsetWidth;e.classList.add("go")}
+let winT=null;
+function showWinner(nm,what){const e=$("winner");if(!e)return;e.innerHTML=`<span class="wl">WINNER</span><b>${nm?esc(nm)+"さん":"だれか"}</b><span class="ww">${esc(what)}</span>`;e.classList.add("on");clearTimeout(winT);winT=setTimeout(()=>{if(!jp)e.classList.remove("on")},12000)}
+function winnerTick(){const e=$("winner");if(e&&e.classList.contains("on")&&!jp&&!winT)e.classList.remove("on")}
 function showWho(t){const e=$("whoTag");e.textContent=t;e.classList.toggle("on",!!t)}
 function infoUI(){$("info").innerHTML=kaku>0?`<b>確変中　あと${kaku}回</b>`:"";
   const r=$("round");r.classList.toggle("on",!!(jp&&jp.state!=="intro"&&jp.state!=="promo"&&jp.state!=="party"));if(jp)r.innerHTML=`ROUND ${jp.round}/${S.rounds}<small>出玉 ${jp.total}</small>`;
@@ -965,7 +987,7 @@ const snd={
     tone(2600,"triangle",t+.05,1.6,.12,2500,o);tone(3900,"sine",t+.05,1.8,.06,3900,o);   // キィィン
     [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,"square",t+.3+i*.065,.55,.07,0,o));[1047,1319,1568,2093].forEach(f=>tone(f,"triangle",t+.9,2.8,.06,0,o));
     for(let i=0;i<5;i++){[784,988,1175].forEach((f,k)=>tone(f*(1+i*.12),"square",t+3+i*.55+k*.06,.32,.045,0,o))}},
-  sakibare(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime,o=rv();tone(80,"sine",t,.5,.7,40,o);noise(t,.12,.4,3000,.6,o);
+  sakibare(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime,o=rv();tone(60,"sine",t,.9,.8,28);tone(110,"sine",t,.5,.5,40,o);noise(t,.3,.5,800,.4,o);noise(t,.12,.4,3000,.6,o);
     tone(600,"sawtooth",t+.05,.9,.08,3200,o);tone(1200,"square",t+.1,.8,.04,4000,o);[1319,1568,2093].forEach((f,i)=>tone(f,"triangle",t+.9+i*.08,.4,.06,0,o))},
   pyun(){if(!okS("py",.3))return;const t=AC.currentTime;noise(t,.18,.25,2500,.6);tone(500,"sine",t,.16,.12,2600);tone(1200,"triangle",t+.12,.25,.05,1800)},
   tick(){if(!okS("ti",.11))return;tone(1500,"square",AC.currentTime,.02,.012)}
@@ -1007,7 +1029,7 @@ function render(dt){
   drawLamps(c);drawCroon(c);drawLCD(c);drawMovers(c,dt);drawTulips(c,dt);drawAtt(c,dt);
   for(const b of balls){if(b.ph==="warp")continue;const [x,y]=ballXY(b);drawBallAt(c,x,y,b.ball);if(b.tag&&b.who&&b.ph!=="rail")nameTag(c,x,y,b.who)}
   for(const p of parts){c.globalAlpha=Math.max(0,1-p.t/p.life);c.fillStyle=p.col;c.beginPath();if(p.coin){c.ellipse(p.x,p.y,5,5*Math.abs(Math.cos(p.t*12)),0,0,7)}else c.arc(p.x,p.y,2.2,0,7);c.fill()}c.globalAlpha=1;
-  if(spin&&spin.sb){const u=spin.t/1.7,Hh=GEO.HESO;c.save();c.globalAlpha=.45*(1-u);c.fillStyle="#000";c.fillRect(0,0,W,H);c.globalAlpha=1;
+  if(false&&spin&&spin.sb){const u=spin.t/1.7,Hh=GEO.HESO;c.save();c.globalAlpha=.45*(1-u);c.fillStyle="#000";c.fillRect(0,0,W,H);c.globalAlpha=1;
     for(let k=0;k<3;k++){const q=(u*1.4-k*.18);if(q<=0||q>=1)continue;c.strokeStyle=`rgba(255,215,80,${(1-q)*.9})`;c.lineWidth=6*(1-q)+1;c.beginPath();c.arc(Hh.x,Hh.y,q*H*.8,0,7);c.stroke()}
     const L=GEO.LCD;c.globalAlpha=Math.max(0,.7-u)*(.6+.4*Math.sin(spin.t*40));c.fillStyle="#ffd23f";c.fillRect(L.x1,L.y1,L.x2-L.x1,L.y2-L.y1);c.restore()}
   drawSaki();
