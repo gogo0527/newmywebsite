@@ -296,10 +296,10 @@ function ac(){
 addEventListener("pointerdown",()=>ac(),{once:true});
 function clack(v,f){
   if(S.sound!=="on"||!AC||AC.state!=="running")return;
-  const now=AC.currentTime;if(now-lastClack<.04)return;lastClack=now;
+  const now=AC.currentTime;if(now-lastClack<.15||v<.25)return;lastClack=now;
   const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();
-  s.buffer=noise;fl.type="bandpass";fl.frequency.value=f||2600+Math.random()*1500;fl.Q.value=5;
-  g.gain.value=(.05+.12*v)*sv()*2.2;s.connect(fl).connect(g).connect(AC.destination);s.start(now);
+  s.buffer=noise;fl.type="bandpass";fl.frequency.value=Math.min(1800,(f||2600)*.55)+Math.random()*300;fl.Q.value=1.6;
+  g.gain.value=(.02+.06*v)*sv()*2.2;s.connect(fl).connect(g).connect(AC.destination);s.start(now);
 }
 const sndLast={},SGAP={p:.9,l:.9,s:2,d:.6};   // many balls at once: the same small sound at most this often
 const sv=()=>Math.pow((S.svol??45)/100,2);
@@ -617,14 +617,14 @@ function ballStep(b,p,dt,sp,sim){
     if(d<.12*s)dip=Math.max(dip,(1-d/(.12*s))*.045*s);
     if(d<.075*s&&b.td>.3&&b.hy<=0)cap=k;
   }
-  if(!sim&&dip>.012*s&&!b.inDip)clack(.5,3000+Math.random()*800);b.inDip=dip>.012*s;
+  b.inDip=dip>.012*s;   // no click when rolling over a hole's dip (many holes = constant rattling)
   b.v.x+=ax*dt;b.v.z+=az*dt;
   b.p.x+=b.v.x*dt;b.p.z+=b.v.z*dt;
   if(b.hv||b.hy>0){b.hv-=g*dt;b.hy+=b.hv*dt;if(b.hy<=0){b.hy=0;if(b.hv<-.3*s&&!sim)clack(.4,2600);b.hv=0}}
   // a hole this ball must not take is a no-go circle: the ball can never be on top of it, it slides round the edge instead
   for(let k=0;k<p.holes.length;k++){const hl=p.holes[k];if(sim||!ban(hl))continue;const [hx,hz]=holePos(p,hl.phi),ex=b.p.x-hx,ez=b.p.z-hz,d=Math.hypot(ex,ez);
     if(d>.2*s)continue;const nx=d>1e-5?ex/d:1,nz=d>1e-5?ez/d:0,pvx=w*b.p.z,pvz=-w*b.p.x,rvx=b.v.x-pvx,rvz=b.v.z-pvz,sp=Math.hypot(rvx,rvz),inw=-(rvx*nx+rvz*nz);
-    if(sp>1.15*s){if(d<.1*s&&b.hy<=0&&inw>0){b.hv=(.38+sp/s*.12)*s;if(!sim)clack(.5,3000)}}   // fast: hops over the far rim, just clearing the hole
+    if(sp>1.15*s){if(d<.1*s&&b.hy<=0&&inw>0){b.hv=(.38+sp/s*.12)*s}}   // fast: hops over the far rim, just clearing the hole
     else if(inw>0){const f=Math.min(1,dt*5*(1-d/(.2*s)));b.v.x-=rvx*f;b.v.z-=rvz*f;   // slow: runs out of speed before the hole
       b.v.x+=-nz*Math.sign(rvx*-nz+rvz*nx||1)*.25*s*dt*(1-d/(.2*s))*4;b.v.z+=nx*Math.sign(rvx*-nz+rvz*nx||1)*.25*s*dt*(1-d/(.2*s))*4}   // and drifts along the edge
     if(d<.072*s&&b.hy<=0.001){b.p.x=hx+nx*.072*s;b.p.z=hz+nz*.072*s}}   // never sits inside it
