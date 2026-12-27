@@ -116,6 +116,7 @@ body.stream.showExit .exitStream{opacity:1}
     <div><span>打った玉</span><b id="cBall">0</b></div>
   </div>
   <div class="board" id="board">
+    <canvas id="pcv" style="z-index:3;pointer-events:none" aria-hidden="true"></canvas>
     <canvas id="cv" aria-label="パチンコ台。左のレールから玉が打ち出され、釘に当たりながら落ちていく。真ん中に3つの数字の液晶がある"></canvas>
     <div class="ov">
       <div class="info" id="info"></div>
@@ -134,6 +135,7 @@ body.stream.showExit .exitStream{opacity:1}
       <button class="tbtn red" type="button" id="tHold"><b>ヘソに入れる</b><span>液晶が1回まわる</span></button>
       <button class="tbtn red" type="button" id="tReach"><b>リーチを見る</b><span>激アツリーチ（ハズレ）</span></button>
       <button class="tbtn red" type="button" id="tBig"><b>大当たりを見る</b><span>777→右打ち→確変</span></button>
+      <button class="tbtn red" type="button" id="tSaki"><b>プチュンを見る</b><span>先バレ→大当たり確定</span></button>
       <button class="tbtn red" type="button" id="tCroon"><b>クルーンに入れる</b><span>赤い穴に入ればV入賞</span></button>
     </div>
     <p class="note">最初に入っているギフトと玉の数はサンプルです。設定から自由に変えられます。金の玉はヘソに入ると当たりやすく、虹の玉は必ずリーチになります。</p>
@@ -164,6 +166,7 @@ body.stream.showExit .exitStream{opacity:1}
       <div class="field"><label for="hesoP">玉がヘソに入る確率%</label><input id="hesoP" type="number" min="0" max="100"></div>
       <div class="field"><label for="tulP">チューリップに入る確率%</label><input id="tulP" type="number" min="0" max="100"></div>
       <div class="field"><label for="reachP">ハズレの時にリーチになる確率%</label><input id="reachP" type="number" min="0" max="100"></div>
+      <div class="field"><label for="sakiP">プチュン（先バレ・大当たり確定）になる確率%</label><input id="sakiP" type="number" min="0" max="100" step="0.1"></div>
     </div>
 
     <h3>クルーン（真ん中の下の回る皿）</h3>
@@ -390,7 +393,7 @@ const DEF={
     {gift:"Money Gun",label:"マネーガン",ball:"gold",n:10},
     {gift:"Galaxy",label:"銀河",ball:"rainbow",n:5}
   ],
-  bigN:39,kakuN:8,kakuP:50,stN:40,rounds:10,hesoP:30,tulP:10,reachP:25,croonP:6,croonHit:25,croonWin:"big",
+  sakiP:1,bigN:39,kakuN:8,kakuP:50,stN:40,rounds:10,hesoP:30,tulP:10,reachP:25,croonP:6,croonHit:25,croonWin:"big",
   vol:60,nailSnd:"0",bg:"dark",autoJP:"1",board:{...BOARD_DEF},
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,spin:0,ball:0}
@@ -399,7 +402,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S={...structuredClone(DEF),...(S||{})};if(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);S.board={...BOARD_DEF,...(S.board||{})};save()}}
-const SHARE=["rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
+const SHARE=["sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
 const BALL={silver:"銀の玉",gold:"金の玉（当たりやすい）",rainbow:"虹の玉（必ずリーチ）"};
 
 /* ================= game state ================= */
@@ -452,6 +455,8 @@ function lottery(ball,who,force){
   const inKaku=kaku>0;let p=1/Math.max(1,inKaku?S.kakuN:S.bigN);
   if(ball==="gold")p*=3;if(ball==="rainbow")p=Math.max(p*8,1/3);p=Math.min(.95,p);
   let win=Math.random()<p;if(force==="big")win=true;if(force==="reach")win=false;
+  if(force==="saki"||(!force&&Math.random()*100<(+S.sakiP||0))){   // プチュン: a jackpot announced by a blackout
+    const kk=Math.random()*100<Math.max(S.kakuP,70);return{win:true,saki:true,tier:4,col:4,show:0,who:who||"",ball,kk,num:kk?7:[2,4,6,8][Math.random()*4|0],su:0,pseudo:0,group:false,allspin:false,revive:false,slip:false,promo:false}}
   let tier=0;   // 0 none, 1 normal, 2 SP, 3 激アツ, 4 大当たり濃厚
   if(win)tier=1+wpick([8,22,40,30]);
   else if(force==="reach")tier=3;
@@ -485,6 +490,9 @@ function startSpin(){
   spin=sp;
   let t=0;const at=(dt,fn)=>{t+=dt;sp.tl.push([t,fn])};
   reels.forEach(r=>{r.anim=null;r.v=22});
+  if(h.saki){sp.saki=1;sp.reach=0;reels.forEach(r=>{r.anim=null;r.v=0});snd.putyun();
+    at(9.3,()=>{snd.impact()});at(.1,()=>{reels.forEach((r,i)=>{r.pos=Math.round(r.pos);stopReel(i,h.num,true)})});
+    sp.end=16.5;log(`プチュン！！${h.who?"　"+h.who+"さん":""}`);return}
   if(h.who)showWho(`${h.who}さんの玉`);
   snd.spinStart();
   if(h.group)at(.05,()=>{groupFx();snd.group()});
@@ -565,9 +573,12 @@ function croonBallPos(c){const Cr=GEO.CROON,k=Math.min(1,c.t/c.T),th=c.th0+c.w0*
 const cv=$("cv"),cx=cv.getContext("2d");let SC=1,DPR=1;
 let base=null;
 const BOARD=new Image();let boardImg=false;BOARD.onload=()=>{boardImg=BOARD.naturalWidth>0;drawBase();boardStat()};BOARD.onerror=()=>{boardImg=false;boardStat()};BOARD.src="pachinko_board.png";
+const CHAR=new Image();let charOK=false;CHAR.onload=()=>{charOK=CHAR.naturalWidth>0};
+const SAKI=new Image();let sakiOK=false;SAKI.onload=()=>{sakiOK=SAKI.naturalWidth>0};
+if(!window.PACHI_ATLAS||!window.PACHI_ATLAS.saki){CHAR.src="cutin_char.png";SAKI.src="saki_char.png"}
 /* moving parts rendered in Blender (same run as the board). Used whenever the files are there; otherwise drawn here */
 const SPR={},SPRLIST=Array.isArray(window.PACHI_SPRITES)?window.PACHI_SPRITES:[];
-if(window.PACHI_ATLAS){const at=new Image();at.onload=()=>{for(const k in window.PACHI_ATLAS){const [x,y,w,h]=window.PACHI_ATLAS[k];const cv2=document.createElement("canvas");cv2.width=w;cv2.height=h;cv2.getContext("2d").drawImage(at,x,y,w,h,0,0,w,h);SPR[k]=cv2}};at.src="pk_atlas.png?"+(window.PACHI_BOARD_SIG||"")}
+if(window.PACHI_ATLAS){const at=new Image();at.onload=()=>{for(const k in window.PACHI_ATLAS){const [x,y,w,h]=window.PACHI_ATLAS[k];const cv2=document.createElement("canvas");cv2.width=w;cv2.height=h;cv2.getContext("2d").drawImage(at,x,y,w,h,0,0,w,h);if(k==="saki"||k==="cutin"){(k==="saki"?SAKI:CHAR).src=cv2.toDataURL()}else SPR[k]=cv2}};at.src="pk_atlas.png?"+(window.PACHI_BOARD_SIG||"")}
 else{const F={mill:"pk_mill.png",arm:"pk_arm.png",slide:"pk_slide.png",petal:"pk_petal.png",ball:"pk_ball.png",ballG:"pk_ball_gold.png",croon:"pk_croon.png"};
  for(const k in F){if(!SPRLIST.includes(k==="ballG"?"ball":k))continue;const im=new Image();im.onload=()=>{if(im.naturalWidth)SPR[k]=im};im.src=F[k]+"?"+(window.PACHI_BOARD_SIG||"")}}
 const boardMatches=()=>boardImg&&window.PACHI_BOARD_SIG&&window.PACHI_BOARD_SIG===boardExport().sig;
@@ -687,7 +698,8 @@ function drawBallAt(c,x,y,kind,sc){const R=BR*(sc||1);
   else{g.addColorStop(0,"#ffffff");g.addColorStop(.35,"#d6dbe4");g.addColorStop(.75,"#6a7384");g.addColorStop(1,"#2a2f3a")}
   c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.fillStyle="rgba(255,255,255,.9)";c.beginPath();c.arc(x-R*.38,y-R*.42,R*.22,0,7);c.fill()}
 function drawLamps(c){
-  const g=GEO,n=44,mode=jp?3:spin&&(spin.reach>=3||spin.allspin)?2:spin&&spin.reach?1:0;
+  if(spin&&spin.saki&&spin.t<9.3)return;
+  const g=GEO,n=44,mode=jp||(spin&&spin.saki)?3:spin&&(spin.reach>=3||spin.allspin)?2:spin&&spin.reach?1:0;
   for(let i=0;i<n;i++){const a=Math.PI+i/(n-1)*Math.PI,x=g.C.x+(g.RO+5)*Math.cos(a),y=g.C.y+(g.RO+5)*Math.sin(a);let on,col;
     if(mode===3){on=((i+Math.floor(tNow*20))%3)===0;col=`hsl(${(i*20+tNow*400)%360},100%,60%)`}else if(mode===2){on=Math.floor(tNow*12)%2===0;col="#ff2850"}
     else if(mode===1){on=((i+Math.floor(tNow*14))%4)===0;col="#4ab8ff"}else{on=((i+Math.floor(tNow*5))%8)===0;col="#ffd86a"}
@@ -735,7 +747,6 @@ function groupFx(){const L=GEO.LCD;for(let i=0;i<46;i++)parts.push({x:-20-Math.r
 let flashT=0;function flash(k){flashT=Math.max(flashT,k)}
 
 /* ================= reach cut-in on the screen (character slides in: ピュン) ================= */
-const CHAR=new Image();let charOK=false;CHAR.onload=()=>{charOK=CHAR.naturalWidth>0};CHAR.src="cutin_char.png";
 let lcut=null;
 const CUTC={1:["#0a5cff","#7fd0ff","#002070"],2:["#00b45a","#8affc0","#003a1a"],3:["#e0002a","#ff8a9a","#4a000c"],4:null};
 function lcdCut(text,tier){lcut={t:0,text,tier,seed:Math.random()*1000};snd.pyun()}
@@ -775,6 +786,64 @@ function drawCut(c,x1,y1,w,h){
   // impact flash
   if(t>TI&&t<TI+.1){c.globalAlpha=(1-(t-TI)/.1)*.8;c.fillStyle="#fff";c.fillRect(x1,y1,w,h);c.globalAlpha=1}
   c.restore()}
+
+/* ================= プチュン（先バレ）: blackout → light line → silhouette → rushing panels → golden figure → 確定 ================= */
+const pcv=$("pcv"),px=pcv.getContext("2d");let pcvOn=false;
+function drawSaki(){
+  const on=!!(spin&&spin.saki);
+  if(!on){if(pcvOn){px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pcv.width,pcv.height);pcvOn=false}return}
+  if(pcv.width!==cv.width||pcv.height!==cv.height){pcv.width=cv.width;pcv.height=cv.height}
+  pcvOn=true;const c=px,t=spin.t,h=spin.h,CX=W/2,CY=H*.42;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pcv.width,pcv.height);
+  const shake=(t>9.3&&t<10.3)?(1-(t-9.3))*10:(t>2.4&&t<3.0)?3:0;
+  c.setTransform(SC,0,0,SC,SC*(Math.random()-.5)*shake,SC*(Math.random()-.5)*shake);
+  // 0-1.2: total blackout (lamps and screen off)
+  const black=t<9.3?1:Math.max(0,1-(t-9.3)/.35)*.0;
+  c.fillStyle="#000";c.globalAlpha=t<9.3?.97:Math.max(0,(15.8-t)*0)+(t<15.8?0:0);if(t<9.3)c.fillRect(-20,-20,W+40,H+40);c.globalAlpha=1;
+  if(t<1.2)return;
+  // 1.2-2.4: a thin purple line of light
+  if(t<2.4){const u=(t-1.2)/1.2,len=W*(.05+.9*Math.pow(u,1.6)),hh=1.2+u*3;const g=c.createLinearGradient(CX-len/2,0,CX+len/2,0);g.addColorStop(0,"rgba(160,60,255,0)");g.addColorStop(.5,"rgba(230,190,255,1)");g.addColorStop(1,"rgba(160,60,255,0)");
+    c.fillStyle=g;c.fillRect(CX-len/2,CY-hh/2,len,hh);const r=c.createRadialGradient(CX,CY,0,CX,CY,60+u*80);r.addColorStop(0,"rgba(200,120,255,.8)");r.addColorStop(1,"rgba(120,0,255,0)");c.fillStyle=r;c.fillRect(CX-200,CY-200,400,400);return}
+  // 2.4-3.4: a dark glimpse of the figure, backlit
+  if(t<3.4){const u=(t-2.4);c.save();c.globalAlpha=Math.sin(Math.min(1,u)*Math.PI)*.9;
+    const r=c.createRadialGradient(CX,CY,10,CX,CY,W*.6);r.addColorStop(0,"#3a0a50");r.addColorStop(1,"#000");c.fillStyle=r;c.fillRect(0,0,W,H);
+    if(sakiOK){const fh=H*.5,fw=fh*SAKI.naturalWidth/SAKI.naturalHeight;c.filter="brightness(.18) contrast(1.4)";c.drawImage(SAKI,CX-fw/2,CY-fh*.5,fw,fh);c.filter="none";
+      c.globalCompositeOperation="lighter";c.globalAlpha*=.35;c.filter="blur(6px) brightness(1.6) sepia(1) hue-rotate(230deg)";c.drawImage(SAKI,CX-fw/2-4,CY-fh*.5-3,fw,fh);c.filter="none"}
+    c.restore();return}
+  // 3.4-6.2: panels rushing toward you down a corridor
+  if(t<6.2){const u=(t-3.4)/2.8;const bg=c.createRadialGradient(CX,CY,5,CX,CY,W*.9);bg.addColorStop(0,`rgba(${120+u*120|0},40,180,1)`);bg.addColorStop(1,"#08000f");c.fillStyle=bg;c.fillRect(0,0,W,H);
+    const sp=2+u*7;for(let i=0;i<40;i++){const side=i%4,z=((i*.37+t*sp)%1),zz=1-z,sc=.06+Math.pow(z,2.2)*2.6;
+      let x=CX,y=CY;const d=W*.55*Math.pow(z,2.2)+18;if(side===0)x-=d;else if(side===1)x+=d;else if(side===2)y-=d*1.25;else y+=d*1.25;
+      x+=((i*53)%7-3)*d*.15*(side>1);y+=((i*31)%7-3)*d*.12*(side<2);
+      const pw=70*sc,ph=100*sc;c.save();c.globalAlpha=Math.min(1,z*3)*(1-Math.max(0,z-.9)*10);
+      const cg=c.createLinearGradient(x,y-ph/2,x,y+ph/2);cg.addColorStop(0,i%5===0?"#fff0a0":"#ff3b9a");cg.addColorStop(.5,i%5===0?"#d08a00":"#8a00c8");cg.addColorStop(1,i%5===0?"#ffe070":"#ff3b9a");
+      c.fillStyle=cg;c.fillRect(x-pw/2,y-ph/2,pw,ph);c.strokeStyle="#fff";c.lineWidth=Math.max(.5,2*sc);c.strokeRect(x-pw/2,y-ph/2,pw,ph);
+      c.fillStyle="rgba(255,255,255,.85)";c.beginPath();for(let k=0;k<10;k++){const a=k/10*Math.PI*2-Math.PI/2,rr=(k%2?.18:.38)*pw;c[k?"lineTo":"moveTo"](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill();c.restore()}
+    c.globalAlpha=.5;c.strokeStyle="#fff";for(let i=0;i<30;i++){const a=i/30*Math.PI*2+t,r0=(t*600+i*50)%(W*.9);c.lineWidth=1;c.beginPath();c.moveTo(CX+Math.cos(a)*r0*.2,CY+Math.sin(a)*r0*.2);c.lineTo(CX+Math.cos(a)*r0,CY+Math.sin(a)*r0);c.stroke()}c.globalAlpha=1;
+    if(t>5.9){c.globalAlpha=(t-5.9)/.3;c.fillStyle="#fff";c.fillRect(0,0,W,H);c.globalAlpha=1}return}
+  // 6.2-9.3: the golden figure rises in light
+  const rays=(n,a0,col,alpha,r)=>{c.save();c.translate(CX,CY);c.rotate(a0);for(let i=0;i<n;i++){c.rotate(Math.PI*2/n);const g=c.createLinearGradient(0,0,r,0);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");c.globalAlpha=alpha;c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(r,-r*.09);c.lineTo(r,r*.09);c.closePath();c.fill()}c.restore();c.globalAlpha=1};
+  if(t<9.3){const u=(t-6.2)/3.1;c.fillStyle="#140020";c.fillRect(0,0,W,H);
+    const bg=c.createRadialGradient(CX,CY,5,CX,CY,W*.8);bg.addColorStop(0,"#ffcf3a");bg.addColorStop(.25,"#a04000");bg.addColorStop(1,"#140020");c.globalAlpha=.4+u*.5;c.fillStyle=bg;c.fillRect(0,0,W,H);c.globalAlpha=1;
+    rays(24,t*.4,"rgba(255,230,140,.9)",.35+u*.4,W);
+    for(let i=0;i<60;i++){const a=i*2.4+t*.8,r=(i*13+t*90)%(W*.6);c.fillStyle=i%2?"#fff6c0":"#ffb000";c.globalAlpha=.8*(1-r/(W*.6));c.beginPath();c.arc(CX+Math.cos(a)*r,CY+Math.sin(a)*r*.8,1.4+(i%3),0,7);c.fill()}c.globalAlpha=1;
+    for(let k=0;k<3;k++){c.strokeStyle=`rgba(255,215,90,${.6-.15*k})`;c.lineWidth=3;c.beginPath();c.ellipse(CX,CY+H*.18,W*(.18+k*.08+u*.05),W*(.05+k*.025),0,0,7);c.stroke()}
+    if(sakiOK){const fh=H*(.2+u*.32),fw=fh*SAKI.naturalWidth/SAKI.naturalHeight,yy=CY+H*.2-fh-(1-u)*H*.05;c.save();c.shadowColor="#ffd84a";c.shadowBlur=30+u*40;c.drawImage(SAKI,CX-fw/2,yy,fw,fh);c.restore();
+      c.save();c.globalCompositeOperation="lighter";c.globalAlpha=.25+.2*Math.sin(t*12);c.drawImage(SAKI,CX-fw/2,yy,fw,fh);c.restore()}
+    if(t>9.0){c.globalAlpha=(t-9.0)/.3;c.fillStyle="#fff";c.fillRect(0,0,W,H);c.globalAlpha=1}return}
+  // 9.3-16.5: impact: 大当たり確定
+  const u=Math.min(1,(t-9.3)/.5),out=t>15.6?Math.min(1,(t-15.6)/.9):0;
+  c.globalAlpha=1-out;
+  const bg=c.createRadialGradient(CX,CY,10,CX,CY,W);bg.addColorStop(0,"#ffef8a");bg.addColorStop(.3,"#ff2030");bg.addColorStop(1,"#3a0006");c.fillStyle=bg;c.fillRect(0,0,W,H);
+  c.save();c.translate(CX,CY);for(let i=0;i<60;i++){const a=i/60*Math.PI*2,r0=(t*900+i*37)%(W*.9)+W*.1;c.strokeStyle=i%3?"rgba(255,255,255,.55)":"rgba(255,230,80,.7)";c.lineWidth=i%4?1.5:3;c.beginPath();c.moveTo(Math.cos(a)*r0*.4,Math.sin(a)*r0*.4);c.lineTo(Math.cos(a)*r0,Math.sin(a)*r0);c.stroke()}c.restore();
+  rays(16,-t*.3,"rgba(255,255,220,.8)",.45,W*1.1);
+  if(sakiOK){const pop=1+Math.max(0,.4-(t-9.3))*1.5,fh=H*.5*pop,fw=fh*SAKI.naturalWidth/SAKI.naturalHeight,yy=CY-fh*.62+Math.sin(t*3)*3;c.save();c.shadowColor="#fff2a0";c.shadowBlur=40;c.drawImage(SAKI,CX-fw/2,yy,fw,fh);c.restore()}
+  const word="大当たり確定",fs=W*.15*(1+Math.max(0,.3-(t-9.4))*3);c.save();c.translate(CX,H*.76);c.rotate(-.05);c.font=`400 ${fs}px "Dela Gothic One",sans-serif`;c.textAlign="center";c.textBaseline="middle";c.lineJoin="round";
+  c.lineWidth=fs*.26;c.strokeStyle="#300";c.strokeText(word,0,0);c.lineWidth=fs*.12;c.strokeStyle="#ffd23f";c.strokeText(word,0,0);
+  const tg=c.createLinearGradient(0,-fs/2,0,fs/2);tg.addColorStop(0,"#fff");tg.addColorStop(.48,"#ffe7a0");tg.addColorStop(.52,"#d01020");tg.addColorStop(1,"#ff7a7a");c.fillStyle=tg;c.fillText(word,0,0);
+  c.font=`400 ${fs*.5}px "Dela Gothic One",sans-serif`;c.lineWidth=fs*.1;c.strokeStyle="#300";c.strokeText("BINGO!!",0,fs*.82);c.fillStyle="#fff35a";c.fillText("BINGO!!",0,fs*.82);c.restore();
+  if(t<9.6){c.globalAlpha=(1-(t-9.3)/.3)*(1-out);c.fillStyle="#fff";c.fillRect(0,0,W,H)}
+  c.globalAlpha=1}
 
 /* ================= words on the screen ================= */
 function showBan(html,cls){const e=$("ban");e.innerHTML=html;e.className="ban dg "+(cls||"");void e.offsetWidth;e.classList.add("go")}
@@ -824,6 +893,15 @@ const snd={
   croonTense(){if(!okS("ct",.8))return;const t=AC.currentTime;for(let i=0;i<6;i++)tone(600+i*80,"square",t+i*.15,.08,.035)},
   vin(){if(!okS("vi",1))return;const t=AC.currentTime;[784,1047,1319,1568,2093].forEach((f,i)=>tone(f,"square",t+i*.06,.4,.05))},
   croonOut(){if(!okS("co",.5))return;tone(300,"sine",AC.currentTime,.25,.05,150)},
+  putyun(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime;tone(3200,"square",t,.025,.25);tone(90,"sine",t,.35,.5,40);noise(t,.06,.4,4000,.5);
+    tone(60,"sine",t+1.2,1.2,.15,140);   // the hum of the light line
+    tone(45,"sawtooth",t+2.4,.8,.12,30);noise(t+2.4,.8,.15,200,.5);   // rumble on the glimpse
+    for(let i=0;i<14;i++)noise(t+3.4+i*.2,.18,.06+i*.006,600+i*180,.8);tone(200,"sawtooth",t+3.4,2.8,.05,1600);   // rush
+    for(let r=0;r<6;r++)tone(900,"sawtooth",t+6.3+r*.45,.38,.06,2600+r*200);   // kyuin kyuin
+    tone(300,"triangle",t+6.2,3,.04,1200)},
+  impact(){if(!ac()||AC.state!=="running"||!vv())return;const t=AC.currentTime;tone(70,"sine",t,.9,.6,30);noise(t,.5,.5,900,.4);
+    [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,"square",t+.35+i*.07,.5,.05));[1047,1319,1568,2093].forEach(f=>tone(f,"triangle",t+1,2.4,.05));
+    for(let i=0;i<4;i++){[784,988,1175].forEach((f,k)=>tone(f*(1+i*.12),"square",t+3.2+i*.6+k*.06,.3,.035))}},
   pyun(){if(!okS("py",.3))return;const t=AC.currentTime;noise(t,.18,.25,2500,.6);tone(500,"sine",t,.16,.12,2600);tone(1200,"triangle",t+.12,.25,.05,1800)},
   tick(){if(!okS("ti",.11))return;tone(1500,"square",AC.currentTime,.02,.012)}
 };
@@ -863,6 +941,7 @@ function render(dt){
   drawLamps(c);drawCroon(c);drawLCD(c);drawMovers(c,dt);drawTulips(c,dt);drawAtt(c,dt);
   for(const b of balls){if(b.ph==="warp")continue;const [x,y]=ballXY(b);drawBallAt(c,x,y,b.ball)}
   for(const p of parts){c.globalAlpha=Math.max(0,1-p.t/p.life);c.fillStyle=p.col;c.beginPath();if(p.coin){c.ellipse(p.x,p.y,5,5*Math.abs(Math.cos(p.t*12)),0,0,7)}else c.arc(p.x,p.y,2.2,0,7);c.fill()}c.globalAlpha=1;
+  drawSaki();
   if(flashT>0){c.globalAlpha=Math.min(.8,flashT);c.fillStyle="#fff";c.fillRect(0,0,W,H);c.globalAlpha=1}}
 
 /* ================= board (size and parts) ================= */
@@ -876,16 +955,17 @@ function exportBoard(){const o=boardExport();const blob=new Blob([JSON.stringify
 /* ================= settings UI ================= */
 function renderTests(){$("trow").innerHTML=S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${esc(BALL[r.ball]||"")}×${r.n|0}</span></button>`).join("")||'<span class="note">ギフトがありません</span>'}
 $("trow").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;ac();const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト");sendTest({gift:r.gift})});
-const doTest=a=>{if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
+const doTest=a=>{if(a==="saki"){addHold("gold","テスト","saki");return}if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
 $("tHold").onclick=()=>{ac();doTest("hold");sendTest({act:"hold"})};
 $("tReach").onclick=()=>{ac();doTest("reach");sendTest({act:"reach"})};
 $("tBig").onclick=()=>{ac();doTest("big");sendTest({act:"big"})};
+$("tSaki").onclick=()=>{ac();doTest("saki");sendTest({act:"saki"})};
 $("tCroon").onclick=()=>{ac();doTest("croon");sendTest({act:"croon"})};
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).catch(()=>{})}
 addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.gift)gift(t.gift,1,"テスト");else if(t.act)doTest(t.act)});
 const opts=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${n}</option>`).join("");
-const NUMF=["bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit"];
-const LIM={bigN:[2,400],kakuN:[1,100],kakuP:[0,100],stN:[1,300],rounds:[1,16],hesoP:[0,100],tulP:[0,100],reachP:[0,100],croonP:[0,100],croonHit:[0,100]};
+const NUMF=["sakiP","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit"];
+const LIM={sakiP:[0,100],bigN:[2,400],kakuN:[1,100],kakuP:[0,100],stN:[1,300],rounds:[1,16],hesoP:[0,100],tulP:[0,100],reachP:[0,100],croonP:[0,100],croonHit:[0,100]};
 function renderSet(){
   $("rules").innerHTML=S.rules.map((r,i)=>`<div class="rule" data-i="${i}">
     <div><label for="rg${i}">ギフト名</label><input id="rg${i}" data-k="gift" value="${esc(r.gift)}" spellcheck="false"></div>
@@ -927,7 +1007,7 @@ $("resetAll").onclick=()=>{const c=S.count;S={...structuredClone(DEF),count:c};s
 function modeUI(){const tt=S.mode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
 function applyBg(){document.body.classList.toggle("bg-clear",S.bg==="clear");document.body.classList.toggle("bg-green",S.bg==="green");drawBase()}
 /* sets */
-const PKEY="pachinko.presets",GKEYS=["rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","board","vol","nailSnd","bg","autoJP"];
+const PKEY="pachinko.presets",GKEYS=["sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","board","vol","nailSnd","bg","autoJP"];
 let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
 const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
 function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
