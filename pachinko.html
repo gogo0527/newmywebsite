@@ -146,6 +146,7 @@ body.stream.showExit .exitStream{opacity:1}
       <button class="tbtn red" type="button" id="tBig"><b>大当たりを見る</b><span>777→右打ち→確変</span></button>
       <button class="tbtn red" type="button" id="tSakibare"><b>先バレを見る</b><span>金のリング→激アツリーチ</span></button>
       <button class="tbtn red" type="button" id="tSaki"><b>プチュンを見る</b><span>大当たり確定</span></button>
+      <button class="tbtn" type="button" id="tStop" style="background:#333;border-color:#888"><b>■ 演出を止める</b><span>テスト中の演出・大当たりを全部止める</span></button>
       <button class="tbtn red" type="button" id="tCroon"><b>クルーンに入れる</b><span>赤い穴に入ればV入賞</span></button>
     </div>
     <p class="note">最初に入っているギフトと玉の数はサンプルです。設定から自由に変えられます。金の玉はヘソに入ると当たりやすく、虹の玉は必ずリーチになります。</p>
@@ -508,7 +509,7 @@ function lottery(ball,who,force){
     allspin:!sb&&win&&Math.random()<.05,revive:win&&tier>=2&&Math.random()<.18,slip:!win&&tier>=3&&Math.random()<.25,promo:MODE!=="simple"&&win&&!kk&&Math.random()<.4}}
 function addHold(ball,who,force){
   if(holds.length>=4){log("保留がいっぱい（入賞ムダ）");return false}
-  const h=lottery(ball,who,force);if(force==="gold"){h.col=4;h.show=4}
+  const h=lottery(ball,who,force);if(who==="テスト")h.test=1;if(force==="gold"){h.col=4;h.show=4}
   holds.push(h);snd.heso();return true}
 
 /* ================= the spin (reels, notices, reaches) ================= */
@@ -568,7 +569,7 @@ function bigWin(h,src){
   fxSend("big",h.who,"パチンコ",h.kk?"確変大当たり！！":"大当たり！！");
   kaku=0;
   if(MODE==="simple"){jp={state:"party",t:0,total:0,round:0,who:h.who};for(let i=0;i<6;i++)setTimeout(()=>burst(W*(.2+Math.random()*.6),H*(.2+Math.random()*.5),40,["#ffd23f","#ff2850","#3dff7a","#3aa0ff"][i%4]),i*450);return}
-  jp={round:1,state:h.promo?"promo":"intro",t:0,cnt:0,total:0,kakuhen:h.kk,who:h.who,num:h.num,promoDone:false}}
+  jp={round:1,state:h.promo?"promo":"intro",t:0,cnt:0,total:0,kakuhen:h.kk,who:h.who,num:h.num,promoDone:false,test:!!h.test}}
 function jpStep(dt){
   const j=jp;j.t+=dt;
   if(j.state==="party"){if(j.t>6){jp=null;setTimeout(()=>$("winner")&&$("winner").classList.remove("on"),5000)}return}
@@ -577,10 +578,10 @@ function jpStep(dt){
     if(j.t>5.2&&!j.stopped){j.stopped=true;const up=Math.random()<.5;if(up){j.kakuhen=true;j.num=[1,3,5,7,9][Math.random()*5|0]}reels.forEach((r,i)=>stopReel(i,j.num,true));j.up=up}
     if(j.t>6.6){if(j.up){showBan("確変昇格!!","rb");snd.kakuhen()}else showBan("通常大当たり","");j.state="intro";j.t=1.2}}
   else if(j.state==="intro"&&j.t>2.8){j.state="open";j.t=0;j.cnt=0;snd.round()}
-  else if(j.state==="open"){if(j.cnt>=9||j.t>8){j.state=j.round>=S.rounds?"end":"gap";j.t=0}}
+  else if(j.state==="open"){if(j.cnt>=9||j.t>8){j.state=j.round>=(j.test?1:S.rounds)?"end":"gap";j.t=0}}
   else if(j.state==="gap"&&j.t>1.2){j.round++;j.state="open";j.t=0;j.cnt=0;snd.round()}
   else if(j.state==="end"&&j.t>.4){
-    if(j.kakuhen){kaku=Math.max(1,S.stN|0);showBan(`確変突入!!<small>あと${kaku}回は当たりやすい</small>`,"rb");snd.kakuhen()}
+    if(j.kakuhen&&!j.test){kaku=Math.max(1,S.stN|0);showBan(`確変突入!!<small>あと${kaku}回は当たりやすい</small>`,"rb");snd.kakuhen()}
     else showBan(`おつかれさま<small>出玉 ${j.total}</small>`,"");
     setTimeout(()=>$("winner")&&$("winner").classList.remove("on"),6000);
     log(`大当たり終了　出玉 ${j.total}`);jp=null}}
@@ -1060,12 +1061,17 @@ function exportBoard(){const o=boardExport();const blob=new Blob([JSON.stringify
 /* ================= settings UI ================= */
 function renderTests(){$("trow").innerHTML=S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${esc(BALL[r.ball]||"")}×${r.n|0}</span></button>`).join("")||'<span class="note">ギフトがありません</span>'}
 $("trow").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;ac();const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト");sendTest({gift:r.gift})});
-const doTest=a=>{if(a==="saki"){addHold("gold","テスト","saki");return}if(a==="sakibare"){addHold("silver","テスト","sakibare");return}if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
+function stopAll(){spin=null;jp=null;kaku=0;holds.length=0;crBalls=[];balls=balls.filter(b=>!b.auto);lcut=null;
+  $("ban").classList.remove("go");
+  $("winner")&&$("winner").classList.remove("on");showWho("");reels.forEach(r=>{r.anim=null;r.v=0;r.pos=Math.round(r.pos)});
+  log("演出を止めた")}
+const doTest=a=>{if(a==="stop"){stopAll();return}if(a==="saki"){addHold("gold","テスト","saki");return}if(a==="sakibare"){addHold("silver","テスト","sakibare");return}if(a==="hold")addHold("silver","テスト");else if(a==="reach")addHold("silver","テスト","reach");else if(a==="big")addHold("gold","テスト","big");else if(a==="croon")croonEnter("silver","テスト","win")};
 $("tHold").onclick=()=>{ac();doTest("hold");sendTest({act:"hold"})};
 $("tReach").onclick=()=>{ac();doTest("reach");sendTest({act:"reach"})};
 $("tBig").onclick=()=>{ac();doTest("big");sendTest({act:"big"})};
 $("tSakibare").onclick=()=>{ac();doTest("sakibare");sendTest({act:"sakibare"})};
 $("tSaki").onclick=()=>{ac();doTest("saki");sendTest({act:"saki"})};
+$("tStop").onclick=()=>{doTest("stop");sendTest({act:"stop"})};
 $("tCroon").onclick=()=>{ac();doTest("croon");sendTest({act:"croon"})};
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).catch(()=>{})}
 addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.gift)gift(t.gift,1,"テスト");else if(t.act)doTest(t.act)});
