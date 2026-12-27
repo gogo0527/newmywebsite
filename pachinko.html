@@ -237,6 +237,7 @@ body.stream.showExit .exitStream{opacity:1}
 /* ================= the machine (board units; 1 unit = 1 mm on the Blender board) ================= */
 const BR=5.6,NR=2.5,G=1150,DT=1/480;
 let W=540,H=860,GEO=null,NAILS=[],GRID=new Map();
+let HESO_PASS=false;   // true: a ball that goes through the heso keeps falling (it can still reach the croon)
 const gk=(i,j)=>i*4096+j;
 const BOARD_DEF={w:540,h:860,dens:1,mill:true,tul:true,kick:2,arm:2,slide:1,croon:true,lane:true};
 function buildGeo(bd){
@@ -335,6 +336,7 @@ function stepBall(b,att,t,hit){
     if(b.st>=b.T){b.ph="free";b.vx=-b.side*S0.A*k*(1.15*Math.cos(ph)+4.3*Math.sin(ph));b.vy=30;b.y+=1}
     return null}
   b.vy+=G*DT;b.x+=b.vx*DT;b.y+=b.vy*DT;
+  if(g.hasLane&&!b.inLane&&b.x>g.LANE.x&&b.y>g.LANE.y1)b.inLane=1;
   const wall=(nx,ny,e)=>{const vn=b.vx*nx+b.vy*ny;if(vn>0){b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;b.vx*=.998;b.vy*=.998}};
   if(b.y<C.y){const dx=b.x-C.x,dy=b.y-C.y,d=Math.hypot(dx,dy),a=Math.atan2(-dy,dx);
     const lim=(a>g.A_END&&a<=Math.PI+.01)?g.RI-BR:g.RL;
@@ -368,7 +370,7 @@ function stepBall(b,att,t,hit){
   if(Cr){if(Math.abs(b.x-Cr.x)<Cr.R+10&&b.y>Cr.top-14&&b.y<Cr.y+Cr.ry+10)seg(Cr.x-Cr.R+Cr.ry,Cr.y,Cr.x+Cr.R-Cr.ry,Cr.y,Cr.ry,.3)}
   if(Cr&&Math.abs(b.x-Cr.x)<Cr.R*.78&&b.y>Cr.top-9&&b.y<Cr.top+3)return"croon";
   if(b.vy>0){
-    if(Math.abs(b.x-g.HESO.x)<9&&b.y>g.HESO.y-3&&b.y<g.HESO.y+7)return"heso";
+    if(!b.hz&&Math.abs(b.x-g.HESO.x)<9&&b.y>g.HESO.y-3&&b.y<g.HESO.y+7){if(HESO_PASS){b.hz=1;return"hesoP"}return"heso"}
     for(let i=0;i<g.TUL.length;i++){const q=g.TUL[i];if(Math.abs(b.x-q.x)<8.5&&b.y>q.y-2&&b.y<q.y+7)return"tul"+i}
     if(att&&g.ATT&&b.x>g.ATT.x1+2&&b.x<g.ATT.x2-2&&b.y>g.ATT.y-4&&b.y<g.ATT.y+9)return"att";
   }
@@ -377,7 +379,8 @@ function stepBall(b,att,t,hit){
   if(sp<18){b.still=(b.still|0)+1;if(b.still>720)return"out"}else b.still=0;
   return null}
 function vmin(){const g=GEO;return Math.sqrt(2*G*(g.L1+g.RL*Math.sin(g.A_END)))}
-function simulate(v0,att,step0){const b={ph:"rail",s:0,v:v0};for(let i=0;i<480*16;i++){const r=stepBall(b,att,(step0+i)*DT);if(r&&r!=="warp")return r}return"out"}
+function simulate(v0,att,step0){const b={ph:"rail",s:0,v:v0};let ev="";
+  for(let i=0;i<480*16;i++){const r=stepBall(b,att,(step0+i)*DT);if(!r||r==="warp")continue;if(r==="hesoP"){ev+="heso>";continue}return ev+r+(b.inLane?"|lane":"")}return ev+"out"+(b.inLane?"|lane":"")}
 /* the export for the Blender board (fixed parts only) */
 function boardExport(){const g=GEO;const o={W,H,BR,NR,C:g.C,RO:g.RO,RI:g.RI,A_END:g.A_END,LCD:g.LCD,HESO:g.HESO,TUL:g.TUL,ATT:g.ATT,LANE:g.hasLane?g.LANE:null,LSEG:g.LSEG,FUN:g.FUN,ROOF:g.ROOF,PATH:g.PATH,PNAILS:g.PNAILS,KICK:g.KICK,
   STAGE:g.STAGE,WARP:g.WARP,MILLS:g.MILLS.map(m=>({x:m.x,y:m.y,r:m.r})),ARMS:g.ARMS.map(a=>({x:a.x,y:a.y,len:a.len})),SLIDE:g.SLIDE?{y:g.SLIDE.y,cx:g.SLIDE.cx,A:g.SLIDE.A,half:g.SLIDE.half}:null,
@@ -408,10 +411,11 @@ const DEF={
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,spin:0,ball:0}
 };
-if(MODE==="simple"){DEF.tulP=0;DEF.croonP=12;DEF.hesoP=35}
+if(MODE==="simple"){DEF.tulP=0;DEF.croonP=18;DEF.hesoP=35;HESO_PASS=true}
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S={...structuredClone(DEF),...(S||{})};
-if(MODE==="simple"&&!S.sameBoard){S.board={...BOARD_DEF};S.tulP=0;S.sameBoard=true}   // the easy mode uses the very same machineif(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
+if(MODE==="simple"&&!S.sameBoard){S.board={...BOARD_DEF};S.tulP=0;S.sameBoard=true}
+if(MODE==="simple"&&!S.passHeso){S.croonP=Math.max(S.croonP||0,18);S.passHeso=true}   // the easy mode uses the very same machineif(!Array.isArray(S.rules))S.rules=structuredClone(DEF.rules);S.count={...DEF.count,...(S.count||{})};S.board={...BOARD_DEF,...(S.board||{})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 {const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){Object.assign(S,c);S.board={...BOARD_DEF,...(S.board||{})};save()}}
 const SHARE=["sakibareP","sakibareWin","sakiP","rules","bigN","kakuN","kakuP","stN","rounds","hesoP","tulP","reachP","croonP","croonHit","croonWin","vol","nailSnd","bg","autoJP","board"];
@@ -435,7 +439,7 @@ function gift(name,times,who){
   const r=S.rules.find(r=>(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(r.gift,name));
   if(!r){log(`${who?who+"さん：":""}${name}（設定にないギフト）`);return}
   const n=Math.max(0,(r.n|0)*Math.max(1,times|0));
-  for(let i=0;i<Math.min(n,600);i++)if(queue.length<600)queue.push({ball:r.ball,who});
+  for(let i=0;i<Math.min(n,600);i++)if(queue.length<600)queue.push({ball:r.ball,who,tag:who&&(i===0||Math.random()<.08)?1:0});
   log(`${who?who+"さん：":""}${r.label||r.gift}×${times||1} → ${BALL[r.ball]}${n}個`)}
 
 /* ----- the shot planner: tries launch powers on the exact same physics (same clock) until one ends where the odds say ----- */
@@ -443,7 +447,7 @@ const attOpen=()=>!!(jp&&jp.state==="open");
 function pickWant(att){const r=Math.random()*100;
   if(att)return r<90?"att":"out";if(jp)return"out";
   let a=S.hesoP;if(r<a)return"heso";a+=S.tulP;if(r<a&&GEO.TUL.length)return"tul";a+=S.croonP;if(r<a&&GEO.CROON)return"croon";return"out"}
-const match=(r,w)=>w==="tul"?r.startsWith("tul"):r===w;
+const match=(r,w)=>w==="out"?!/heso|tul|croon|att/.test(r):r.includes(w);
 function gapNow(){return jp?.24:queue.length>40?.16:queue.length>8?.22:.3}
 function planWork(ms){
   const t0=performance.now();
@@ -454,12 +458,14 @@ function planWork(ms){
       const att=attOpen();plan={q,att,side:jp?"right":"left",want:pickWant(att),tries:0,best:null,step:0}}
     const minStep=Math.max(gstep+24,lastLaunch+Math.round(gapNow()/DT));
     if(plan.step<minStep){plan.step=minStep+Math.round(.25/DT);plan.tries=0;plan.best=null}
-    const V=vmin(),rng=plan.side==="right"?[V+430,V+700]:[V+25,V+300];
+    const V=vmin(),rng=plan.side==="right"?[V+430,V+700]:[V+20,V+132];   // left shots stay on the left (stronger ones fly over the top into the right lane)
     const v=rng[0]+Math.random()*(rng[1]-rng[0]);const r=simulate(v,plan.att,plan.step);plan.tries++;
-    if(r!=="foul"){if(match(r,plan.want)){commit(v);continue}if(plan.best==null||r===plan.want)plan.best=v}
-    if(plan.tries>=(plan.want==="out"?3:20)){commit(plan.best??v)}}}
-function commit(v){ready.push({v,ball:plan.q.ball,who:plan.q.who,auto:!!plan.q.auto,step:plan.step});lastLaunch=plan.step;plan=null}
-function spawn(p){balls.push({ph:"rail",s:0,v:p.v,ball:p.ball,who:p.who,auto:p.auto});if(!p.auto){S.count.ball++;showCount()}snd.launch()}
+    const lane=!jp&&r.includes("|lane");   // outside a jackpot, never send a ball down the right lane (it would just slide away)
+    if(r!=="foul"&&!lane){if(match(r,plan.want)){commit(v);continue}if(plan.best==null)plan.best=v}
+    if(plan.tries>=(plan.want==="out"?6:20)&&plan.best!=null){commit(plan.best)}
+    else if(plan.tries>=40){commit(rng[0]+(rng[1]-rng[0])*.3)}}}
+function commit(v){ready.push({v,ball:plan.q.ball,who:plan.q.who,tag:plan.q.tag,auto:!!plan.q.auto,step:plan.step});lastLaunch=plan.step;plan=null}
+function spawn(p){balls.push({ph:"rail",s:0,v:p.v,ball:p.ball,who:p.who,auto:p.auto,tag:p.tag?99:0});if(!p.auto){S.count.ball++;showCount()}snd.launch()}
 
 /* ----- lottery when a ball enters the heso (decided at entry, like a real machine) ----- */
 const wpick=w=>{let s=w.reduce((a,b)=>a+b,0),r=Math.random()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0};
@@ -574,13 +580,13 @@ function croonEnter(ball,who,force){
   const target=win?0:1+(Math.random()*2|0),T=3.4+Math.random()*1.8;
   const th0=-Math.PI/2,holeEnd=crPhi+CR_W*T+target*2*Math.PI/3;
   let d=((holeEnd-th0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+2*Math.PI*2;
-  crBalls.push({t:0,T,th0,w0:2*d/T,win,target,who:who||"",ball,drop:0});snd.croonIn()}
+  crBalls.push({t:0,T,th0,w0:2*d/T,win,target,who:who||"",ball,drop:0});snd.croonIn();if(who&&!spin)showWho(`${who}さんの玉がクルーンへ`)}
 function croonStep(dt){
   crPhi+=CR_W*dt;
   for(let i=crBalls.length-1;i>=0;i--){const c=crBalls[i];c.t+=dt;
     if(c.t>=c.T){c.drop+=dt;if(c.drop>=.35){crBalls.splice(i,1);croonDone(c)}}
     else if(c.t>c.T-1.2&&!c.tense){c.tense=1;if(c.win||Math.random()<.4)snd.croonTense()}}}
-function croonDone(c){
+function croonDone(c){if(!spin)showWho("");
   if(c.win){snd.vin();burst(GEO.CROON.x,GEO.CROON.y,40,"#ff2850");flash(.8);
     if(S.croonWin==="hold"){showBan("V入賞!!<small>金の保留GET</small>","red");addHold(c.ball,c.who,"gold")}
     else if(!jp&&!spin){const kk=Math.random()*100<S.kakuP,odd=[1,3,5,7,7,7,9],even=[2,4,6,8];const num=kk?odd[Math.random()*odd.length|0]:even[Math.random()*even.length|0];
@@ -750,7 +756,7 @@ function drawAtt(c,dt){if(!GEO.ATT)return;const g=GEO,want=attOpen()?1:0;attLid+
 function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
   if(SPR.croon){c.save();c.translate(Cr.x,Cr.y);c.scale(1,Cr.ry/Cr.R);c.rotate(crPhi);c.drawImage(SPR.croon,-Cr.R,-Cr.R,2*Cr.R,2*Cr.R);c.restore();
     c.save();c.lineWidth=1.2;c.strokeStyle="rgba(255,255,255,.5)";c.beginPath();c.ellipse(Cr.x,Cr.y-1,Cr.R-2,Cr.ry-2,0,Math.PI*1.1,Math.PI*1.9);c.stroke();c.restore();
-    for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9)}return}
+    for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9);if(b.who)nameTag(c,p.x,p.y,b.who)}return}
   c.save();
   // dish
   const dg=c.createRadialGradient(Cr.x,Cr.y-Cr.ry*.3,4,Cr.x,Cr.y,Cr.R);dg.addColorStop(0,"#5a2a8a");dg.addColorStop(.6,"#2a0f4a");dg.addColorStop(1,"#120420");
@@ -769,6 +775,8 @@ function drawCroon(c){const Cr=GEO.CROON;if(!Cr)return;
   // balls on the dish
   for(const b of crBalls){const p=croonBallPos(b);const s=b.t>=b.T?Math.max(.1,1-b.drop/.35):1;drawBallAt(c,p.x,p.y,b.ball,s*.9)}
   c.restore()}
+function nameTag(c,x,y,who){const t=who.length>10?who.slice(0,10)+"…":who;c.save();c.font='900 11px "Noto Sans JP",sans-serif';const w=c.measureText(t).width+12;
+  c.fillStyle="rgba(0,0,0,.7)";rr(c,x-w/2,y-BR-21,w,16,8);c.fill();c.strokeStyle="rgba(255,215,90,.95)";c.lineWidth=1.2;c.stroke();c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(t,x,y-BR-13);c.restore()}
 function burst(x,y,n,col){for(let i=0;i<n;i++){const a=Math.random()*7,s=60+Math.random()*220;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,t:0,life:.5+Math.random()*.5,col})}}
 function groupFx(){const L=GEO.LCD;for(let i=0;i<46;i++)parts.push({x:-20-Math.random()*120,y:L.y1+Math.random()*(L.y2-L.y1),vx:420+Math.random()*260,vy:-60+Math.random()*120,t:0,life:1.6,col:"#ffd23f",coin:1,g:0})}
 let flashT=0;function flash(k){flashT=Math.max(flashT,k)}
@@ -974,6 +982,7 @@ function frame(ts){
     const t=gstep*DT;
     for(let i=balls.length-1;i>=0;i--){const b=balls[i];const r=stepBall(b,att,t,snd.nail);if(!r)continue;
       if(r==="warp"){snd.warp();continue}
+      if(r==="hesoP"){burst(b.x,b.y,14,HOLDC[1]);addHold(b.ball,b.who);if(b.who&&Math.random()<.5)b.tag=Math.max(b.tag||0,2.5);continue}
       balls.splice(i,1);
       if(r==="heso"){burst(b.x,b.y,14,HOLDC[1]);addHold(b.ball,b.who)}
       else if(r.startsWith("tul")){const k=+r[3];tulOpen[k]=.9;burst(b.x,b.y,8,"#ff6a9a");snd.tul()}
@@ -996,7 +1005,7 @@ function render(dt){
   const c=cx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(base)c.drawImage(base,0,0);
   c.setTransform(SC,0,0,SC,0,0);
   drawLamps(c);drawCroon(c);drawLCD(c);drawMovers(c,dt);drawTulips(c,dt);drawAtt(c,dt);
-  for(const b of balls){if(b.ph==="warp")continue;const [x,y]=ballXY(b);drawBallAt(c,x,y,b.ball)}
+  for(const b of balls){if(b.ph==="warp")continue;const [x,y]=ballXY(b);drawBallAt(c,x,y,b.ball);if(b.tag&&b.who&&b.ph!=="rail")nameTag(c,x,y,b.who)}
   for(const p of parts){c.globalAlpha=Math.max(0,1-p.t/p.life);c.fillStyle=p.col;c.beginPath();if(p.coin){c.ellipse(p.x,p.y,5,5*Math.abs(Math.cos(p.t*12)),0,0,7)}else c.arc(p.x,p.y,2.2,0,7);c.fill()}c.globalAlpha=1;
   if(spin&&spin.sb){const u=spin.t/1.7,Hh=GEO.HESO;c.save();c.globalAlpha=.45*(1-u);c.fillStyle="#000";c.fillRect(0,0,W,H);c.globalAlpha=1;
     for(let k=0;k<3;k++){const q=(u*1.4-k*.18);if(q<=0||q>=1)continue;c.strokeStyle=`rgba(255,215,80,${(1-q)*.9})`;c.lineWidth=6*(1-q)+1;c.beginPath();c.arc(Hh.x,Hh.y,q*H*.8,0,7);c.stroke()}
