@@ -694,7 +694,7 @@ let tScale=1,beatT=0,physAcc=0;
 /* the heartbeat file (sounds/heartbeat.mp3 in the 配信ツール folder) loops while a ball is on the FINAL disc */
 const HB=new Audio("sounds/heartbeat.mp3");HB.loop=true;HB.preload="auto";let hbOk=true,hbOn=false,hbVol=0;HB.onerror=()=>{hbOk=false};
 function hbTick(dt,want){want=want&&S.sound==="on";
-  if(want&&!hbOn&&hbOk){hbOn=true;HB.currentTime=0;HB.volume=0;HB.play().catch(()=>{hbOn=false})}
+  if(want&&!hbOn&&hbOk){hbOn=true;try{HB.currentTime=0}catch(e){}HB.volume=0;const pr=HB.play();if(pr&&pr.catch)pr.catch(()=>{hbOn=false;hbOk=false})}
   hbVol+=((want?.9:0)-hbVol)*Math.min(1,dt*(want?6:3));if(hbOn){HB.volume=Math.max(0,Math.min(1,hbVol));if(!want&&hbVol<.02){HB.pause();hbOn=false}}}
 /* stage voices: sounds/voice_3rd.mp3 / sounds/voice_final.mp3 if present, otherwise the PC's Japanese voice */
 const VO={third:{file:"sounds/voice_3rd.mp3",text:"サード、ステージ！"},final:{file:"sounds/voice_final.mp3",text:"ファイナル、ステージ！"}},voT={};
@@ -703,7 +703,12 @@ function voice(k){if(S.sound!=="on")return;const now=performance.now();if(now-(v
 function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=1.02;u.pitch=.75;u.volume=1;const js=speechSynthesis.getVoices().filter(v=>/ja/i.test(v.lang));if(js.length)u.voice=js.find(v=>/Nanami|Keita|Google/i.test(v.name))||js[0];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 /* jackpot: pachinko-style rainbow strobe */
 function rainbow(){const o=$("rainbow");if(!o)return;o.classList.remove("on");void o.offsetWidth;o.classList.add("on");clearTimeout(rainbow.t);rainbow.t=setTimeout(()=>o.classList.remove("on"),5200)}
-function heartbeat(){if(S.sound!=="on"||!ac())return;const now=AC.currentTime;[0,.16].forEach((o,i)=>{const os=AC.createOscillator(),g=AC.createGain();os.type="sine";os.frequency.setValueAtTime(70,now+o);os.frequency.exponentialRampToValueAtTime(40,now+o+.12);g.gain.setValueAtTime(0,now+o);g.gain.linearRampToValueAtTime(i?.18:.25,now+o+.01);g.gain.exponentialRampToValueAtTime(.0001,now+o+.16);os.connect(g).connect(AC.destination);os.start(now+o);os.stop(now+o+.2)})}
+function heartbeat(){if(S.sound!=="on"||!ac())return;const now=AC.currentTime,V=Math.max(.35,sv()*2.2);   // "dokun": a low thump plus a mid knock so it can be heard on phone speakers too
+  [0,.2].forEach((o,i)=>{const t=now+o,k=i?.75:1;
+    const os=AC.createOscillator(),g=AC.createGain();os.type="sine";os.frequency.setValueAtTime(110,t);os.frequency.exponentialRampToValueAtTime(48,t+.14);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9*k*V,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.22);os.connect(g).connect(AC.destination);os.start(t);os.stop(t+.25);
+    const o2=AC.createOscillator(),g2=AC.createGain();o2.type="triangle";o2.frequency.setValueAtTime(220,t);o2.frequency.exponentialRampToValueAtTime(120,t+.06);
+    g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.35*k*V,t+.004);g2.gain.exponentialRampToValueAtTime(.0001,t+.09);o2.connect(g2).connect(AC.destination);o2.start(t);o2.stop(t+.1)})}
 function step(dt){
   const last=plates.length-1,finalHere=plates[last]?.si===S.stages.length-1;
   const tense=finalHere&&S.doki!==false&&balls.some(b=>b.stage===last&&b.phase==="disc"&&b.td>1.8&&b.rel<1.7&&b.nearWin<.5);
@@ -711,7 +716,7 @@ function step(dt){
   host.dataset.tense=tense?"1":"";
   const onFinal=finalHere&&balls.some(b=>b.stage===last&&(b.phase==="air"||b.phase==="disc"||b.phase==="sink"));
   hbTick(dt,onFinal);if(hbOn)HB.playbackRate=tense?1.25:1;
-  if(tense&&!hbOn){beatT-=dt;if(beatT<=0){heartbeat();beatT=.62}}else beatT=0;
+  if(tense&&(!hbOn||HB.paused||HB.readyState<2)){beatT-=dt;if(beatT<=0){heartbeat();beatT=.62}}else beatT=0;   // the file did not start (or is missing): beat ourselves
   if(finalHere)plates[last]?.holes.forEach(h=>{if(h.kind==="win"&&tense)h.fx=Math.max(h.fx,.35+.35*Math.sin(performance.now()/90))});
   dt*=tScale;
   const sp=spinSpeed();
