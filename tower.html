@@ -716,7 +716,7 @@ function step(dt){
   host.dataset.tense=tense?"1":"";
   const onFinal=finalHere&&balls.some(b=>b.stage===last&&(b.phase==="air"||b.phase==="disc"||b.phase==="sink"));
   hbTick(dt,onFinal);if(hbOn)HB.playbackRate=tense?1.25:1;
-  if(tense&&(!hbOn||HB.paused||HB.readyState<2)){beatT-=dt;if(beatT<=0){heartbeat();beatT=.62}}else beatT=0;   // the file did not start (or is missing): beat ourselves
+  if(tense){beatT-=dt;if(beatT<=0){heartbeat();beatT=.62}}else beatT=0;   // the file did not start (or is missing): beat ourselves
   if(finalHere)plates[last]?.holes.forEach(h=>{if(h.kind==="win"&&tense)h.fx=Math.max(h.fx,.35+.35*Math.sin(performance.now()/90))});
   dt*=tScale;
   const sp=spinSpeed();
