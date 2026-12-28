@@ -474,7 +474,9 @@ function chest(n){const e=emptyCells(),blocks=[];for(let r=0;r<R;r++)for(let c=0
 function addWin(d){S.wins=Math.max(0,(S.wins|0)+d);save();showWins();if(d>0&&S.wins>=S.winGoal&&S.wins-d<S.winGoal)goalT=4}
 function showWins(){$("winS").textContent=`今 ${S.wins|0} / ${S.winGoal|0}`}
 /* the big announcement in the middle of the screen */
-function announce(o){if(cutins.length>3)cutins.splice(1,cutins.length-3);cutins.push({...o,t:0,dur:o.small?1.1:1.6});if(!o.small)SND.cut()}
+function announce(o){const last=cutins[cutins.length-1];
+  if(o.key&&last&&last.key===o.key&&last.t<last.dur){last.title=o.title;last.sub=o.sub;last.t=Math.min(last.t,.25);last.pulse=1;return}
+  if(cutins.length>3)cutins.splice(1,cutins.length-3);cutins.push({...o,t:0,dur:o.small?1.1:1.6});if(!o.small)SND.cut()}
 const GIMG={};function giftImg(name){if(!name||!window.LiveGifts||!LiveGifts.img)return null;if(GIMG[name]!==undefined)return GIMG[name];const u=LiveGifts.img(name);if(!u)return GIMG[name]=null;const im=new Image();im.src=u;return GIMG[name]=im}
 function act(rule,times,who,giftName){const n=Math.max(1,(rule.n|0)*Math.max(1,times|0)),nm=who||"だれか",a=rule.act;
   if(!ACTS[a])return;
@@ -487,9 +489,11 @@ function act(rule,times,who,giftName){const n=Math.max(1,(rule.n|0)*Math.max(1,t
     case"helper":{const k=helperKind(n);title=`${HELP[k].name}が来た！`;por=k;col=HELP[k].col;sub=`${nm}さんの${giftName||"ギフト"}　${n}個こわす！`;break}
     case"fast":title="はやいツルハシ！";ic="fast";col="#7ff3ff";break;case"skate":title="ローラースケート！";ic="skate";col="#ff8fd8";break;case"tnt":title=`TNT×${n}！`;ic="tnt";col="#ff6a5a";break;
     case"rocket":title=`ロケラン×${n}！`;ic="rocket";col="#7bc96a";break;case"muscle":title="ムキムキモード!!";ic="muscle";col="#ff4b5c";break;case"winPlus":title=`ウィン＋${n}！`;col="#ffd23f";break}
-  announce({title,sub,col,por,icon:ic,evil,hard});if(evil)SND.evil(hard);else SND.help();
+  const key=a+"|"+nm+"|"+(giftName||""),merged=cutins.length&&cutins[cutins.length-1].key===key;
+  if(merged){const c=cutins[cutins.length-1];c.total=(c.total||c.n||0)+n;title=title.replace(/\d+/,c.total)}
+  announce({title,sub,col,por,icon:ic,evil,hard,key,n});if(!merged){if(evil)SND.evil(hard);else SND.help()}else if(evil)SND.drop(0);else SND.item();
   lastGift={name:giftName||"",who:nm,eff:title,col,t:0};sheetShow(rule);
-  if(hard){flash=.6;flashC="255,40,60";shake=Math.max(shake,14);for(let i=0;i<4;i++)later(i*.12,()=>bolts.push({x:rnd(.1,.9),t:0,seed:ri(1e9)}))}
+  if(hard&&!merged){flash=.6;flashC="255,40,60";shake=Math.max(shake,14);for(let i=0;i<4;i++)later(i*.12,()=>bolts.push({x:rnd(.1,.9),t:0,seed:ri(1e9)}))}
   const run=()=>{switch(a){
     case"add":addBlocks(Math.min(n,300));break;case"stone":harden(Math.min(n,300),false);break;case"iron":harden(Math.min(n,300),true);break;case"grow":grow(Math.min(n,12));break;case"jail":jail();break;
     case"winMinus":addWin(-n);SND.winDown();break;case"winPlus":addWin(n);SND.winUp();break;
@@ -497,7 +501,7 @@ function act(rule,times,who,giftName){const n=Math.max(1,(rule.n|0)*Math.max(1,t
     case"chest":chest(Math.min(n,20));break;case"dog":addDog(Math.min(n,8));break;case"helper":addHelper(helperKind(n),n);break;
     case"fast":hero.fast=Math.min(60,hero.fast+15*n);break;case"skate":hero.skate=Math.min(60,hero.skate+(+S.skateSec||8)*n);break;
     case"tnt":hero.tnt+=n;break;case"rocket":hero.rocket+=n;break;case"muscle":goMuscle(n);break}};
-  later(evil?.55:.35,run);log(`${nm}：${ACTS[a]} ×${n}`)}
+  run();log(`${nm}：${ACTS[a]} ×${n}`)}
 function gift(name,times,who){const same=window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();for(const r of S.rules)if(r.gift&&same(r.gift,name))act(r,times,who,name)}
 
 /* ===================================================================== drawing ===================================================================== */
@@ -688,11 +692,16 @@ function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正�
   ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
   ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
   ws.onerror=()=>stat("つながりませんでした。TikFinityが起動して配信につながっているか確認してください","ng");
-  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+  ws.onmessage=onTT}
+function onTT(m){let d;try{d=JSON.parse(m.data)}catch(e){return}
     for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;if(ev!=="gift"&&!(x&&x.giftName&&!ev))continue;
-      const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;if(streakable&&going)continue;
+      const streakable=x.giftType===1||x.gift?.streakable||x.streakable,going=x.repeatEnd===false||x.repeatEnd===0||x.streaking===true;
       const name=x.giftName||x.gift?.name||x.giftDetails?.giftName||x.extendedGiftInfo?.name||"",who=x.nickname||x.user?.nickname||x.uniqueId||x.user?.uniqueId||"";
-      gift(name,x.repeatCount||x.repeat_count||x.comboCount||1,who)}}}
+      const count=x.repeatCount||x.repeat_count||x.comboCount||1;
+      if(streakable){const key=(x.userId||x.uniqueId||who)+"|"+name+"|"+(x.groupId||"");const prev=STREAK.get(key)||0,delta=count-prev;
+        if(going)STREAK.set(key,count);else STREAK.delete(key);if(delta>0)gift(name,delta,who);continue}
+      gift(name,count,who)}}
+const STREAK=new Map();setInterval(()=>{if(STREAK.size>500)STREAK.clear()},60000);
 $("wsBtn").onclick=()=>{ac();if(ws){want=false;ws.close();return}want=true;connect()};
 window.__ltBusy=()=>true;
 
