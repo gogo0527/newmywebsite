@@ -437,7 +437,7 @@ function stepWorld(dt){
   for(let i=pops.length-1;i>=0;i--){pops[i].t+=dt;if(pops[i].t>.8)pops.splice(i,1)}
   for(let i=bolts.length-1;i>=0;i--){bolts[i].t+=dt;if(bolts[i].t>.35)bolts.splice(i,1)}
   if(cutins.length){const c=cutins[0];c.t+=dt;if(c.t>=c.dur)cutins.shift()}
-  if(lastGift)lastGift.t+=dt;goalT=Math.max(0,goalT-dt);
+  if(lastGift)lastGift.t+=dt;sheetTick(dt);goalT=Math.max(0,goalT-dt);
   comboT-=dt;if(comboT<=0)combo=0;
   h.fast=Math.max(0,h.fast-dt);h.skate=Math.max(0,h.skate-dt);
   if(h.mus>0){h.mus=Math.max(0,h.mus-dt);if(Math.random()<dt*16)parts.push({x:h.x+rnd(-9,9),y:h.y-22,z:0,vx:rnd(-8,8),vy:-24,vz:10,t:0,life:.5,c:"#ffb0a0",s:2,smoke:1})}
@@ -482,7 +482,7 @@ function act(rule,times,who,giftName){const n=Math.max(1,(rule.n|0)*Math.max(1,t
     case"fast":title="はやいツルハシ！";ic="fast";col="#7ff3ff";break;case"skate":title="ローラースケート！";ic="skate";col="#ff8fd8";break;case"tnt":title=`TNT×${n}！`;ic="tnt";col="#ff6a5a";break;
     case"rocket":title=`ロケラン×${n}！`;ic="rocket";col="#7bc96a";break;case"muscle":title="ムキムキモード!!";ic="muscle";col="#ff4b5c";break;case"winPlus":title=`ウィン＋${n}！`;col="#ffd23f";break}
   announce({title,sub,col,por,icon:ic,evil,hard});if(evil)SND.evil(hard);else SND.help();
-  lastGift={name:giftName||"",who:nm,eff:title,col,t:0,img:giftImg(giftName)};
+  lastGift={name:giftName||"",who:nm,eff:title,col,t:0};sheetShow(rule);
   if(hard){flash=.6;flashC="255,40,60";shake=Math.max(shake,14);for(let i=0;i<4;i++)later(i*.12,()=>bolts.push({x:rnd(.1,.9),t:0,seed:ri(1e9)}))}
   const run=()=>{switch(a){
     case"add":addBlocks(Math.min(n,300));break;case"stone":harden(Math.min(n,300),false);break;case"iron":harden(Math.min(n,300),true);break;case"grow":grow(Math.min(n,12));break;case"jail":jail();break;
@@ -580,7 +580,7 @@ function drawHUD(){g.fillStyle="#17121f";g.fillRect(0,0,W,HUDH);g.fillStyle="#2b
   // center: the last gift
   g.fillStyle="#211a2c";g.fillRect(76,4,118,48);g.fillStyle="#3a3048";g.fillRect(76,4,118,1);g.fillRect(76,4,1,48);g.fillStyle="#0e0b14";g.fillRect(193,4,1,48);g.fillRect(76,51,118,1);
   if(lastGift&&lastGift.t<1){g.fillStyle=`rgba(255,240,180,${(1-lastGift.t)*.25})`;g.fillRect(77,5,116,46)}
-  g.fillStyle="#120e18";g.fillRect(80,10,34,34);
+
   // right: items
   const slot=(x,k,on)=>{g.fillStyle=on?"#3a2f4e":"#241d2e";g.fillRect(x,6,30,30);g.fillStyle=on?"#6a5a86":"#3a3048";g.fillRect(x,6,30,1);g.fillRect(x,6,1,30);g.globalAlpha=on?1:.35;g.drawImage(icon(k),x+3,9,24,24);g.globalAlpha=1};
   slot(202,"tnt",hero.tnt>0);slot(236,"rocket",hero.rocket>0);
@@ -592,13 +592,29 @@ function drawHUD(){g.fillStyle="#17121f";g.fillRect(0,0,W,HUDH);g.fillStyle="#2b
 function drawHUDText(){const left=remaining();txt(`STAGE ${stage}`,6,10,9,"#ffe08a");txt(`のこり ${left}`,6,23,9,"#ffffff");
   const wcol=S.wins>=S.winGoal?"#ffd23f":"#7bf0a0";txt("WIN",6,39,8,"#c9b8e8");txt(`${S.wins|0}/${S.winGoal|0}`,26,39,11,wcol);
   txt(`${hero.tnt}`,229,42,7,"#ffffff","right");txt(`${hero.rocket}`,263,42,7,"#ffffff","right");
-  if(lastGift&&lastGift.t<12){const a=lastGift.t>10?(12-lastGift.t)/2:1;G.globalAlpha=a;const im=lastGift.img;if(im&&im.complete&&im.naturalWidth){G.imageSmoothingEnabled=true;G.drawImage(im,81*4,11*4,32*4,32*4);G.imageSmoothingEnabled=false}
-    else{G.fillStyle=lastGift.col;G.font=F(16);G.textAlign="center";G.fillText("🎁",97*4,28*4)}
-    const fit=(s,max)=>{G.font=F(7);let t=s;while(t.length>1&&G.measureText(t).width/4>max)t=t.slice(0,-1);return t===s?s:t+"…"};
-    txt(fit(lastGift.who,74),118,13,7,"#ffffff");txt(fit(lastGift.name||"ギフト",74),118,24,6,"#c9b8e8");txt(fit(lastGift.eff,74),118,38,7,lastGift.col);G.globalAlpha=1}
-  else{txt("ギフトで",135,22,7,"#8a7aa6","center");txt("妨害・お助け",135,34,7,"#8a7aa6","center")}
+  drawSheet();
   if(combo>=3){G.globalAlpha=clamp(comboT*2,0,1);const sz=11+Math.min(8,combo/8);txt(`${combo} COMBO`,W/2,HUDH+11,sz,combo>=30?"#ff6a5a":combo>=15?"#ffd23f":"#7ff3ff","center");G.globalAlpha=1}
   for(const p of pops){const k=p.t/.8;G.globalAlpha=1-k;txt(p.s,(WX+(sx(p.x)+shx)*Z)/4,(WY+(sy(p.y)+shy)*Z)/4-k*12,9,"#fff3b0","center");G.globalAlpha=1}}
+/* the gift cheat sheet: 3 rows at a time, paging every few seconds; a fresh gift jumps to its row and glows */
+const SHORT={add:n=>`ブロック＋${n}`,stone:n=>`石ブロック×${n}`,iron:n=>`鉄ブロック×${n}`,grow:()=>"枠が広がる",jail:()=>"牢屋",winMinus:n=>`ウィン−${n}`,chest:n=>`宝箱×${n}`,dog:()=>"ワンちゃん",
+  helper:n=>HELP[helperKind(n)].name,fast:()=>"速いツルハシ",skate:()=>"スケート",tnt:n=>`TNT×${n}`,rocket:n=>`ロケラン×${n}`,muscle:()=>"ムキムキ",winPlus:n=>`ウィン＋${n}`};
+let sheetPage=0,sheetT=0,sheetHit=null;
+function drawSheet(){const list=S.rules.filter(r=>r.gift&&ACTS[r.act]);const X0=78,Y0=5,ROWH=15.3,PER=3;
+  G.save();G.beginPath();G.rect(X0*4,Y0*4,114*4,46*4);G.clip();
+  if(!list.length){txt("ギフト早見表",135,22,7,"#8a7aa6","center");txt("設定でギフトを登録",135,34,6,"#8a7aa6","center");G.restore();return}
+  const pages=Math.ceil(list.length/PER);if(sheetPage>=pages)sheetPage=0;
+  const slideK=Math.min(1,sheetT/.35),off=(1-slideK*slideK*(3-2*slideK))*46;
+  for(let i=0;i<PER;i++){const r=list[sheetPage*PER+i];if(!r)continue;const y=Y0+1+i*ROWH+off,evil=EVIL.has(r.act),col=evil?"#ff8a96":"#8af5b0";
+    if(sheetHit&&sheetHit.r===r&&sheetHit.t<3){G.fillStyle=`rgba(255,230,140,${.35*(1-sheetHit.t/3)+.1*Math.sin(tNow*20)})`;G.fillRect(X0*4,y*4,114*4,ROWH*4)}
+    const im=giftImg(r.gift);if(im&&im.complete&&im.naturalWidth){G.imageSmoothingEnabled=true;G.drawImage(im,(X0+1)*4,(y+1)*4,13*4,13*4);G.imageSmoothingEnabled=false}
+    else{G.fillStyle="#3a3048";G.fillRect((X0+2)*4,(y+2)*4,11*4,11*4);txt("?",X0+7.5,y+7.8,7,"#c9b8e8","center")}
+    const fit=(s,sz,max)=>{G.font=F(sz);let t=s;while(t.length>1&&G.measureText(t).width/4>max)t=t.slice(0,-1);return t===s?s:t+"…"};
+    txt(fit(r.gift,5,96),X0+17,y+4.4,5,"#c9b8e8");txt(fit((evil?"▼":"▲")+SHORT[r.act](r.n|0||1),7,96),X0+17,y+11,7,col)}
+  G.restore();
+  if(pages>1){for(let p=0;p<pages&&p<12;p++){G.fillStyle=p===sheetPage?"#ffd23f":"#3a3048";G.fillRect((135-pages*2.5+p*5)*4,(Y0+47.3)*4,3*4,1*4)}}}
+function sheetTick(dt){const list=S.rules.filter(r=>r.gift&&ACTS[r.act]),pages=Math.max(1,Math.ceil(list.length/3));sheetT+=dt;if(sheetHit)sheetHit.t+=dt;
+  if(sheetT>(sheetHit&&sheetHit.t<3?4:3.5)){sheetT=0;sheetPage=(sheetPage+1)%pages}}
+function sheetShow(rule){const list=S.rules.filter(r=>r.gift&&ACTS[r.act]),i=list.indexOf(rule);if(i<0)return;const p=Math.floor(i/3);if(p!==sheetPage){sheetPage=p;sheetT=0}else sheetT=Math.min(sheetT,.35);sheetHit={r:rule,t:0}}
 function drawOverlays(){
   // the countdown
   if(state==="count"){const n=Math.ceil(cnt),f=cnt-Math.floor(cnt),sc=1+Math.max(0,f-.75)*1.6;G.save();G.translate(540,980);G.scale(sc,sc);G.translate(-540,-980);
