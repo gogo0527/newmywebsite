@@ -159,13 +159,13 @@ function spin(who,force,stage){queue.push({who:who||"",force,stage:stage||""});i
 function next(){const q=queue.shift();if(!q){cur=null;return}let res=decide(q.force==="saki"?"big":q.force==="sb"?"auto":q.force),mode=null;
   if(q.force==="saki"||(q.force!=="sb"&&res==="big"&&Math.random()*100<(+S.sakiP||0)))mode="kakutei";
   else if(q.force==="sb"||(!q.force||q.force==="auto")&&Math.random()*100<(+S.sbP||0)){mode="sb";res=Math.random()*100<(+S.sbWin||0)?"big":"reach"}
-  const tg=targets(res);cur={who:q.who,stage:q.stage,res,tg,t:0,stopAt:[1.5,2.1,res==="big"||res==="reach"||res==="win"?3.2:2.7],reach:res!=="lose",done:false,endT:0};
+  const tg=targets(res);cur={who:q.who,stage:q.stage,res,tg,t:0,stopAt:[1.5,2.1,res==="big"||res==="reach"||res==="win"?6.2:2.7],reach:res!=="lose",done:false,endT:0};
   if(cur.reach&&(res==="big"||res==="reach")&&Math.random()<.5)cur.stopAt[2]+=2.2;   // long reach for drama
   reachOn=false;msg=null;S.count.spin++;save();renderCounts();
   if(mode){cur.pre={mode,left:mode==="kakutei"?T_OUT+.7:T_HIT+3.0,hit:false};SK={t:0,saki:1,sbEnd:mode==="sb"};reels.forEach(r=>{r.state="idle"});PSND.putyun();log(mode==="kakutei"?"プチュン！（確定）":"プチュン！（先バレ）");return}
   startReels()}
 function startReels(){reels.forEach(r=>{r.state="spin";r.v=0;r.stopped=false});SND.appear();setTimeout(()=>SND.start(),200)}
-function stopReel(i){const r=reels[i],n=r.strip.length,want=cur.tg[i];let base=Math.ceil(r.pos)+2;while(r.strip[((base%n)+n)%n]!==want)base++;r.state="stop";r.t0=cur.t;r.p0=r.pos;r.p1=base;r.dur=.55}
+function stopReel(i){const r=reels[i],n=r.strip.length,want=cur.tg[i];let base=Math.ceil(r.pos)+(i===2&&reachOn?1:2);while(r.strip[((base%n)+n)%n]!==want)base++;r.state="stop";r.t0=cur.t;r.p0=r.pos;r.p1=base;r.dur=i===2&&reachOn?1.25:.55}
 const easeBack=k=>{const c=1.6;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
 function step(dt){tNow+=dt;const want=cur?1:(S.hide==="1"?0:1);showK+=(want-showK)*Math.min(1,dt*(want?7:3));if(!cur&&queue.length)next();
   flash=Math.max(0,flash-dt*1.6);
@@ -173,12 +173,12 @@ function step(dt){tNow+=dt;const want=cur?1:(S.hide==="1"?0:1);showK+=(want-show
   if(!cur)return;const c=cur;
   if(c.pre){SK.t+=dt;c.pre.left-=dt;if(!c.pre.hit&&SK.t>=T_HIT){c.pre.hit=true;c.pre.mode==="kakutei"?PSND.impact():PSND.chance()}if(c.pre.left<=0){c.pre=null;SK=null;startReels()}return}
   cur.t+=dt;
-  reels.forEach((r,i)=>{if(r.state==="spin"){r.v=Math.min(22,r.v+60*dt);if(i===2&&reachOn&&c.t>c.stopAt[1]+.3)r.v=Math.max(5,r.v-12*dt);r.pos+=r.v*dt;if(c.t>=c.stopAt[i])stopReel(i)}
+  reels.forEach((r,i)=>{if(r.state==="spin"){if(i===2&&reachOn&&c.t>c.stopAt[1]+.3)r.v=Math.max(1.6,r.v-(r.v>6?14:3)*dt);else r.v=Math.min(22,r.v+60*dt);r.pos+=r.v*dt;if(c.t>=c.stopAt[i])stopReel(i)}
     else if(r.state==="stop"){const k=Math.min(1,(c.t-r.t0)/r.dur);r.pos=r.p0+(r.p1-r.p0)*easeBack(k);if(k>=1){r.state="idle";r.pos=r.p1;r.stopped=true;SND.stop(i);flash=Math.max(flash,.15);
       if(i===1&&c.tg[0]===c.tg[1]){reachOn=true;SND.reach();msg={s:"リーチ！",col:"#ff3a5a",t:0}}
       if(i===2)finish()}}});
   if(reels.some(r=>r.state==="spin")&&tNow-lastTick>(reachOn?.11:.05)){lastTick=tNow;SND.tick()}
-  if(reachOn&&!c.done){beatT-=dt;if(beatT<=0){beatT=.55;SND.beat()}}
+  if(reachOn&&!c.done){beatT-=dt;if(beatT<=0){beatT=Math.max(.38,.8-(c.t-c.stopAt[1])*.06);SND.beat()}}
   if(c.done&&c.t>c.endT)next()}
 function finish(){const c=cur;c.done=true;reachOn=false;
   if(c.res==="big"){S.count.big++;SND.big();flash=1;flashC="255,240,200";msg={s:S.bigMsg||"大当たり！！",col:"#ffd23f",t:0,big:1};coins(160);fxSend("big",c.who,"SLOT",S.bigMsg);c.endT=c.t+5.5;log(`${c.who||"だれか"}：大当たり！`)}
