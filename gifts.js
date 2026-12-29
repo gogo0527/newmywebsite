@@ -234,7 +234,7 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
-    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すだけ。審査はなくて、この画面のまま自動で使えるようになります。支払いは使ったあと、毎月はじめにツールの画面に出る金額を払うだけです。</p>
+    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。くるちゃむが確認すると、この画面のまま自動で使えるようになります。支払いは使ったあと、毎月はじめにツールの画面に出る金額を払うだけです。</p>
       <label for="wN">お名前（配信者名）</label><input id="wN" type="text" autocomplete="nickname">
       <label for="wT">TikTok ID（@のあと）</label><input id="wT" type="text" placeholder="例：kuruchamu0001" autocomplete="off">
       <label for="wA">事務所</label><select id="wA"><option value="">選んでください</option><option>くるちゃむの事務所に所属している</option><option>ほかの事務所に所属している</option><option>事務所には入っていない</option></select>
@@ -252,8 +252,8 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
         try{localStorage.setItem(APPK,JSON.stringify(a))}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}
-      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":"準備しています"}</h2>
-      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむのPCが受け取ると、この画面が自動で切り替わって使えるようになります（ふつうは数分〜数時間）。"}</p>${renew?payBox(bad&&bad.d):""}
+      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":"確認を待っています"}</h2>
+      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):""}
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
       <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
