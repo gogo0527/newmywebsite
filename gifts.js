@@ -184,13 +184,15 @@ window.LIVE_TOOLS_VER="20261229151241";
   const AIDK="liveTools.aid",APPK="liveTools.app";
   const myAid=()=>{let a="";try{a=localStorage.getItem(AIDK)||""}catch(e){}if(!a){a=Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem(AIDK,a)}catch(e){}}return a};
   /* 新しい利用キーが届いていないか見る（申し込みの承認・毎月の更新）。届いたら自動で登録 */
-  let syncing=false;const PAYK="liveTools.pay";
+  let syncing=false;const PAYK="liveTools.pay",BILLK="liveTools.bill",PREK="liveTools.pre.";
+  const getBill=()=>{try{return JSON.parse(localStorage.getItem(BILLK)||"null")}catch(e){return null}};
   async function keySync(cur){if(syncing)return;syncing=true;try{
       const id=cur&&(cur.id||cur.t),aid=myAid();let best=null;
-      for(const o of await readDown()){if(o.k!=="key"||!o.key)continue;if(o.pay)try{localStorage.setItem(PAYK,JSON.stringify(o.pay))}catch(e){}   // only messages addressed to this browser's key can be opened at all
+      for(const o of await readDown()){if(o.k==="bill"&&o.m&&!window.__ltLicOK){try{if(o.pay)localStorage.setItem(PAYK,JSON.stringify(o.pay));const old=JSON.parse(localStorage.getItem(BILLK)||"null");if(!old||old.at<o.at)localStorage.setItem(BILLK,JSON.stringify({m:o.m,amt:+o.amt||3500,at:+o.at||Date.now()}))}catch(e){}continue}
+        if(o.k!=="key"||!o.key)continue;if(o.pay)try{localStorage.setItem(PAYK,JSON.stringify(o.pay))}catch(e){}   // only messages addressed to this browser's key can be opened at all
         const x=await check(o.key);if(x.ok&&(!best||x.d.e>best.d.e))best={...x,key:o.key}}
       if(best&&(!cur||best.d.e>cur.e||!window.__ltLicOK)){
-        try{localStorage.setItem(KEY,best.key)}catch(e){}
+        try{localStorage.setItem(KEY,best.key);localStorage.removeItem(BILLK)}catch(e){}
         if(!window.__ltLicOK){location.reload();return}
         // the key in use runs out soon: switch to the new one when it does
         const left=cur.e-Date.now();if(left<864e5)setTimeout(()=>location.reload(),Math.max(1000,left+1000))}
@@ -214,11 +216,11 @@ window.LIVE_TOOLS_VER="20261229151241";
   /* 申し込み → 承認待ち（キーが届くと自動で使えるようになる） */
   /* ===== 毎月の支払い：金額は自動で計算、払ったら「支払った」を押すだけ ===== */
   const PAIDK="liveTools.paid.";
-  function dueOf(month,id){let all={};try{all=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}const r=all[month];const d=r&&(!id||r.id===id)?+r.d||0:0;const share=Math.floor(d*.6*.2);return{d,share,total:3500+share}}
-  function payBox(L){if(!L||!L.m)return"";const due=dueOf(L.m,L.id||L.t);let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}let done=null;try{done=JSON.parse(localStorage.getItem(PAIDK+L.m)||"null")}catch(e){}
+  function dueOf(month,id){let all={};try{all=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}const r=all[month];const d=r&&(!id||r.id===id)?+r.d||0:0;const share=Math.floor(d*.6*.2);let pre=false;try{pre=!!localStorage.getItem(PREK+month)}catch(e){}return{d,share,pre,total:(pre?0:3500)+share}}
+  function payBox(L){if(!L||!L.m)return"";const due=L.first?{d:0,share:0,total:L.amt}:dueOf(L.m,L.id||L.t);let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}let done=null;try{done=JSON.parse(localStorage.getItem(PAIDK+(L.first?"first":L.m))||"null")}catch(e){}
     const mm=L.m.replace("-","年")+"月";
-    return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:10px 0;background:#1d1408"><b style="color:#ffe08a">${mm}分のお支払い</b>
-      <div style="font:900 30px/1.2 system-ui;color:#fff">${due.total.toLocaleString("ja-JP")}円</div><div style="font-size:13px;color:#cbbf9f">月額3,500円＋歩合${due.share.toLocaleString("ja-JP")}円（${due.d.toLocaleString("ja-JP")}ダイヤ×0.6×20%）</div>
+    return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:10px 0;background:#1d1408"><b style="color:#ffe08a">${L.first?"初月分のお支払い（先払い）":mm+"分のお支払い"}</b>
+      <div style="font:900 30px/1.2 system-ui;color:#fff">${due.total.toLocaleString("ja-JP")}円</div><div style="font-size:13px;color:#cbbf9f">${L.first?"今月の月額です。歩合（配信収益の20%）は来月はじめに請求されます":due.pre?"月額は先払い済み。歩合"+due.share.toLocaleString("ja-JP")+"円":"月額3,500円＋歩合"+due.share.toLocaleString("ja-JP")+"円"}${L.first?"":"（"+due.d.toLocaleString("ja-JP")+"ダイヤ×0.6×20%）"}</div>
       ${p.bank?`<p style="margin:8px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
 ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(p.paypay)}</p>`:""}
       ${!p.bank&&!p.paypay?`<p style="margin:8px 0 0;font-size:14px;color:#cbbf9f">振込先は、くるちゃむのTikTok（@kuruchamu0001）のDMで聞いてください</p>`:""}
@@ -227,14 +229,14 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
       <button id="ltPayDone" type="button" style="margin-top:10px;min-height:48px;width:100%;border:0;border-radius:12px;background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;font-weight:900;font-size:16px;cursor:pointer">払ったら押す：支払った</button><p id="ltPayMsg" style="margin:6px 0 0;font-size:13px;color:#ff9aa8"></p>`}</div>`}
   function payWire(root,L,lk){const b=root.querySelector("#ltPayDone");if(!b||!L)return;b.onclick=async()=>{const name=root.querySelector("#ltPayName").value.trim();if(!name){root.querySelector("#ltPayMsg").textContent="振込・送金したときの名前を入れてください";return}
       b.disabled=true;b.textContent="送っています…";const due=dueOf(L.m,L.id||L.t);
-      const ok=await sendUp({k:"pay",m:L.m,amt:due.total,d:due.d,name,lk:lk||window.__ltLK||"",aid:myAid(),at:Date.now()});
+      const due2=L.first?{total:L.amt,d:0}:due;const ok=await sendUp(L.first?{k:"pay",first:1,m:L.m,amt:L.amt,d:0,name,lk:"",aid:myAid(),at:Date.now()}:{k:"pay",m:L.m,amt:due2.total,d:due2.d,name,lk:lk||window.__ltLK||"",aid:myAid(),at:Date.now()});
       if(!ok){b.disabled=false;b.textContent="払ったら押す：支払った";root.querySelector("#ltPayMsg").textContent="送れませんでした。インターネットを確かめて、もう一度押してください";return}
-      try{localStorage.setItem(PAIDK+L.m,JSON.stringify({at:Date.now(),name}))}catch(e){}
+      try{localStorage.setItem(PAIDK+(L.first?"first":L.m),JSON.stringify({at:Date.now(),name}));if(L.first)localStorage.setItem(PREK+L.m,"1")}catch(e){}
       root.querySelector("#ltPayMsg").style.color="#9ff0c0";root.querySelector("#ltPayMsg").textContent="報告しました。くるちゃむが入金を確かめると、自動で使えるようになります";b.textContent="報告しました"}}
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
-    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。くるちゃむが確認すると、この画面のまま自動で使えるようになります。支払いは使ったあと、毎月はじめにツールの画面に出る金額を払うだけです。</p>
+    function form(){el.innerHTML=`<div class="bx">${dots(3,0)}<p class="st">ステップ 1 / 3</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。くるちゃむが確認すると、この画面のまま自動で使えるようになります。承認されたら、初月分の月額3,500円を先に払うと使えるようになります。2ヶ月目からは、毎月はじめにツールの画面に出る金額を払うだけです。</p>
       <label for="wN">お名前（配信者名）</label><input id="wN" type="text" autocomplete="nickname">
       <label for="wT">TikTok ID（@のあと）</label><input id="wT" type="text" placeholder="例：kuruchamu0001" autocomplete="off">
       <label for="wA">事務所</label><select id="wA"><option value="">選んでください</option><option>くるちゃむの事務所に所属している</option><option>ほかの事務所に所属している</option><option>事務所には入っていない</option></select>
@@ -251,22 +253,22 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
         const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),at:Date.now()};
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
         try{localStorage.setItem(APPK,JSON.stringify(a))}catch(e){}wait(false)}}
-    function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}
-      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":"確認を待っています"}</h2>
-      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):""}
+    function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}const bill=renew?null:getBill();el.dataset.bill=bill?"1":"";
+      el.innerHTML=`<div class="bx">${dots(3,bill?2:1)}<p class="st">ステップ ${bill?3:2} / 3</p><h2>${renew?"先月分の支払いをお願いします":bill?"承認されました！初月分を払ってください":"確認を待っています"}</h2>
+      <div class="big">${bill?"🎉":"⏳"}</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":bill?"下の金額を払って「支払った」を押してください。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面に初月分の支払いが出ます。"}</p>${renew?payBox(bad&&bad.d):bill?payBox({m:bill.m,first:true,amt:bill.amt}):""}
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
-      <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
-      ${a&&!renew?`<div class="row"><button class="sub" id="wCode" type="button" style="min-height:40px;font-size:13px">半日たっても変わらないとき：申し込みコードをコピー</button></div><p class="er" id="wCodeSt" style="color:#cbbf9f"></p>`:""}</div>`;
-      el.querySelector("#wHave").onclick=paste;if(renew)payWire(el,bad&&bad.d,window.__ltLKstored||"");
+      <p class="er ok" id="wSt">確認中…</p><div class="row">${renew||bill?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
+      ${a&&!renew&&!bill?`<div class="row"><button class="sub" id="wCode" type="button" style="min-height:40px;font-size:13px">半日たっても変わらないとき：申し込みコードをコピー</button></div><p class="er" id="wCodeSt" style="color:#cbbf9f"></p>`:""}</div>`;
+      el.querySelector("#wHave").onclick=paste;if(renew)payWire(el,bad&&bad.d,window.__ltLKstored||"");else if(bill)payWire(el,{m:bill.m,first:true,amt:bill.amt},"");
       const wc=el.querySelector("#wCode");if(wc)wc.onclick=async()=>{const code=await seal({k:"app",app:a});let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         el.querySelector("#wCodeSt").textContent=ok?"コピーしました。くるちゃむにTikTokのDMで送ってください。承認されたら利用キーが届くので「利用キーを持っている」から貼ってください":"コピーできませんでした";
         if(!ok){const t=document.createElement("textarea");t.value=code;t.style.cssText="width:100%;min-height:70px;margin-top:6px";wc.after(t);t.select()}};
       const re=el.querySelector("#wRe");if(re)re.onclick=()=>{try{localStorage.removeItem(APPK)}catch(e){}app=null;form()};
-      const tick=async()=>{const s=el.querySelector("#wSt");if(!s)return;await keySync(bad&&bad.d||null);const d=new Date();s.textContent=`まだです（${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} に確認）`};
+      const tick=async()=>{const s=el.querySelector("#wSt");if(!s)return;await keySync(bad&&bad.d||null);if(!renew&&!el.dataset.bill&&getBill()){clearInterval(t1);el.dispatchEvent(new Event("ltgone"));wait(false);return}const d=new Date();s.textContent=`まだです（${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} に確認）`};
       tick();const t1=setInterval(tick,20000);
       // send the application again now and then, in case it was missed
-      if(a&&!renew){const again=()=>sendUp({k:"app",app:{...a,again:Date.now()}});setTimeout(again,3000);setInterval(again,10*60e3)}
+      if(a&&!renew&&!bill&&!window.__ltAgain){window.__ltAgain=1;const again=()=>sendUp({k:"app",app:{...a,again:Date.now()}});setTimeout(again,3000);setInterval(again,10*60e3)}
       el.addEventListener("ltgone",()=>clearInterval(t1),{once:true})}
     function paste(){el.innerHTML=`<div class="bx"><h2>利用キーを貼る</h2><p>くるちゃむから届いた利用キーを貼り付けてください。</p><textarea id="wK" placeholder="ここに利用キー"></textarea><p class="er" id="wE"></p>
       <div class="row"><button class="go" id="wOk" type="button">登録する</button><button class="sub" id="wBack" type="button">戻る</button></div></div>`;
