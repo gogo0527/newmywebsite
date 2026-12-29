@@ -93,6 +93,12 @@ window.LIVE_TOOLS_VER="20261229151241";
     const main=document.querySelector("main")||document.body;main.parentNode.insertBefore(c,main);
     const show=r=>{$q("ltDiaNum").textContent=(r.d||0).toLocaleString("ja-JP")+" ダイヤ";$q("ltDiaSub").textContent=`ギフト${r.g||0}回・配信した日${(r.days||[]).length}日${r.t?"・記録が書き換えられています":""}（ダイヤ数は配信中に自動でくるちゃむに届きます）`};
     load().then(x=>show(x.r));addEventListener("ltDia",e=>show(e.detail));
+    {const L=window.__ltLicD||{},pmL=prevMonth(),joined=L.m&&L.m>=jst().m&&!L.prev;let paidPrev=null;try{paidPrev=JSON.parse(localStorage.getItem(PAIDK+pmL)||"null")}catch(e){}
+      const box=document.createElement("div");box.id="ltPayCard";box.style.cssText="flex:1 1 100%";
+      let hadPrev={};try{hadPrev=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}
+      if(hadPrev[pmL]&&hadPrev[pmL].id===(L.id||L.t)){box.innerHTML=payBox({m:pmL,id:L.id||L.t});payWire(box,{m:pmL,id:L.id||L.t},window.__ltLK)}
+      else{const due=dueOf(jst().m,L.id||L.t);box.innerHTML=`<div style="font-size:13px;color:#cbbf9f">今月分の見込み：<b style="color:#fff">${due.total.toLocaleString("ja-JP")}円</b>（月額3,500円＋歩合${due.share.toLocaleString("ja-JP")}円）。来月1日〜5日にここに金額が出るので、払って「支払った」を押してください</div>`}
+      c.appendChild(box)}
     const pm=prevMonth();let pall={};try{pall=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}
     if(pall[pm]&&pall[pm].id===window.__ltLicId)$q("ltRepPrev").style.display="";
     $q("ltRepPrev").onclick=async()=>{const code=await reportCode(pm);try{await navigator.clipboard.writeText(code);$q("ltRepMsg").textContent="先月の報告コードをコピーしました。くるちゃむにDMで送ってください"}catch(e){prompt("この報告コードを送ってください",code)}};
@@ -178,10 +184,10 @@ window.LIVE_TOOLS_VER="20261229151241";
   const AIDK="liveTools.aid",APPK="liveTools.app";
   const myAid=()=>{let a="";try{a=localStorage.getItem(AIDK)||""}catch(e){}if(!a){a=Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem(AIDK,a)}catch(e){}}return a};
   /* 新しい利用キーが届いていないか見る（申し込みの承認・毎月の更新）。届いたら自動で登録 */
-  let syncing=false;
+  let syncing=false;const PAYK="liveTools.pay";
   async function keySync(cur){if(syncing)return;syncing=true;try{
       const id=cur&&(cur.id||cur.t),aid=myAid();let best=null;
-      for(const o of await readDown()){if(o.k!=="key"||!o.key)continue;   // only messages addressed to this browser's key can be opened at all
+      for(const o of await readDown()){if(o.k!=="key"||!o.key)continue;if(o.pay)try{localStorage.setItem(PAYK,JSON.stringify(o.pay))}catch(e){}   // only messages addressed to this browser's key can be opened at all
         const x=await check(o.key);if(x.ok&&(!best||x.d.e>best.d.e))best={...x,key:o.key}}
       if(best&&(!cur||best.d.e>cur.e||!window.__ltLicOK)){
         try{localStorage.setItem(KEY,best.key)}catch(e){}
@@ -206,10 +212,29 @@ window.LIVE_TOOLS_VER="20261229151241";
   const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const dots=(n,i)=>`<div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}</div>`;
   /* 申し込み → 承認待ち（キーが届くと自動で使えるようになる） */
+  /* ===== 毎月の支払い：金額は自動で計算、払ったら「支払った」を押すだけ ===== */
+  const PAIDK="liveTools.paid.";
+  function dueOf(month,id){let all={};try{all=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}const r=all[month];const d=r&&(!id||r.id===id)?+r.d||0:0;const share=Math.floor(d*.6*.2);return{d,share,total:3500+share}}
+  function payBox(L){if(!L||!L.m)return"";const due=dueOf(L.m,L.id||L.t);let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}let done=null;try{done=JSON.parse(localStorage.getItem(PAIDK+L.m)||"null")}catch(e){}
+    const mm=L.m.replace("-","年")+"月";
+    return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:10px 0;background:#1d1408"><b style="color:#ffe08a">${mm}分のお支払い</b>
+      <div style="font:900 30px/1.2 system-ui;color:#fff">${due.total.toLocaleString("ja-JP")}円</div><div style="font-size:13px;color:#cbbf9f">月額3,500円＋歩合${due.share.toLocaleString("ja-JP")}円（${due.d.toLocaleString("ja-JP")}ダイヤ×0.6×20%）</div>
+      ${p.bank?`<p style="margin:8px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
+${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(p.paypay)}</p>`:""}
+      ${!p.bank&&!p.paypay?`<p style="margin:8px 0 0;font-size:14px;color:#cbbf9f">振込先は、くるちゃむのTikTok（@kuruchamu0001）のDMで聞いてください</p>`:""}
+      ${done?`<p style="margin:8px 0 0;color:#9ff0c0;font-weight:700">支払いを報告しました（${new Date(done.at).toLocaleDateString("ja-JP")}）。次の月のキーが自動で届きます</p>`:
+      `<label style="display:block;font-size:13px;color:#cbbf9f;margin:10px 0 4px" for="ltPayName">振込・送金したときの名前</label><input id="ltPayName" type="text" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #3d3550;background:#0c0a11;color:#fff;padding:0 10px;font:16px system-ui">
+      <button id="ltPayDone" type="button" style="margin-top:10px;min-height:48px;width:100%;border:0;border-radius:12px;background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;font-weight:900;font-size:16px;cursor:pointer">払ったら押す：支払った</button><p id="ltPayMsg" style="margin:6px 0 0;font-size:13px;color:#ff9aa8"></p>`}</div>`}
+  function payWire(root,L,lk){const b=root.querySelector("#ltPayDone");if(!b||!L)return;b.onclick=async()=>{const name=root.querySelector("#ltPayName").value.trim();if(!name){root.querySelector("#ltPayMsg").textContent="振込・送金したときの名前を入れてください";return}
+      b.disabled=true;b.textContent="送っています…";const due=dueOf(L.m,L.id||L.t);
+      const ok=await sendUp({k:"pay",m:L.m,amt:due.total,d:due.d,name,lk:lk||window.__ltLK||"",aid:myAid(),at:Date.now()});
+      if(!ok){b.disabled=false;b.textContent="払ったら押す：支払った";root.querySelector("#ltPayMsg").textContent="送れませんでした。インターネットを確かめて、もう一度押してください";return}
+      try{localStorage.setItem(PAIDK+L.m,JSON.stringify({at:Date.now(),name}))}catch(e){}
+      root.querySelector("#ltPayMsg").style.color="#9ff0c0";root.querySelector("#ltPayMsg").textContent="報告しました。くるちゃむのPCが受け取ると、自動で次の月のキーが届きます";b.textContent="報告しました"}}
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
-    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。承認されると、この画面のまま自動で使えるようになります。</p>
+    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すだけ。審査はなくて、この画面のまま自動で使えるようになります。支払いは使ったあと、毎月はじめにツールの画面に出る金額を払うだけです。</p>
       <label for="wN">お名前（配信者名）</label><input id="wN" type="text" autocomplete="nickname">
       <label for="wT">TikTok ID（@のあと）</label><input id="wT" type="text" placeholder="例：kuruchamu0001" autocomplete="off">
       <label for="wA">事務所</label><select id="wA"><option value="">選んでください</option><option>くるちゃむの事務所に所属している</option><option>ほかの事務所に所属している</option><option>事務所には入っていない</option></select>
@@ -227,13 +252,13 @@ window.LIVE_TOOLS_VER="20261229151241";
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
         try{localStorage.setItem(APPK,JSON.stringify(a))}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}
-      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"今月の利用キーを待っています":"承認を待っています"}</h2>
-      <div class="big">⏳</div><p>${renew?"利用キーの期限が切れました。入金が確認されると、新しいキーが自動で届きます。":"くるちゃむが申し込みを確認しています。承認されると、この画面が自動で切り替わります。"}</p>
+      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":"準備しています"}</h2>
+      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむのPCが受け取ると、この画面が自動で切り替わって使えるようになります（ふつうは数分〜数時間）。"}</p>${renew?payBox(bad&&bad.d):""}
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
       <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
-      ${a&&!renew?`<div class="row"><button class="sub" id="wCode" type="button" style="min-height:40px;font-size:13px">10分たっても変わらないとき：申し込みコードをコピー</button></div><p class="er" id="wCodeSt" style="color:#cbbf9f"></p>`:""}</div>`;
-      el.querySelector("#wHave").onclick=paste;
+      ${a&&!renew?`<div class="row"><button class="sub" id="wCode" type="button" style="min-height:40px;font-size:13px">半日たっても変わらないとき：申し込みコードをコピー</button></div><p class="er" id="wCodeSt" style="color:#cbbf9f"></p>`:""}</div>`;
+      el.querySelector("#wHave").onclick=paste;if(renew)payWire(el,bad&&bad.d,window.__ltLKstored||"");
       const wc=el.querySelector("#wCode");if(wc)wc.onclick=async()=>{const code=await seal({k:"app",app:a});let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         el.querySelector("#wCodeSt").textContent=ok?"コピーしました。くるちゃむにTikTokのDMで送ってください。承認されたら利用キーが届くので「利用キーを持っている」から貼ってください":"コピーできませんでした";
         if(!ok){const t=document.createElement("textarea");t.value=code;t.style.cssText="width:100%;min-height:70px;margin-top:6px";wc.after(t);t.select()}};
@@ -282,7 +307,7 @@ window.LIVE_TOOLS_VER="20261229151241";
       show(stream?"利用キーが登録されていません。ツールの画面でリンクを作り直してください":"ツール一覧（★まずここを開く）から始めてください。",false);return false}
     let r=null,k="";for(const c of cands){const x=await check(c);if(!r||(x.ok&&(!r.ok||x.d.e>r.d.e))){r=x;k=c}}
     await go();
-    if(!r.ok){keySync(r.d||null);if(isHubPage()&&!stream){wizard(r);return false}show(r.err,!stream);return false}
+    if(!r.ok){window.__ltLKstored=k;keySync(r.d||null);if(isHubPage()&&!stream){wizard(r);return false}show(r.err,!stream);return false}
     // a newer valid key from a link replaces an older one; an invalid one never overwrites a good one
     try{if(k!==stored){const old=stored?await check(stored):null;if(!old||!old.ok||(r.d.e>=old.d.e))localStorage.setItem(KEY,k)}}catch(e){}
     window.__ltLicOK=true;window.__ltLicD=r.d;window.__ltLK=k;window.__ltLicId=r.d.id||r.d.t;mark(r.d);hubCard();startPush(r.d);hbLoop();keySync(r.d);startGate(r.d);
