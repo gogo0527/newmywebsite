@@ -117,7 +117,7 @@ window.LIVE_TOOLS_VER="20261229151241";
     const main=document.querySelector("main")||document.body;main.parentNode.insertBefore(c,main);
     const show=r=>{$q("ltDiaNum").textContent=(r.d||0).toLocaleString("ja-JP")+" ダイヤ";$q("ltDiaSub").textContent=`ギフト${r.g||0}回・配信した日${(r.days||[]).length}日${r.t?"・記録が書き換えられています":""}（ダイヤ数は配信中に自動でくるちゃむに届きます）`};
     load().then(x=>show(x.r));addEventListener("ltDia",e=>show(e.detail));
-    {const L=window.__ltLicD||{},pmL=prevMonth(),joined=L.m&&L.m>=jst().m&&!L.prev;let paidPrev=null;try{paidPrev=JSON.parse(localStorage.getItem(PAIDK+pmL)||"null")}catch(e){}
+    if((window.__ltLicD||{}).p!=="buy"){const L=window.__ltLicD||{},pmL=prevMonth(),joined=L.m&&L.m>=jst().m&&!L.prev;let paidPrev=null;try{paidPrev=JSON.parse(localStorage.getItem(PAIDK+pmL)||"null")}catch(e){}
       const box=document.createElement("div");box.id="ltPayCard";box.style.cssText="flex:1 1 100%";
       let hadPrev={};try{hadPrev=JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){}
       if(hadPrev[pmL]&&hadPrev[pmL].id===(L.id||L.t)){box.innerHTML=payBox({m:pmL,id:L.id||L.t});payWire(box,{m:pmL,id:L.id||L.t},window.__ltLK)}
@@ -260,28 +260,34 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
-    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。初月分の月額3,500円を先に払ってから送ってください。くるちゃむが入金を確かめると、この画面のまま自動で使えるようになります。2ヶ月目からは、毎月はじめにツールの画面に出る金額を払うだけです。</p>
-      ${(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}const pp=p.paypay||"darumadaruma";return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:0 0 6px;background:#1d1408"><b style="color:#ffe08a">初月分のお支払い（先払い）</b><div style="font:900 30px/1.2 system-ui;color:#fff">3,500円</div>
+    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。プランを選んで、先に代金を払ってから送ってください。くるちゃむが入金を確かめると、この画面のまま自動で使えるようになります。</p>
+      <div role="radiogroup" aria-label="プラン" style="display:grid;gap:8px;margin:0 0 10px">
+        <label class="ck" style="border:1px solid #3d3550;border-radius:12px;padding:10px;margin:0"><input type="radio" name="wPl" value="month" checked><span><b>月額プラン</b>：月額3,500円＋配信収益の20%。最初に初月分3,500円を払い、2ヶ月目からは毎月はじめに画面に出る金額を払います</span></label>
+        <label class="ck" style="border:1px solid #3d3550;border-radius:12px;padding:10px;margin:0"><input type="radio" name="wPl" value="buy"><span><b>買い切りプラン</b>：50,000円を1回払うだけ。毎月の支払いも歩合もなし</span></label></div>
+      ${(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}const pp=p.paypay||"darumadaruma";return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:0 0 6px;background:#1d1408"><b style="color:#ffe08a" id="wPayH">初月分のお支払い（先払い）</b><div style="font:900 30px/1.2 system-ui;color:#fff" id="wPayAmt">3,500円</div>
       <p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(pp)}</p>${p.bank?`<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
-${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f">歩合（配信収益の20%）は来月はじめにツールの画面で請求されます</p></div>`})()}
+${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f" id="wPayNote">歩合（配信収益の20%）は来月はじめにツールの画面で請求されます</p></div>`})()}
       <label for="wN">お名前（配信者名）</label><input id="wN" type="text" autocomplete="nickname">
       <label for="wT">TikTok ID（@のあと）</label><input id="wT" type="text" placeholder="例：kuruchamu0001" autocomplete="off">
       <label for="wA">事務所</label><select id="wA"><option value="">選んでください</option><option>くるちゃむの事務所に所属している</option><option>ほかの事務所に所属している</option><option>事務所には入っていない</option></select>
       <label for="wS">使う配信ソフト</label><select id="wS"><option>OBS</option><option>TikTok LIVE Studio</option><option>両方</option></select>
       <label for="wP">PayPay・振込で払ったときの名前</label><input id="wP" type="text" autocomplete="off">
       <label for="wM">ひとこと（なくてもOK）</label><textarea id="wM"></textarea>
-      <label class="ck"><input id="wY" type="checkbox">初月分3,500円を払いました</label>
-      <label class="ck"><input id="wR" type="checkbox">料金（月額3,500円＋配信収益の20%）と利用のきまりに同意します</label>
+      <label class="ck"><input id="wY" type="checkbox"><span id="wYt">初月分3,500円を払いました</span></label>
+      <label class="ck"><input id="wR" type="checkbox">選んだプランの料金と利用規約に同意します</label>
       <label class="ck"><input id="wG" type="checkbox">18歳以上です／または18歳未満で、保護者の同意をもらっています</label>
       <p class="er" id="wE"></p><div class="row"><button class="go" id="wGo" type="button">送る</button></div>
       <div class="row"><button class="sub" id="wHave" type="button">利用キーを持っている</button></div></div>`;
       el.querySelector("#wHave").onclick=paste;
+      const plan=()=>(el.querySelector("input[name=wPl]:checked")||{}).value==="buy"?"buy":"month";
+      el.querySelectorAll("input[name=wPl]").forEach(r=>r.onchange=()=>{const b=plan()==="buy";el.querySelector("#wPayH").textContent=b?"買い切りプランのお支払い":"初月分のお支払い（先払い）";el.querySelector("#wPayAmt").textContent=b?"50,000円":"3,500円";
+        el.querySelector("#wPayNote").textContent=b?"1回払えばずっと使えます。毎月の支払い・歩合はありません":"歩合（配信収益の20%）は来月はじめにツールの画面で請求されます";el.querySelector("#wYt").textContent=b?"50,000円を払いました":"初月分3,500円を払いました"});
       el.querySelector("#wGo").onclick=async()=>{const v=i=>el.querySelector(i).value.trim();const name=v("#wN"),tt=v("#wT").replace(/^@/,""),ag=v("#wA");
-        const er=!name?"お名前を入れてください":!/^[A-Za-z0-9_.]{2,24}$/.test(tt)?"TikTok IDを英数字で入れてください":!ag?"事務所を選んでください":!v("#wP")?"払ったときの名前を入れてください":!el.querySelector("#wY").checked?"初月分を払ってから送ってください":!el.querySelector("#wR").checked?"料金と利用のきまりへの同意が必要です":!el.querySelector("#wG").checked?"年齢の確認にチェックしてください":"";
+        const er=!name?"お名前を入れてください":!/^[A-Za-z0-9_.]{2,24}$/.test(tt)?"TikTok IDを英数字で入れてください":!ag?"事務所を選んでください":!v("#wP")?"払ったときの名前を入れてください":!el.querySelector("#wY").checked?"代金を払ってから送ってください":!el.querySelector("#wR").checked?"料金と利用のきまりへの同意が必要です":!el.querySelector("#wG").checked?"年齢の確認にチェックしてください":"";
         el.querySelector("#wE").textContent=er;if(er)return;const b=el.querySelector("#wGo");b.disabled=true;b.textContent="送っています…";
-        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),payName:v("#wP").slice(0,40),payAmt:3500,at:Date.now()};
+        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),plan:plan(),payName:v("#wP").slice(0,40),payAmt:plan()==="buy"?50000:3500,at:Date.now()};
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
-        try{localStorage.setItem(APPK,JSON.stringify(a));localStorage.setItem(PREK+jst().m,"1")}catch(e){}wait(false)}}
+        try{localStorage.setItem(APPK,JSON.stringify(a));if(a.plan!=="buy")localStorage.setItem(PREK+jst().m,"1")}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}const bill=renew?null:getBill();el.dataset.bill=bill?"1":"";
       el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":bill?"承認されました！初月分を払ってください":"確認を待っています"}</h2>
       <div class="big">${bill?"🎉":"⏳"}</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":bill?"下の金額を払って「支払った」を押してください。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。":"申し込みと支払いの報告を受け付けました。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):bill?payBox({m:bill.m,first:true,amt:bill.amt}):""}
@@ -342,7 +348,7 @@ ${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f">�
     if(!r.ok){window.__ltLKstored=k;keySync(r.d||null);if(isHubPage()&&!stream){wizard(r);return false}show(r.err,!stream);return false}
     // a newer valid key from a link replaces an older one; an invalid one never overwrites a good one
     try{if(k!==stored){const old=stored?await check(stored):null;if(!old||!old.ok||(r.d.e>=old.d.e))localStorage.setItem(KEY,k)}}catch(e){}
-    window.__ltLicOK=true;window.__ltLicD=r.d;window.__ltLK=k;window.__ltLicId=r.d.id||r.d.t;mark(r.d);hubCard();startPush(r.d);hbLoop();keySync(r.d);startGate(r.d);
+    window.__ltLicOK=true;window.__ltLicD=r.d;window.__ltLK=k;window.__ltLicId=r.d.id||r.d.t;mark(r.d);hubCard();startPush(r.d);hbLoop();keySync(r.d);if(r.d.p!=="buy")startGate(r.d);
     if(isHubPage()&&!stream){let done=false;try{done=localStorage.getItem("liveTools.setupDone")==="1"}catch(e){}if(!done)setupWizard()}
     if(!stream&&r.d.e-Date.now()<5*864e5){const w=document.createElement("div");w.textContent=`利用キーの期限が近いです（${day(r.d.e)}まで）`;w.style.cssText="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:#5a3a00;color:#ffe08a;border-radius:10px;padding:6px 12px;font:13px system-ui";document.body.appendChild(w)}
     return true})();
