@@ -5,6 +5,30 @@ window.LIVE_TOOLS_VER="20261229151241";
   const PUB={"kty":"EC","x":"7_ySLAViSUlMCNmdl4WHp-22VSK_PDbhWGC4Xis9rpI","y":"PZtZZwIQLmSS41pWklFOL4BP-62CzWMlCno__Zwiaos","crv":"P-256"};
   const KEY="liveTools.license",SEEN="liveTools.license.seen";
   const stream=/[?&]stream=1/.test(location.search)||!!window.obsstudio;
+  /* ===== 体験版（HPから「さわってみる」）：1分だけ。TikFinity・OBSにはつながらない ===== */
+  const DEMO=/[?&]demo=1/.test(location.search)&&!stream&&!/[?&]lk=/.test(location.search);
+  const HP_URL="https://claude.ai/artifact/3dg14YV6oeAokXJ7P2om4H",DEMO_SEC=60;
+  if(DEMO){window.__ltDemo=true;const RWS=window.WebSocket;
+    const W=function(u,p){if(/^wss?:\/\/(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(String(u))){const f=new EventTarget();f.readyState=3;f.url=String(u);f.send=()=>{};f.close=()=>{};
+        setTimeout(()=>{const e=new Event("error"),c=new Event("close");try{f.onerror&&f.onerror(e)}catch(x){}try{f.onclose&&f.onclose(c)}catch(x){}f.dispatchEvent(e);f.dispatchEvent(c)},80);return f}
+      return p===undefined?new RWS(u):new RWS(u,p)};
+    W.CONNECTING=0;W.OPEN=1;W.CLOSING=2;W.CLOSED=3;W.prototype=RWS.prototype;window.WebSocket=W}
+  function demoRun(){const K="liveTools.demo."+location.pathname.split("/").pop();let st=0;try{st=+localStorage.getItem(K)||0}catch(e){}
+    const now=Date.now();if(!(st&&now-st<DEMO_SEC*1000))st=now;try{localStorage.setItem(K,String(st))}catch(e){}
+    const css=document.createElement("style");css.textContent=`#ltDemoBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2147483646;display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,#ffe48f,#d08f17);color:#2a1800;border-radius:999px;padding:8px 16px;font:800 14px/1.2 'Noto Sans JP',system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+#ltDemoBar b{font-size:18px;min-width:3.2em;text-align:right}#ltDemoBar a{color:#2a1800}
+#ltDemoMark{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#ltDemoMark span{transform:rotate(-24deg);font:900 clamp(60px,14vw,200px)/1 'Noto Sans JP',system-ui,sans-serif;color:rgba(255,224,138,.13);letter-spacing:.1em;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.3)}
+#ltDemoEnd{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:rgba(8,6,12,.94);color:#f4efe2;font:16px/1.7 'Noto Sans JP',system-ui,sans-serif;padding:20px;text-align:center}
+#ltDemoEnd div{max-width:460px;background:#15111d;border:2px solid #e8bb4f;border-radius:18px;padding:24px}#ltDemoEnd b{display:block;font-size:22px;color:#ffe08a;margin-bottom:8px}`;document.head.appendChild(css);
+    const bar=document.createElement("div");bar.id="ltDemoBar";bar.setAttribute("role","status");bar.innerHTML=`体験版　残り<b id="ltDemoT"></b>　配信では使えません（ギフト・TikFinityにはつながりません）`;
+    const mk=document.createElement("div");mk.id="ltDemoMark";mk.innerHTML="<span>体験版</span>";document.body.append(mk,bar);
+    const t=document.getElementById("ltDemoT");
+    const tick=()=>{const left=Math.max(0,Math.ceil((st+DEMO_SEC*1000-Date.now())/1000));t.textContent=left+"秒";if(left<=0){clearInterval(iv);end()}};const iv=setInterval(tick,250);tick();
+    function end(){try{localStorage.removeItem(K)}catch(e){}const e=document.createElement("div");e.id="ltDemoEnd";e.setAttribute("role","alertdialog");
+      e.innerHTML=`<div><b>体験は1分までです</b><p>一度元の画面に戻ります。</p><p style="font-size:14px;color:#cbbf9f">配信で使うには、申し込みが必要です。</p></div>`;document.body.appendChild(e);
+      document.querySelectorAll("audio,video").forEach(m=>{try{m.pause()}catch(x){}});
+      setTimeout(()=>{try{if(window.opener){window.close()}}catch(x){}setTimeout(()=>{location.replace(HP_URL+"#tools")},400)},3000)}}
   const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
   const day=t=>{const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
   async function check(k){
@@ -310,6 +334,7 @@ ${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f">�
     const m=location.search.match(/[?&]lk=([A-Za-z0-9_\-.]+)/);let stored="";try{stored=localStorage.getItem(KEY)||""}catch(e){}
     const cands=[m&&m[1],stored].filter((x,i,a)=>x&&a.indexOf(x)===i);
     const go=()=>new Promise(r=>document.body?r():addEventListener("DOMContentLoaded",r,{once:true}));
+    if(DEMO){await go();window.__ltLicOK=true;window.__ltHBok=true;window.__ltLicD={n:"体験版",t:"demo",id:"demo",e:Date.now()+DEMO_SEC*1000};demoRun();return true}
     if(!cands.length){await go();if(isHubPage()&&!stream){keySync(null);wizard(null);return false}
       show(stream?"利用キーが登録されていません。ツールの画面でリンクを作り直してください":"ツール一覧（★まずここを開く）から始めてください。",false);return false}
     let r=null,k="";for(const c of cands){const x=await check(c);if(!r||(x.ok&&(!r.ok||x.d.e>r.d.e))){r=x;k=c}}
