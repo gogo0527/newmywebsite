@@ -1,4 +1,4 @@
-window.LIVE_TOOLS_VER="20261228201454";
+window.LIVE_TOOLS_VER="20261229151241";
 /* ===== メンバー版：利用キーの確認（くるちゃむ配信ツール） ===== */
 (function(){
   window.__ltMember=true;
@@ -484,7 +484,7 @@ window.LIVE_TOOLS_VER="20261228201454";
        一覧の日本語名で選んだギフトは、コイン数が同じものが設定の中に1つだけなら同じギフトとみなし、次からはすぐわかるように覚える */
     const AKEY="liveTools.giftAlias";
     const aliases=()=>{try{return JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){return{}}};
-    const TOOLKEY={"quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","overlay.html":"giftOverlay.v1","soundboard.html":"soundBoard.v2","noujiru.html":"noujiru.v1"}[(location.pathname.split("/").pop()||"").toLowerCase()];
+    const TOOLKEY={"quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","slot.html":"slot.v1","overlay.html":"giftOverlay.v1","soundboard.html":"soundBoard.v2","noujiru.html":"noujiru.v1"}[(location.pathname.split("/").pop()||"").toLowerCase()];
     function configured(){const out=new Set();let s=null;try{s=JSON.parse(localStorage.getItem(TOOLKEY))}catch(e){}
       (function walk(o){if(!o||typeof o!=="object")return;for(const k in o){const v=o[k];if(typeof v==="string"&&/^(gift|gL|gR)$/.test(k)&&v.trim())out.add(v.trim());else if(typeof v==="object")walk(v)}})(s);return[...out]}
     function resolve(name,coins){
@@ -596,7 +596,7 @@ window.LIVE_TOOLS_VER="20261228201454";
     /* URLに ?stream=1 が付いていたら最初から配信モード（OBS用） */
     if(/[?&]stream=1/.test(location.search)){document.body.classList.add("stream");setTimeout(()=>dispatchEvent(new Event("resize")),50);setTimeout(()=>dispatchEvent(new Event("resize")),600)}}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-  const TOOLKEY_ALL={"money.html":"moneyJar.v1","amida.html":"amida.v1","pekari.html":"pekari.v1","tower-fx.html":"towerFx.v1","comment.html":"commentRead.v1","quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","overlay.html":"giftOverlay.v1","noujiru.html":"noujiru.v1"};
+  const TOOLKEY_ALL={"money.html":"moneyJar.v1","amida.html":"amida.v1","pekari.html":"pekari.v1","tower-fx.html":"towerFx.v1","comment.html":"commentRead.v1","quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","slot.html":"slot.v1","overlay.html":"giftOverlay.v1","noujiru.html":"noujiru.v1"};
   /* ===== OBS用リンク（設定をリンクの中に入れる） ===== */
   const DESK="file:///C:/Users/PC_User/Desktop/"+encodeURIComponent("配信ツール")+"/";
   function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
@@ -698,7 +698,7 @@ window.LIVE_TOOLS_VER="20261228201454";
         R.pass=t;R.on=true;$("obsPass").value=t;$("obsOn").checked=true;saveR();note("つないでいます…");connect()};
       $("obsReload").onclick=async()=>{if(!ready){note("先にOBSとつないでください");return}const n=await refreshSources(false);setTimeout(()=>window.__ltPushNow&&window.__ltPushNow(),3500);note(n?`OBSの中のこのツール（${n}個）を読み込み直しました`:"OBSの中にこのツールが見つかりませんでした")};
       $("obsSendCfg").onclick=()=>{if(!ready){note("先にOBSとつないでください");return}
-        let cur={};const KEYS={"money.html":"moneyJar.v1","amida.html":"amida.v1","pekari.html":"pekari.v1","tower-fx.html":"towerFx.v1","comment.html":"commentRead.v1","quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","overlay.html":"giftOverlay.v1","noujiru.html":"noujiru.v1"};
+        let cur={};const KEYS={"money.html":"moneyJar.v1","amida.html":"amida.v1","pekari.html":"pekari.v1","tower-fx.html":"towerFx.v1","comment.html":"commentRead.v1","quiz.html":"quizShow.v1","doors-gift.html":"doorGift.v1","doors.html":"doorGame.v1","tower.html":"towerRoulette.v2","plinko.html":"giftDropper.v2","pachinko.html":"pachinko.v1","blocks.html":"blocks.v1","slot.html":"slot.v1","overlay.html":"giftOverlay.v1","noujiru.html":"noujiru.v1"};
         try{cur=JSON.parse(localStorage.getItem(KEYS[myFile]))||{}}catch(e){}
         const o={};for(const k in cur)if(!["stat","count","counts","boardImg","key","preset"].includes(k))o[k]=cur[k];
         send({kind:"cfg",file:myFile,set:curSet(),cfg:enc(o)});note("今の設定をOBSに送りました（OBS側のツールが読み込み直します）")};

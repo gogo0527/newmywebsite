@@ -130,7 +130,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
 .feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
 .note{font-size:12px;color:var(--sub);margin:8px 0 0}
 .hits li{display:flex;gap:10px;align-items:baseline}.hits time{color:var(--sub);font-size:12px;min-width:44px}.hits b{flex:1;font-size:15px}.hits em{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px}
-.hits em.big{background:#ff2244;color:#fff}.hits em.pass{background:#5a1020;color:#ffb3c0}.hits em.small{background:#ffd23f;color:#2a1c00}
+.hits em.big{background:#ff2244;color:#fff}.hits em.pass{background:#5a1020;color:#ffb3c0}.hits em.small{background:#ffd23f;color:#2a1c00}.hits em.slot{background:#9a30ff;color:#fff}
 #hitsBox [data-hf].on{outline:2px solid var(--gold2)}
 </style>
   <section class="tests below">
@@ -148,7 +148,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
   </section>
   <section class="below" style="margin-top:12px" id="hitsBox">
     <h2>当たった人（新しい順）</h2>
-    <div class="row2" style="margin-bottom:8px"><button class="btn sm gold" type="button" data-hf="all">全部</button><button class="btn sm" type="button" data-hf="big">大当たり</button><button class="btn sm" type="button" data-hf="pass">当たり（次の段へ）</button><button class="btn sm" type="button" data-hf="small">小当たり</button><button class="btn sm" type="button" id="hitClr" style="margin-left:auto">記録を消す</button></div>
+    <div class="row2" style="margin-bottom:8px"><button class="btn sm gold" type="button" data-hf="all">全部</button><button class="btn sm" type="button" data-hf="big">大当たり</button><button class="btn sm" type="button" data-hf="pass">当たり（次の段へ）</button><button class="btn sm" type="button" data-hf="small">小当たり</button><button class="btn sm" type="button" data-hf="slot">スロット</button><button class="btn sm" type="button" id="hitClr" style="margin-left:auto">記録を消す</button></div>
     <ul class="feed hits" id="hits"></ul>
     <p class="note" id="hitNote">配信画面（OBS・LIVE Studio）で当たった人がここに出ます。配信画面とこの画面が別のアプリのときは、「配信ツール」フォルダの <b>チャムチャムサーバー.bat</b> を起動しておいてください。</p>
   </section>
@@ -225,6 +225,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
     <p class="hint">FINALを配信の下の方に大きく置きたいときは、OBSでこのソースを「参照として貼り付け」で2つにして、1つは上の円盤、もう1つはFINALだけが見えるように切り抜くと（Altを押しながら端をドラッグ）、別々の場所に置けます。</p>
     <p class="hint">上から順に並んでいます。いちばん下がFINALです。穴は「当たり（次の段へ）」「小当たり（その段で小さく当たり）」「はずれ」の3種類。「確率%」を2つとも空にすると、何も決めずに物理だけでどの穴に入るかが決まります。数字を入れると玉1個ごとに結果が先に決まり、玉の転がり方（減速の具合）だけで自然にその穴に入ります。穴の前で急に止まったり、避けたりはしません。片方だけ入れたら、空の方は「穴の数どおりの割合」になります。</p>
     <div id="stages"></div>
+      <p class="hint">「スロットの穴」に入ると、別のオーバーレイ「<a href="slot.html" style="color:#c9a8ff">スロット</a>」が回る。スロットはツール一覧から開いて、OBSに別のブラウザソースとして入れてな。</p>
     <button class="btn sm" id="addStage" type="button">＋ 段を追加</button>
 
     <h3>台</h3>
@@ -379,7 +380,7 @@ if(PART==="final"){
 const tower=new THREE.Group();scene.add(tower);
 let plates=[],pole=null,labels=[];
 const SP=.95; // vertical gap scale
-function holeCounts(st){const hn=Math.max(2,Math.min(8,st.holes|0)),wn=Math.max(1,Math.min(hn-1,st.win|0)),sn=Math.max(0,Math.min(hn-wn-1,st.small|0));return{hn,wn,sn}}
+function holeCounts(st){const hn=Math.max(2,Math.min(8,st.holes|0)),wn=Math.max(1,Math.min(hn-1,st.win|0)),sn=Math.max(0,Math.min(hn-wn-1,st.small|0)),ln=Math.max(0,Math.min(hn-wn-sn-1,st.slot|0));return{hn,wn,sn,ln}}
 function stageR(i,n){return i===n-1?(S.split?2.3:1.55):1.12}
 function stageY(i,n){let y=0;for(let k=0;k<i;k++)y-=(k===n-2?(S.split?2.9:1.6):1.32);return y}
 // dish shape: low at the ring of holes, curving up to the rim and a little toward the centre
@@ -390,15 +391,16 @@ const LAC=new THREE.MeshPhysicalMaterial({color:0x0d0b16,roughness:.33,metalness
 /* 当たりの穴の上に浮かぶ立体の矢印と文字（台と一緒に回る・ふわふわ上下する） */
 const ARROW_W=new THREE.MeshStandardMaterial({color:0xff2244,emissive:0xff1133,emissiveIntensity:.9,metalness:.3,roughness:.25,toneMapped:false});
 const ARROW_S=new THREE.MeshStandardMaterial({color:0x22b8ff,emissive:0x1aa6ff,emissiveIntensity:.8,metalness:.3,roughness:.25,toneMapped:false});
+const ARROW_L=new THREE.MeshStandardMaterial({color:0xb040ff,emissive:0x9a30ff,emissiveIntensity:.9,metalness:.3,roughness:.25,toneMapped:false});
 const ARROW_E=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.4,toneMapped:false});
 let arrows=[];
 function addArrow(g,phi,hr,sc,small){
-  const a=new THREE.Group(),mat=small?ARROW_S:ARROW_W,k=small?.8:1;
+  const isSlot=small==="slot",a=new THREE.Group(),mat=isSlot?ARROW_L:small?ARROW_S:ARROW_W,k=small?.8:1;
   const head=new THREE.Mesh(new THREE.ConeGeometry(.085*sc*k,.13*sc*k,24),mat);head.rotation.x=Math.PI;head.position.y=.065*sc*k;a.add(head);
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.032*sc*k,.032*sc*k,.13*sc*k,16),mat);shaft.position.y=.19*sc*k;a.add(shaft);
   const edge=new THREE.Mesh(new THREE.TorusGeometry(.086*sc*k,.008*sc*k,8,32),ARROW_E);edge.rotation.x=Math.PI/2;edge.position.y=.13*sc*k;a.add(edge);
-  const txt=small?"小当たり":"当たり";
-  const tex=canvasTex(320,128,(c,w,h)=>{c.fillStyle=small?"#1aa6e0":"#ff2a4a";c.beginPath();c.roundRect(6,6,w-12,h-12,52);c.fill();c.lineWidth=7;c.strokeStyle="#fff";c.stroke();
+  const txt=isSlot?"スロット":small?"小当たり":"当たり";
+  const tex=canvasTex(320,128,(c,w,h)=>{c.fillStyle=isSlot?"#9a30ff":small?"#1aa6e0":"#ff2a4a";c.beginPath();c.roundRect(6,6,w-12,h-12,52);c.fill();c.lineWidth=7;c.strokeStyle="#fff";c.stroke();
     c.fillStyle="#fff";c.font=`900 ${small?54:70}px "Noto Sans JP",sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillText(txt,w/2,h/2+4,w-30)});
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,toneMapped:false}));sp.scale.set(.42*sc*k,.168*sc*k,1);sp.position.y=.36*sc*k;sp.renderOrder=6;a.add(sp);
   a.position.set(Math.cos(phi)*hr,.12*sc,-Math.sin(phi)*hr);a.userData={base:.12*sc,amp:.035*sc,ph:Math.random()*6};g.add(a);arrows.push(a);
@@ -423,12 +425,21 @@ function buildTower(){
     const rimT=new THREE.Mesh(new THREE.TorusGeometry(r+.02,.045,12,128),GOLD);rimT.rotation.x=Math.PI/2;rimT.position.y=.07+pp.hR+.05;g.add(rimT);
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16*sc,.19*sc,.14,32),GOLD);hub.position.y=.07+pp.hC+.04;g.add(hub);
     const cap=new THREE.Mesh(new THREE.SphereGeometry(.1*sc,24,16),GOLD);cap.position.y=.07+pp.hC+.12;g.add(cap);
-    const holes=[];const {hn,wn,sn}=holeCounts(st);
+    const holes=[];const {hn,wn,sn,ln}=holeCounts(st);
     // spread winning holes evenly, then the small-win holes evenly among the rest
     const winSet=new Set();for(let k=0;k<wn;k++)winSet.add(Math.round(k*hn/wn)%hn);
     const rest=[...Array(hn).keys()].filter(k=>!winSet.has(k)),smallSet=new Set();for(let k=0;k<sn;k++)smallSet.add(rest[Math.floor((k+.5)*rest.length/sn)]);
+    const rest2=rest.filter(k=>!smallSet.has(k)),slotSet=new Set();for(let k=0;k<ln;k++)slotSet.add(rest2[Math.floor((k+.5)*rest2.length/ln)]);
     for(let k=0;k<hn;k++){
-      const phi=k/hn*Math.PI*2,win=winSet.has(k),small=smallSet.has(k),kind=win?"win":small?"small":"lose";
+      const phi=k/hn*Math.PI*2,win=winSet.has(k),small=smallSet.has(k),slot=slotSet.has(k),kind=win?"win":small?"small":slot?"slot":"lose";
+      if(slot){
+        const hole=new THREE.Mesh(new THREE.CircleGeometry(.12*sc,40),new THREE.MeshBasicMaterial({color:0x000000}));
+        hole.rotation.x=-Math.PI/2;hole.position.set(Math.cos(phi)*hr,.072,-Math.sin(phi)*hr);g.add(hole);
+        const sm=new THREE.MeshStandardMaterial({color:0x180022,emissive:0xb040ff,emissiveIntensity:.7,metalness:.2,roughness:.3});
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(.13*sc,.022*sc,10,48),sm);ring.rotation.x=Math.PI/2;ring.position.copy(hole.position);ring.position.y=.075;g.add(ring);
+        addArrow(g,phi,hr,sc,"slot");
+        holes.push({phi,win:false,kind,ringMat:sm,fx:0});continue;
+      }
       if(small){
         const hole=new THREE.Mesh(new THREE.CircleGeometry(.12*sc,40),new THREE.MeshBasicMaterial({color:0x000000}));
         hole.rotation.x=-Math.PI/2;hole.position.set(Math.cos(phi)*hr,.072,-Math.sin(phi)*hr);g.add(hole);
@@ -547,16 +558,16 @@ function predict(p,pos,vel,seed,fm,from,want,maxT=30){
   return null;
 }
 function pickResult(st){
-  const blank=v=>v==null||v==="";if(blank(st.prob)&&blank(st.sprob))return null;   // 物理まかせ
-  const {hn,wn,sn}=holeCounts(st);
-  let pw=blank(st.prob)?wn/hn*100:+st.prob,ps=sn?(blank(st.sprob)?sn/hn*100:+st.sprob):0;
-  pw=Math.max(0,Math.min(100,pw));ps=Math.max(0,Math.min(100-pw,ps));
-  const r=Math.random()*100;return r<pw?"win":r<pw+ps?"small":"lose";
+  const blank=v=>v==null||v==="";if(blank(st.prob)&&blank(st.sprob)&&blank(st.lprob))return null;   // 物理まかせ
+  const {hn,wn,sn,ln}=holeCounts(st);
+  let pw=blank(st.prob)?wn/hn*100:+st.prob,ps=sn?(blank(st.sprob)?sn/hn*100:+st.sprob):0,pl=ln?(blank(st.lprob)?ln/hn*100:+st.lprob):0;
+  pw=Math.max(0,Math.min(100,pw));ps=Math.max(0,Math.min(100-pw,ps));pl=Math.max(0,Math.min(100-pw-ps,pl));
+  const r=Math.random()*100;return r<pw?"win":r<pw+ps?"small":r<pw+ps+pl?"slot":"lose";
 }
 const tagBox=$("tags");
 function newBall(item){
   const m=new THREE.Mesh(ballGeo,BALLM[item.t]||BALLM.silver);
-  const b={m,who:item.who||"",t:item.t,gen:item.gen|0};
+  const b={m,who:item.who||"",t:item.t,gen:item.gen|0};if(item.pend)b.pend=item.pend;
   if(b.who){const el=document.createElement("div");const sp=document.createElement("span");sp.textContent=b.who;const ar=document.createElement("i");ar.textContent="▼";el.append(sp,ar);tagBox.append(el);b.tag=el}
   let pi=0;if(item.stage!=null){const k=plates.findIndex(p=>p.si===item.stage);pi=k<0?0:k}
   launch(b,pi);balls.push(b);if(!item.direct)S.count.ball++;count();
@@ -575,7 +586,7 @@ const H=1/240;   // fixed physics step (so the hidden trial throws match what re
 // one ball, one step. Returns the hole index when the ball starts to drop into a hole.
 /* kinds a stage's probability shuts out: 当たり確率 0 → 当たりの穴には絶対入らない（小当たりも同じ） */
 function holeBan(p,hl){const st=S.stages[p.si];if(!st)return false;const z=v=>v!==""&&v!=null&&+v===0;
-  return (hl.kind==="win"&&z(st.prob))||(hl.kind==="small"&&z(st.sprob))}
+  return (hl.kind==="win"&&z(st.prob))||(hl.kind==="small"&&z(st.sprob))||(hl.kind==="slot"&&z(st.lprob))}
 function ballStep(b,p,dt,sp,sim){
   const s=p.s,br=BR*s,g=G*s;
   if(b.phase==="air"){
@@ -664,6 +675,7 @@ function physics(dt){
       b.v.y-=g*dt;b.p.y+=b.v.y*dt;
       if(b.p.y<p.y-.12*s){
         if(hl.kind==="small"){hl.fx=1;smallWin(b,S.stages[p.si]);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
+        else if(hl.kind==="slot"){hl.fx=1;slotHit(b,S.stages[p.si]);b.phase="out";b.outY=b.p.y;b.v.x=b.v.z=0}
         else if(hl.win){hl.fx=1;
           if(p.si===S.stages.length-1){bigWin(b);b.phase="out";b.outY=b.p.y}
           else{hitRec("pass",b.who,S.stages[p.si].label);fxSend("pass",b.who,S.stages[p.si].label,"当たり！次の段へ");doubleUp(b);tones([880,1175],"triangle",.07,.3,.1,"p");if(b.t!=="double")toast(S.stages[p.si].msg||"次の段へ！");burst(b.m.getWorldPosition(new THREE.Vector3()),18,0xff8aa0);b.phase="through";b.t2=0}
@@ -752,7 +764,7 @@ function hitRec(kind,who,stage){if(!(ISSTREAM||document.body.classList.contains(
   if(location.protocol!=="https:")fetch(HITURL,{method:"POST",body:JSON.stringify(h)}).catch(()=>{});
   renderHits()}
 let hitF="all",srvHits=[],srvOk=false;
-const HK={big:"大当たり",pass:"当たり",small:"小当たり"};
+const HK={big:"大当たり",pass:"当たり",small:"小当たり",slot:"スロット"};
 function renderHits(){const box=$("hits");if(!box)return;const m=new Map();for(const h of[...srvHits,...rdHits()])if(h&&h.id)m.set(h.id,h);
   const l=[...m.values()].filter(h=>hitF==="all"||h.kind===hitF).sort((a,b)=>b.at-a.at).slice(0,40);
   box.innerHTML=l.length?l.map(h=>{const d=new Date(h.at);return`<li><time>${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}</time><b>${esc(h.who||"（名前なし）")}</b><em class="${esc(h.kind)}">${esc(h.stage?h.stage+" ":"")}${HK[h.kind]||""}</em></li>`}).join(""):`<li style="color:var(--sub)">まだいません</li>`;
@@ -766,6 +778,12 @@ function smallWin(b,st){
   goldFx(st.smsg||"小当たり！",b.who);toast.t=0;toast((b.who?b.who+"さん ":"")+(st.smsg||"小当たり！"),"small");
   log(`${b.who?b.who+"さん：":""}${st.label} 小当たり`);hitRec("small",b.who,st.label);fxSend("small",b.who,st.label,st.smsg||"小当たり！");
 }
+/* the slot hole: tells the separate slot overlay (slot.html) to spin */
+let slotbc=null;try{slotbc=new BroadcastChannel("liveTools.slot")}catch(e){}
+function slotHit(b,st){S.count.slot=(S.count.slot||0)+1;const wp=b.m.getWorldPosition(new THREE.Vector3());burst(wp,60,0xb040ff);setTimeout(()=>burst(wp,30,0xe0b0ff),160);
+  tones([784,988,1175,1568],"square",.05,.35,.08,"s");toast.t=0;toast((b.who?b.who+"さん ":"")+"スロット！","small");log(`${b.who?b.who+"さん：":""}${st.label} スロット`);hitRec("slot",b.who,st.label);
+  if(!(ISSTREAM||document.body.classList.contains("stream")))return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind:"slot",who:String(b.who||""),stage:String(st.label||"")};
+  try{slotbc&&slotbc.postMessage(o)}catch(e){}try{localStorage.setItem("liveTools.slot.last",JSON.stringify(o))}catch(e){}}
 function bigWin(b){
   rainbow();
   S.count.big++;count();burst(b.m.getWorldPosition(new THREE.Vector3()),90,0xffd27a);tower.userData.shake=1;
@@ -827,11 +845,12 @@ function renderTrig(){const box=$("trig");if(!box)return;box.innerHTML=Object.ke
   <div><label>何段目から</label><select data-k="stage">${stageOpts(t.stage)}</select></div></div>`}).join("")}
 function stName(i){const n=S.stages.length;return i>=n-1?"FINAL":(i+1)+"段目"}
 const stageOpts=v=>S.stages.map((s,i)=>{const n=S.stages.length,fin=i===n-1,sel=fin?(v|0)>=n-1:i===(v|0);return`<option value="${fin?99:i}"${sel?" selected":""}>${i===S.stages.length-1?"FINAL":(i+1)+"段目"}（${esc(s.label)}）</option>`}).join("");
-function renderTests(){$("trow").innerHTML=S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
-$("trow").addEventListener("click",e=>{const tb=e.target.closest("[data-trig]");if(tb){ac();trigger(tb.dataset.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true);sendTest({trig:tb.dataset.trig});return}const b=e.target.closest("[data-i]");if(b){ac();if(PART==="final"&&!e.isTrusted)return;const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト",true);sendTest({gift:r.gift})}});
+function slotTest(){const i=S.stages.findIndex(st=>holeCounts(st).ln>0);if(i<0){log("スロットの穴がある段がありません（段の設定で「スロットの穴」を1以上に）");return}queue.push({t:"silver",who:"テスト",stage:i,pend:"slot"});count()}
+function renderTests(){$("trow").innerHTML=(S.stages.some(st=>(st.slot|0)>0)?'<button class="tbtn" type="button" data-slot="1"><b>スロット穴</b><span>スロットの穴に入れる</span></button>':"")+S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
+$("trow").addEventListener("click",e=>{if(e.target.closest("[data-slot]")){ac();slotTest();sendTest({slot:1});return}const tb=e.target.closest("[data-trig]");if(tb){ac();trigger(tb.dataset.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true);sendTest({trig:tb.dataset.trig});return}const b=e.target.closest("[data-i]");if(b){ac();if(PART==="final"&&!e.isTrusted)return;const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト",true);sendTest({gift:r.gift})}});
 // テストボタンを押したら、配信画面（OBS・LIVE Studio）でも同じ玉を落とす
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).then(ok=>{if(!ok)log("（配信画面へのテストは届けられませんでした：リアルタイム反映をオンにするか、チャムチャムサーバーを起動してください）")})}
-addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.gift)gift(t.gift,1,"テスト",true);else if(t.trig)trigger(t.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true)});
+addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.slot){slotTest();return}if(t.gift)gift(t.gift,1,"テスト",true);else if(t.trig)trigger(t.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true)});
 const opts=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${n}</option>`).join("");
 function renderSet(){renderTrig();
   $("rules").innerHTML=S.rules.map((r,i)=>{const bo=r.type==="boost";return`<div class="rule${bo?" boost":""}" data-i="${i}">
@@ -851,8 +870,10 @@ function renderSet(){renderTrig();
     <div><label for="sh${i}">穴の数</label><input id="sh${i}" data-k="holes" type="number" min="2" max="8" value="${s.holes}"></div>
     <div><label for="sw${i}">当たりの穴</label><input id="sw${i}" data-k="win" type="number" min="1" max="7" value="${s.win}"></div>
     <div><label for="ss${i}">小当たりの穴</label><input id="ss${i}" data-k="small" type="number" min="0" max="6" value="${s.small|0}"></div>
+    <div><label for="sl2${i}">スロットの穴</label><input id="sl2${i}" data-k="slot" type="number" min="0" max="6" value="${s.slot|0}"></div>
     <div><label for="sp${i}">当たり確率%</label><input id="sp${i}" data-k="prob" type="number" min="0" max="100" step="1" value="${s.prob??""}" placeholder="空＝物理"></div>
     <div><label for="sq${i}">小当たり確率%</label><input id="sq${i}" data-k="sprob" type="number" min="0" max="100" step="1" value="${s.sprob??""}" placeholder="空＝物理"></div>
+    <div><label for="sk${i}">スロット確率%</label><input id="sk${i}" data-k="lprob" type="number" min="0" max="100" step="1" value="${s.lprob??""}" placeholder="空＝物理"></div>
     <div><label for="sm${i}">${i===n-1?"（大当たりの文字は下で設定）":"当たりのときの文字"}</label><input id="sm${i}" data-k="msg" value="${esc(s.msg)}" ${i===n-1?"disabled":""}></div>
     <div><label for="sx${i}">小当たりのときの文字</label><input id="sx${i}" data-k="smsg" value="${esc(s.smsg??"小当たり！")}"></div>
     <div class="acts"><button class="btn sm" type="button" data-act="del" ${n<=2||i===n-1?"disabled":""}>削除</button></div></div>`).join("");
@@ -871,10 +892,10 @@ $("rules").addEventListener("change",e=>{const row=e.target.closest("[data-i]"),
   save();renderTests()});
 $("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const i=+b.closest("[data-i]").dataset.i;if(b.dataset.act==="test"){ac();gift(S.rules[i].gift,1,"テスト",true);return}S.rules.splice(i,1);save();renderSet();renderTests()});
 $("stages").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.stages[row.dataset.i];
-  if(k==="prob"||k==="sprob"){const v=e.target.value.trim();o[k]=v===""?null:Math.max(0,Math.min(100,+v||0));save();return}
+  if(k==="prob"||k==="sprob"||k==="lprob"){const v=e.target.value.trim();o[k]=v===""?null:Math.max(0,Math.min(100,+v||0));save();return}
   if(k==="msg"||k==="smsg"||k==="label"){o[k]=e.target.value;save();if(k!=="label")return}
-  if(k==="holes")o.holes=Math.max(2,Math.min(8,+e.target.value||4));else if(k==="win")o.win=Math.max(1,Math.min(7,+e.target.value||1));else if(k==="small")o.small=Math.max(0,Math.min(6,+e.target.value||0));
-  o.win=Math.min(o.win,o.holes-1);o.small=Math.max(0,Math.min(o.small|0,o.holes-o.win-1));save();clearTimeout(bt);bt=setTimeout(rebuild,350)});
+  if(k==="holes")o.holes=Math.max(2,Math.min(8,+e.target.value||4));else if(k==="win")o.win=Math.max(1,Math.min(7,+e.target.value||1));else if(k==="small")o.small=Math.max(0,Math.min(6,+e.target.value||0));else if(k==="slot")o.slot=Math.max(0,Math.min(6,+e.target.value||0));
+  o.win=Math.min(o.win,o.holes-1);o.small=Math.max(0,Math.min(o.small|0,o.holes-o.win-1));o.slot=Math.max(0,Math.min(o.slot|0,o.holes-o.win-o.small-1));save();clearTimeout(bt);bt=setTimeout(rebuild,350);renderTests()});
 $("stages").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const i=+b.closest("[data-i]").dataset.i;S.stages.splice(i,1);S.count.reach=[];save();rebuild();renderSet()});
 const ORD=["1st","2nd","3rd","4th","5th","6th"];
 function setDiscs(n){n=Math.max(1,Math.min(6,n|0));const fin=S.stages[S.stages.length-1];let up=S.stages.slice(0,-1);
@@ -927,7 +948,7 @@ $("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセッ�
 // settings changed on the control page arrive here: apply only what changed, never drop the balls
 addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;
   const ch=GKEYS.filter(k=>k in o&&JSON.stringify(o[k])!==JSON.stringify(S[k]));if(!ch.length)return;
-  const shape=st=>(st||[]).map(x=>[x.holes,x.win,x.small,x.label].join("|")).join(",");
+  const shape=st=>(st||[]).map(x=>[x.holes,x.win,x.small,x.slot|0,x.label].join("|")).join(",");
   const structural=ch.includes("split")||(ch.includes("stages")&&shape(o.stages)!==shape(S.stages));
   ch.forEach(k=>S[k]=structuredClone(o[k]));save();
   if(structural)rebuild();
