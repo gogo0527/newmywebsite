@@ -222,7 +222,7 @@ window.LIVE_TOOLS_VER="20261229151241";
       ${p.bank?`<p style="margin:8px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
 ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(p.paypay)}</p>`:""}
       ${!p.bank&&!p.paypay?`<p style="margin:8px 0 0;font-size:14px;color:#cbbf9f">振込先は、くるちゃむのTikTok（@kuruchamu0001）のDMで聞いてください</p>`:""}
-      ${done?`<p style="margin:8px 0 0;color:#9ff0c0;font-weight:700">支払いを報告しました（${new Date(done.at).toLocaleDateString("ja-JP")}）。くるちゃむが入金を確かめると、次の月のキーが自動で届きます（確かめるまでの間も1週間は使えます）</p>`:
+      ${done?`<p style="margin:8px 0 0;color:#9ff0c0;font-weight:700">支払いを報告しました（${new Date(done.at).toLocaleDateString("ja-JP")}）。くるちゃむが入金を確かめると、次の月のキーが自動で届いて使えるようになります</p>`:
       `<label style="display:block;font-size:13px;color:#cbbf9f;margin:10px 0 4px" for="ltPayName">振込・送金したときの名前</label><input id="ltPayName" type="text" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #3d3550;background:#0c0a11;color:#fff;padding:0 10px;font:16px system-ui">
       <button id="ltPayDone" type="button" style="margin-top:10px;min-height:48px;width:100%;border:0;border-radius:12px;background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;font-weight:900;font-size:16px;cursor:pointer">払ったら押す：支払った</button><p id="ltPayMsg" style="margin:6px 0 0;font-size:13px;color:#ff9aa8"></p>`}</div>`}
   function payWire(root,L,lk){const b=root.querySelector("#ltPayDone");if(!b||!L)return;b.onclick=async()=>{const name=root.querySelector("#ltPayName").value.trim();if(!name){root.querySelector("#ltPayMsg").textContent="振込・送金したときの名前を入れてください";return}
@@ -230,7 +230,7 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
       const ok=await sendUp({k:"pay",m:L.m,amt:due.total,d:due.d,name,lk:lk||window.__ltLK||"",aid:myAid(),at:Date.now()});
       if(!ok){b.disabled=false;b.textContent="払ったら押す：支払った";root.querySelector("#ltPayMsg").textContent="送れませんでした。インターネットを確かめて、もう一度押してください";return}
       try{localStorage.setItem(PAIDK+L.m,JSON.stringify({at:Date.now(),name}))}catch(e){}
-      root.querySelector("#ltPayMsg").style.color="#9ff0c0";root.querySelector("#ltPayMsg").textContent="報告しました。くるちゃむが入金を確かめると、次の月のキーが自動で届きます（それまでの1週間も使えます）";b.textContent="報告しました"}}
+      root.querySelector("#ltPayMsg").style.color="#9ff0c0";root.querySelector("#ltPayMsg").textContent="報告しました。くるちゃむが入金を確かめると、自動で使えるようになります";b.textContent="報告しました"}}
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
@@ -253,7 +253,7 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
         try{localStorage.setItem(APPK,JSON.stringify(a))}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}
       el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":"確認を待っています"}</h2>
-      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):""}
+      <div class="big">⏳</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):""}
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
       <p class="er ok" id="wSt">確認中…</p><div class="row">${renew?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
