@@ -236,26 +236,31 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
   function wizard(bad){const el=wizBox();let app=null;try{app=JSON.parse(localStorage.getItem(APPK)||"null")}catch(e){}
     if(bad&&bad.d){wait(true);return}   // had a key that ran out: wait for the new month's key
     if(app)wait(false);else form();
-    function form(){el.innerHTML=`<div class="bx">${dots(3,0)}<p class="st">ステップ 1 / 3</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。くるちゃむが確認すると、この画面のまま自動で使えるようになります。承認されたら、初月分の月額3,500円を先に払うと使えるようになります。2ヶ月目からは、毎月はじめにツールの画面に出る金額を払うだけです。</p>
+    function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。初月分の月額3,500円を先に払ってから送ってください。くるちゃむが入金を確かめると、この画面のまま自動で使えるようになります。2ヶ月目からは、毎月はじめにツールの画面に出る金額を払うだけです。</p>
+      ${(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}const pp=p.paypay||"darumadaruma";return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:0 0 6px;background:#1d1408"><b style="color:#ffe08a">初月分のお支払い（先払い）</b><div style="font:900 30px/1.2 system-ui;color:#fff">3,500円</div>
+      <p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(pp)}</p>${p.bank?`<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
+${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f">歩合（配信収益の20%）は来月はじめにツールの画面で請求されます</p></div>`})()}
       <label for="wN">お名前（配信者名）</label><input id="wN" type="text" autocomplete="nickname">
       <label for="wT">TikTok ID（@のあと）</label><input id="wT" type="text" placeholder="例：kuruchamu0001" autocomplete="off">
       <label for="wA">事務所</label><select id="wA"><option value="">選んでください</option><option>くるちゃむの事務所に所属している</option><option>ほかの事務所に所属している</option><option>事務所には入っていない</option></select>
       <label for="wS">使う配信ソフト</label><select id="wS"><option>OBS</option><option>TikTok LIVE Studio</option><option>両方</option></select>
+      <label for="wP">PayPay・振込で払ったときの名前</label><input id="wP" type="text" autocomplete="off">
       <label for="wM">ひとこと（なくてもOK）</label><textarea id="wM"></textarea>
+      <label class="ck"><input id="wY" type="checkbox">初月分3,500円を払いました</label>
       <label class="ck"><input id="wR" type="checkbox">料金（月額3,500円＋配信収益の20%）と利用のきまりに同意します</label>
       <label class="ck"><input id="wG" type="checkbox">18歳以上です／または18歳未満で、保護者の同意をもらっています</label>
       <p class="er" id="wE"></p><div class="row"><button class="go" id="wGo" type="button">送る</button></div>
       <div class="row"><button class="sub" id="wHave" type="button">利用キーを持っている</button></div></div>`;
       el.querySelector("#wHave").onclick=paste;
       el.querySelector("#wGo").onclick=async()=>{const v=i=>el.querySelector(i).value.trim();const name=v("#wN"),tt=v("#wT").replace(/^@/,""),ag=v("#wA");
-        const er=!name?"お名前を入れてください":!/^[A-Za-z0-9_.]{2,24}$/.test(tt)?"TikTok IDを英数字で入れてください":!ag?"事務所を選んでください":!el.querySelector("#wR").checked?"料金と利用のきまりへの同意が必要です":!el.querySelector("#wG").checked?"年齢の確認にチェックしてください":"";
+        const er=!name?"お名前を入れてください":!/^[A-Za-z0-9_.]{2,24}$/.test(tt)?"TikTok IDを英数字で入れてください":!ag?"事務所を選んでください":!v("#wP")?"払ったときの名前を入れてください":!el.querySelector("#wY").checked?"初月分を払ってから送ってください":!el.querySelector("#wR").checked?"料金と利用のきまりへの同意が必要です":!el.querySelector("#wG").checked?"年齢の確認にチェックしてください":"";
         el.querySelector("#wE").textContent=er;if(er)return;const b=el.querySelector("#wGo");b.disabled=true;b.textContent="送っています…";
-        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),at:Date.now()};
+        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),payName:v("#wP").slice(0,40),payAmt:3500,at:Date.now()};
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
-        try{localStorage.setItem(APPK,JSON.stringify(a))}catch(e){}wait(false)}}
+        try{localStorage.setItem(APPK,JSON.stringify(a));localStorage.setItem(PREK+jst().m,"1")}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}const bill=renew?null:getBill();el.dataset.bill=bill?"1":"";
-      el.innerHTML=`<div class="bx">${dots(3,bill?2:1)}<p class="st">ステップ ${bill?3:2} / 3</p><h2>${renew?"先月分の支払いをお願いします":bill?"承認されました！初月分を払ってください":"確認を待っています"}</h2>
-      <div class="big">${bill?"🎉":"⏳"}</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":bill?"下の金額を払って「支払った」を押してください。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。":"申し込みを受け付けました。くるちゃむが確認すると、この画面に初月分の支払いが出ます。"}</p>${renew?payBox(bad&&bad.d):bill?payBox({m:bill.m,first:true,amt:bill.amt}):""}
+      el.innerHTML=`<div class="bx">${dots(2,1)}<p class="st">ステップ 2 / 2</p><h2>${renew?"先月分の支払いをお願いします":bill?"承認されました！初月分を払ってください":"確認を待っています"}</h2>
+      <div class="big">${bill?"🎉":"⏳"}</div><p>${renew?"先月分の支払いがまだのため止まっています。下の金額を払って「支払った」を押すと、くるちゃむが入金を確かめたあと、自動でまた使えるようになります。":bill?"下の金額を払って「支払った」を押してください。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。":"申し込みと支払いの報告を受け付けました。くるちゃむが入金を確かめると、この画面が自動で切り替わって使えるようになります。"}</p>${renew?payBox(bad&&bad.d):bill?payBox({m:bill.m,first:true,amt:bill.amt}):""}
       <p style="font-size:14px;color:#cbbf9f">この画面は開いたままでも、閉じてもOKです。閉じた場合は、あとで「★まずここを開く」を開き直してください。</p>
       ${a&&!renew?`<p style="font-size:13px;color:#cbbf9f">申し込んだ内容：${escH(a.name)}（@${escH(a.tiktok)}）</p>`:""}
       <p class="er ok" id="wSt">確認中…</p><div class="row">${renew||bill?"":`<button class="sub" id="wRe" type="button">入力しなおす</button>`}<button class="sub" id="wHave" type="button">利用キーを持っている</button></div>
