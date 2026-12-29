@@ -157,8 +157,12 @@ function targets(res){if(res==="big")return[0,0,0];if(res==="win"){const s=1+ri(
   let a,b,c;do{a=ri(7);b=ri(7);c=ri(7)}while(a===b);return[a,b,c]}
 function spin(who,force,stage){queue.push({who:who||"",force,stage:stage||""});if(!cur)next()}
 function next(){const q=queue.shift();if(!q){cur=null;return}let res=decide(q.force==="saki"?"big":q.force==="sb"?"auto":q.force),mode=null;
-  if(q.force==="saki"||(q.force!=="sb"&&res==="big"&&Math.random()*100<(+S.sakiP||0)))mode="kakutei";
-  else if(q.force==="sb"||(!q.force||q.force==="auto")&&Math.random()*100<(+S.sbP||0)){mode="sb";res=Math.random()*100<(+S.sbWin||0)?"big":"reach"}
+  // the big-win rate stays exactly what is set: プチュン and 先バレ only dress up a result that was already decided
+  if(q.force==="sb"){mode="sb";res=Math.random()*100<(+S.sbWin||0)?"big":"reach"}
+  else if(q.force==="saki"||(res==="big"&&Math.random()*100<(+S.sakiP||0)))mode="kakutei";
+  else if(!q.force||q.force==="auto"){const big=(+S.bigP||0)/100,sb=(+S.sbP||0)/100,w=(+S.sbWin||0)/100,sk=(+S.sakiP||0)/100;
+    const pBig=res==="big"&&big>0&&sk<1?Math.min(1,sb*w/(big*(1-sk))):0,pLose=res!=="big"&&big<1?Math.min(1,sb*(1-w)/(1-big)):0;
+    if(res==="big"&&Math.random()<pBig)mode="sb";else if(res!=="big"&&Math.random()<pLose){mode="sb";res="reach"}}
   const tg=targets(res);cur={who:q.who,stage:q.stage,res,tg,t:0,stopAt:[1.5,2.1,res==="big"||res==="reach"||res==="win"?6.2:2.7],reach:res!=="lose",done:false,endT:0};
   if(cur.reach&&(res==="big"||res==="reach")&&Math.random()<.5)cur.stopAt[2]+=2.2;   // long reach for drama
   reachOn=false;msg=null;S.count.spin++;save();renderCounts();
