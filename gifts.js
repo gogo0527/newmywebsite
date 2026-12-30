@@ -263,7 +263,7 @@ ${escH(p.bank)}</p>`:""}${p.paypay?`<p style="margin:6px 0 0;font-size:14px"><b>
     function form(){el.innerHTML=`<div class="bx">${dots(2,0)}<p class="st">ステップ 1 / 2</p><h2>申し込み</h2><p>入力して「送る」を押すと、くるちゃむに届きます。プランを選んで、先に代金を払ってから送ってください。くるちゃむが入金を確かめると、この画面のまま自動で使えるようになります。</p>
       <div role="radiogroup" aria-label="プラン" style="display:grid;gap:8px;margin:0 0 10px">
         <label class="ck" style="border:1px solid #3d3550;border-radius:12px;padding:10px;margin:0"><input type="radio" name="wPl" value="month"${/[?&]plan=buy/.test(location.search)?"":" checked"}><span><b>月額プラン</b>：月額3,500円＋配信収益の20%。最初に初月分3,500円を払い、2ヶ月目からは毎月はじめに画面に出る金額を払います</span></label>
-        <label class="ck" style="border:1px solid #3d3550;border-radius:12px;padding:10px;margin:0"><input type="radio" name="wPl" value="buy"${/[?&]plan=buy/.test(location.search)?" checked":""}><span><b>買い切りプラン</b>：50,000円を1回払うだけ。毎月の支払いも歩合もなし</span></label></div>
+        <label class="ck" style="border:1px solid #3d3550;border-radius:12px;padding:10px;margin:0"><input type="radio" name="wPl" value="buy"${/[?&]plan=buy/.test(location.search)?" checked":""}><span><b>買い切りプラン</b>：38,999円を1回払うだけ。毎月の支払いも歩合もなし</span></label></div>
       ${(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PAYK))||{}}catch(e){}const pp=p.paypay||"darumadaruma";return`<div style="border:2px solid #e8bb4f;border-radius:14px;padding:12px;margin:0 0 6px;background:#1d1408"><b style="color:#ffe08a" id="wPayH">初月分のお支払い（先払い）</b><div style="font:900 30px/1.2 system-ui;color:#fff" id="wPayAmt">3,500円</div>
       <p style="margin:6px 0 0;font-size:14px"><b>PayPay</b>：${escH(pp)}</p>${p.bank?`<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap"><b>銀行振込</b>
 ${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f" id="wPayNote">歩合（配信収益の20%）は来月はじめにツールの画面で請求されます</p></div>`})()}
@@ -280,12 +280,12 @@ ${escH(p.bank)}</p>`:""}<p style="margin:6px 0 0;font-size:13px;color:#cbbf9f" i
       <div class="row"><button class="sub" id="wHave" type="button">利用キーを持っている</button></div></div>`;
       el.querySelector("#wHave").onclick=paste;
       const plan=()=>(el.querySelector("input[name=wPl]:checked")||{}).value==="buy"?"buy":"month";
-      el.querySelectorAll("input[name=wPl]").forEach(r=>r.onchange=()=>{const b=plan()==="buy";el.querySelector("#wPayH").textContent=b?"買い切りプランのお支払い":"初月分のお支払い（先払い）";el.querySelector("#wPayAmt").textContent=b?"50,000円":"3,500円";
-        el.querySelector("#wPayNote").textContent=b?"1回払えばずっと使えます。毎月の支払い・歩合はありません":"歩合（配信収益の20%）は来月はじめにツールの画面で請求されます";el.querySelector("#wYt").textContent=b?"50,000円を払いました":"初月分3,500円を払いました"});{const r0=el.querySelector("input[name=wPl]:checked");if(r0&&r0.value==="buy")r0.onchange()}
+      el.querySelectorAll("input[name=wPl]").forEach(r=>r.onchange=()=>{const b=plan()==="buy";el.querySelector("#wPayH").textContent=b?"買い切りプランのお支払い":"初月分のお支払い（先払い）";el.querySelector("#wPayAmt").textContent=b?"38,999円":"3,500円";
+        el.querySelector("#wPayNote").textContent=b?"1回払えばずっと使えます。毎月の支払い・歩合はありません":"歩合（配信収益の20%）は来月はじめにツールの画面で請求されます";el.querySelector("#wYt").textContent=b?"38,999円を払いました":"初月分3,500円を払いました"});{const r0=el.querySelector("input[name=wPl]:checked");if(r0&&r0.value==="buy")r0.onchange()}
       el.querySelector("#wGo").onclick=async()=>{const v=i=>el.querySelector(i).value.trim();const name=v("#wN"),tt=v("#wT").replace(/^@/,""),ag=v("#wA");
         const er=!name?"お名前を入れてください":!/^[A-Za-z0-9_.]{2,24}$/.test(tt)?"TikTok IDを英数字で入れてください":!ag?"事務所を選んでください":!v("#wP")?"払ったときの名前を入れてください":!el.querySelector("#wY").checked?"代金を払ってから送ってください":!el.querySelector("#wR").checked?"料金と利用のきまりへの同意が必要です":!el.querySelector("#wG").checked?"年齢の確認にチェックしてください":"";
         el.querySelector("#wE").textContent=er;if(er)return;const b=el.querySelector("#wGo");b.disabled=true;b.textContent="送っています…";
-        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),plan:plan(),payName:v("#wP").slice(0,40),payAmt:plan()==="buy"?50000:3500,at:Date.now()};
+        const a={aid:myAid(),name,tiktok:tt,agency:ag,soft:v("#wS"),msg:v("#wM").slice(0,300),plan:plan(),payName:v("#wP").slice(0,40),payAmt:plan()==="buy"?38999:3500,at:Date.now()};
         if(!(await sendUp({k:"app",app:a}))){b.disabled=false;b.textContent="送る";el.querySelector("#wE").textContent="送れませんでした。インターネットにつながっているか確かめて、もう一度押してください";return}
         try{localStorage.setItem(APPK,JSON.stringify(a));if(a.plan!=="buy")localStorage.setItem(PREK+jst().m,"1")}catch(e){}wait(false)}}
     function wait(renew){let a=app;try{a=JSON.parse(localStorage.getItem(APPK)||"null")||a}catch(e){}const bill=renew?null:getBill();el.dataset.bill=bill?"1":"";
