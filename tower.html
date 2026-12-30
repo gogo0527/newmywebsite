@@ -531,7 +531,7 @@ function launch(b,stage){
   const p=plates[stage];b.stage=stage;
   if(p&&b.pend==null){const nS=S.stages.length;if(p.si===nS-1&&nS>1)voice("final");else if(p.si===2)voice("third")}
   b.m.parent?.remove(b.m);p.g0.add(b.m);b.m.scale.setScalar(p.s);
-  const st=S.stages[p.si];b.want=b.pend!=null?b.pend:pickResult(st);b.fm=1;
+  const st=S.stages[p.si];b.want=b.pend!=null?b.pend:pickResult(st,b.t);b.fm=1;
   let th=throwState(p,stage);
   if(b.want!==null){
     // the result is decided first; then, out of sight, many ordinary throws are tried on a copy of the
@@ -541,7 +541,7 @@ function launch(b,stage){
     const tEnd=performance.now()+25;   // at most ~25 ms of trying, so the ball comes out at once
     for(let k=0;k<60&&(k<8||performance.now()<tEnd);k++){const r=predict(p,th.p,th.v,th.seed,1,null,b.want,14);
       if(r===b.want&&predict.t<bt){bt=predict.t;best=th;if(bt<8)break}
-      if(!best&&!alt&&r!=null&&!p.holes.some(h=>h.kind===r&&holeBan(p,h))){alt=th;altR=r}
+      if(!best&&!alt&&r!=null&&!p.holes.some(h=>h.kind===r&&holeBan(p,h,b))){alt=th;altR=r}
       th=throwState(p,stage)}
     if(best)th=best;else if(alt){th=alt;b.want=altR}
   }
@@ -557,10 +557,13 @@ function predict(p,pos,vel,seed,fm,from,want,maxT=30){
   predict.t=99;
   return null;
 }
-function pickResult(st){
-  const blank=v=>v==null||v==="";if(blank(st.prob)&&blank(st.sprob)&&blank(st.lprob))return null;   // 物理まかせ
+/* 金玉だけ別の確率：段の「金玉の◯確率%」が入っていれば金玉はそっちを使う（空なら普通の確率と同じ） */
+const blankV=v=>v==null||v==="";
+function PV(st,k,t){if(t==="gold"){const g=st["g"+k];if(!blankV(g))return g}return st[k]}
+function pickResult(st,t){
+  const blank=blankV,P=k=>PV(st,k,t);if(blank(P("prob"))&&blank(P("sprob"))&&blank(P("lprob")))return null;   // 物理まかせ
   const {hn,wn,sn,ln}=holeCounts(st);
-  let pw=blank(st.prob)?wn/hn*100:+st.prob,ps=sn?(blank(st.sprob)?sn/hn*100:+st.sprob):0,pl=ln?(blank(st.lprob)?ln/hn*100:+st.lprob):0;
+  let pw=blank(P("prob"))?wn/hn*100:+P("prob"),ps=sn?(blank(P("sprob"))?sn/hn*100:+P("sprob")):0,pl=ln?(blank(P("lprob"))?ln/hn*100:+P("lprob")):0;
   pw=Math.max(0,Math.min(100,pw));ps=Math.max(0,Math.min(100-pw,ps));pl=Math.max(0,Math.min(100-pw-ps,pl));
   const r=Math.random()*100;return r<pw?"win":r<pw+ps?"small":r<pw+ps+pl?"slot":"lose";
 }
@@ -585,8 +588,8 @@ function holePos(p,phi){const A=p.rot+phi;return [Math.cos(A)*p.hr,-Math.sin(A)*
 const H=1/240;   // fixed physics step (so the hidden trial throws match what really happens)
 // one ball, one step. Returns the hole index when the ball starts to drop into a hole.
 /* kinds a stage's probability shuts out: 当たり確率 0 → 当たりの穴には絶対入らない（小当たりも同じ） */
-function holeBan(p,hl){const st=S.stages[p.si];if(!st)return false;const z=v=>v!==""&&v!=null&&+v===0;
-  return (hl.kind==="win"&&z(st.prob))||(hl.kind==="small"&&z(st.sprob))||(hl.kind==="slot"&&z(st.lprob))}
+function holeBan(p,hl,b){const st=S.stages[p.si];if(!st)return false;const z=v=>v!==""&&v!=null&&+v===0,t=b&&b.t;
+  return (hl.kind==="win"&&z(PV(st,"prob",t)))||(hl.kind==="small"&&z(PV(st,"sprob",t)))||(hl.kind==="slot"&&z(PV(st,"lprob",t)))}
 function ballStep(b,p,dt,sp,sim){
   const s=p.s,br=BR*s,g=G*s;
   if(b.phase==="air"){
@@ -619,7 +622,7 @@ function ballStep(b,p,dt,sp,sim){
   // The result is chosen before the throw by trying throws on a hidden copy; nothing pushes the ball.
   // Only a hole whose probability is 0 is closed: the hidden copy treats it as open (so such throws are
   // thrown away), and on the real plate a ball can never be on top of it.
-  const ban=hl=>holeBan(p,hl);
+  const ban=hl=>holeBan(p,hl,b);
   for(let k=0;k<p.holes.length;k++){const hl=p.holes[k],[hx,hz]=holePos(p,hl.phi),dx=hx-x,dz=hz-z,d=Math.hypot(dx,dz);
     if(hl.win)b.nearWin=Math.min(b.nearWin,d/s);
     const open=sim||!ban(hl);
@@ -874,6 +877,9 @@ function renderSet(){renderTrig();
     <div><label for="sp${i}">当たり確率%</label><input id="sp${i}" data-k="prob" type="number" min="0" max="100" step="1" value="${s.prob??""}" placeholder="空＝物理"></div>
     <div><label for="sq${i}">小当たり確率%</label><input id="sq${i}" data-k="sprob" type="number" min="0" max="100" step="1" value="${s.sprob??""}" placeholder="空＝物理"></div>
     <div><label for="sk${i}">スロット確率%</label><input id="sk${i}" data-k="lprob" type="number" min="0" max="100" step="1" value="${s.lprob??""}" placeholder="空＝物理"></div>
+    <div><label for="gp${i}">金玉の当たり確率%</label><input id="gp${i}" data-k="gprob" type="number" min="0" max="100" step="1" value="${s.gprob??""}" placeholder="空＝上と同じ"></div>
+    <div><label for="gq${i}">金玉の小当たり確率%</label><input id="gq${i}" data-k="gsprob" type="number" min="0" max="100" step="1" value="${s.gsprob??""}" placeholder="空＝上と同じ"></div>
+    <div><label for="gk${i}">金玉のスロット確率%</label><input id="gk${i}" data-k="glprob" type="number" min="0" max="100" step="1" value="${s.glprob??""}" placeholder="空＝上と同じ"></div>
     <div><label for="sm${i}">${i===n-1?"（大当たりの文字は下で設定）":"当たりのときの文字"}</label><input id="sm${i}" data-k="msg" value="${esc(s.msg)}" ${i===n-1?"disabled":""}></div>
     <div><label for="sx${i}">小当たりのときの文字</label><input id="sx${i}" data-k="smsg" value="${esc(s.smsg??"小当たり！")}"></div>
     <div class="acts"><button class="btn sm" type="button" data-act="del" ${n<=2||i===n-1?"disabled":""}>削除</button></div></div>`).join("");
@@ -892,7 +898,7 @@ $("rules").addEventListener("change",e=>{const row=e.target.closest("[data-i]"),
   save();renderTests()});
 $("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const i=+b.closest("[data-i]").dataset.i;if(b.dataset.act==="test"){ac();gift(S.rules[i].gift,1,"テスト",true);return}S.rules.splice(i,1);save();renderSet();renderTests()});
 $("stages").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.stages[row.dataset.i];
-  if(k==="prob"||k==="sprob"||k==="lprob"){const v=e.target.value.trim();o[k]=v===""?null:Math.max(0,Math.min(100,+v||0));save();return}
+  if(k==="prob"||k==="sprob"||k==="lprob"||k==="gprob"||k==="gsprob"||k==="glprob"){const v=e.target.value.trim();o[k]=v===""?null:Math.max(0,Math.min(100,+v||0));save();return}
   if(k==="msg"||k==="smsg"||k==="label"){o[k]=e.target.value;save();if(k!=="label")return}
   if(k==="holes")o.holes=Math.max(2,Math.min(8,+e.target.value||4));else if(k==="win")o.win=Math.max(1,Math.min(7,+e.target.value||1));else if(k==="small")o.small=Math.max(0,Math.min(6,+e.target.value||0));else if(k==="slot")o.slot=Math.max(0,Math.min(6,+e.target.value||0));
   o.win=Math.min(o.win,o.holes-1);o.small=Math.max(0,Math.min(o.small|0,o.holes-o.win-1));o.slot=Math.max(0,Math.min(o.slot|0,o.holes-o.win-o.small-1));save();clearTimeout(bt);bt=setTimeout(rebuild,350);renderTests()});
