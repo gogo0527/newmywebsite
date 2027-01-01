@@ -559,7 +559,8 @@ function predict(p,pos,vel,seed,fm,from,want,maxT=30){
 }
 /* 金玉だけ別の確率：段の「金玉の◯確率%」が入っていれば金玉はそっちを使う（空なら普通の確率と同じ） */
 const blankV=v=>v==null||v==="";
-function PV(st,k,t){if(t==="gold"){const g=st["g"+k];if(!blankV(g))return g}return st[k]}
+function PV(st,k,t){if(k==="lprob")return "";   // スロットの穴は物理まかせ
+  if(k==="prob"&&t==="gold"){const g=st.gprob;if(!blankV(g))return g}return st[k]}   // 当たりだけ金玉を別に決められる。小当たりは共通
 function pickResult(st,t){
   const blank=blankV,P=k=>PV(st,k,t);if(blank(P("prob"))&&blank(P("sprob"))&&blank(P("lprob")))return null;   // 物理まかせ
   const {hn,wn,sn,ln}=holeCounts(st);
@@ -874,12 +875,9 @@ function renderSet(){renderTrig();
     <div><label for="sw${i}">当たりの穴</label><input id="sw${i}" data-k="win" type="number" min="1" max="7" value="${s.win}"></div>
     <div><label for="ss${i}">小当たりの穴</label><input id="ss${i}" data-k="small" type="number" min="0" max="6" value="${s.small|0}"></div>
     <div><label for="sl2${i}">スロットの穴</label><input id="sl2${i}" data-k="slot" type="number" min="0" max="6" value="${s.slot|0}"></div>
-    <div><label for="sp${i}">当たり確率%</label><input id="sp${i}" data-k="prob" type="number" min="0" max="100" step="1" value="${s.prob??""}" placeholder="空＝物理"></div>
+    <div><label for="sp${i}">銀玉の当たり確率%</label><input id="sp${i}" data-k="prob" type="number" min="0" max="100" step="1" value="${s.prob??""}" placeholder="空＝物理"></div>
+    <div><label for="gp${i}">金玉の当たり確率%</label><input id="gp${i}" data-k="gprob" type="number" min="0" max="100" step="1" value="${s.gprob??""}" placeholder="空＝銀と同じ"></div>
     <div><label for="sq${i}">小当たり確率%</label><input id="sq${i}" data-k="sprob" type="number" min="0" max="100" step="1" value="${s.sprob??""}" placeholder="空＝物理"></div>
-    <div><label for="sk${i}">スロット確率%</label><input id="sk${i}" data-k="lprob" type="number" min="0" max="100" step="1" value="${s.lprob??""}" placeholder="空＝物理"></div>
-    <div><label for="gp${i}">金玉の当たり確率%</label><input id="gp${i}" data-k="gprob" type="number" min="0" max="100" step="1" value="${s.gprob??""}" placeholder="空＝上と同じ"></div>
-    <div><label for="gq${i}">金玉の小当たり確率%</label><input id="gq${i}" data-k="gsprob" type="number" min="0" max="100" step="1" value="${s.gsprob??""}" placeholder="空＝上と同じ"></div>
-    <div><label for="gk${i}">金玉のスロット確率%</label><input id="gk${i}" data-k="glprob" type="number" min="0" max="100" step="1" value="${s.glprob??""}" placeholder="空＝上と同じ"></div>
     <div><label for="sm${i}">${i===n-1?"（大当たりの文字は下で設定）":"当たりのときの文字"}</label><input id="sm${i}" data-k="msg" value="${esc(s.msg)}" ${i===n-1?"disabled":""}></div>
     <div><label for="sx${i}">小当たりのときの文字</label><input id="sx${i}" data-k="smsg" value="${esc(s.smsg??"小当たり！")}"></div>
     <div class="acts"><button class="btn sm" type="button" data-act="del" ${n<=2||i===n-1?"disabled":""}>削除</button></div></div>`).join("");
