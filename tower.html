@@ -147,7 +147,13 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
       <label style="font-size:12px;color:var(--sub);flex:1;min-width:180px">景品（メモ・表示用）<br><input id="ceP" placeholder="例：ブロスタパス" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;color:inherit;padding:0 10px;font-size:16px"></label>
     </div>
     <p class="note" id="ceCalc"></p>
-    <p class="note" style="color:#ffd36b;font-weight:700">景品は当たりだけにしてください。小当たりやスロットに景品をつけると、運で景品が決まる形になります。</p>
+    <div class="row2" style="gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px">
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="ceSOn"> 小当たりにも天井をつける</label>
+      <label style="font-size:12px;color:var(--sub)">何個目で必ず小当たりか<br><input id="ceSN" type="number" min="1" max="100000" step="1" style="width:120px;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;color:inherit;padding:0 10px;font-size:16px"></label>
+      <label style="font-size:12px;color:var(--sub);flex:1;min-width:180px">小当たりの景品（メモ）<br><input id="ceSP" placeholder="例：スキン" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;color:inherit;padding:0 10px;font-size:16px"></label>
+    </div>
+    <p class="note" id="ceSCalc"></p>
+    <p class="note" style="color:#ffd36b;font-weight:700">小当たりの天井をオンにすると、FINALの小当たりも天井の玉しか入りません。当たりと小当たりの天井が同じ回になったときは、当たりになります。小当たりだけ天井をオンにしたときは、FINALの当たりには誰も入りません（運で当たる形にしないため）。スロットには景品をつけないでください。</p>
     <p class="note">天井の表示は、おみくじの「天井の表示」リンクの最後に <b>&amp;src=tower</b> を足すと、こっちの回数が出ます。リンクは下のボタンでコピーできます。</p>
     <div class="row2" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="ceLink">天井の表示のリンクを作る</button><button class="btn sm" type="button" id="ceReset">全員の回数を0に戻す</button><span class="status" id="ceSt"></span></div>
     <div id="ceList" style="margin-top:8px;font-size:14px"></div>
@@ -290,7 +296,7 @@ const DEF={
   split:true,spin:2,roll:2,bigMsg:"大当たり！！",bg:"dark",glow:1,sound:"on",svol:45,
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,small:0,ball:0,reach:[]},
-  ceil:{on:false,n:300,prize:"",resetAt:0,resetIds:{}}
+  ceil:{on:false,n:300,prize:"",sOn:false,sn:50,sprize:"",resetAt:0,resetIds:{}}
 };
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -365,7 +371,7 @@ const SYNC_KEY="liveTools.tower.toFinal";
 const seenMsg=new Set();
 let bc=null;try{bc=new BroadcastChannel("liveTools.tower")}catch(e){}
 const INST=Math.random().toString(36).slice(2,10);   // this copy of the page (some apps run a link twice: preview + output)
-function sendToFinal(b){if(b.sent)return;b.sent=true;if(!amLeader())return;if(!b.uid)b.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const msg={id:INST+"-"+b.uid,src:INST,t:b.t||"silver",who:b.who||"",gen:b.gen|0,ceil:!!b.ceil,set:SETNAME,at:Date.now()};
+function sendToFinal(b){if(b.sent)return;b.sent=true;if(!amLeader())return;if(!b.uid)b.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const msg={id:INST+"-"+b.uid,src:INST,t:b.t||"silver",who:b.who||"",gen:b.gen|0,ceil:b.ceil?1:b.sceil?"s":0,set:SETNAME,at:Date.now()};
   try{bc&&bc.postMessage(msg)}catch(e){}
   try{const arr=(JSON.parse(localStorage.getItem(SYNC_KEY)||"[]")).filter(m=>Date.now()-m.at<8000);arr.push(msg);localStorage.setItem(SYNC_KEY,JSON.stringify(arr.slice(-40)))}catch(e){}}
 function gotMsg(m){if(PART!=="final"||!m||!m.id||seenMsg.has(m.id))return;if(Date.now()-m.at>8000)return;
@@ -375,7 +381,7 @@ function gotMsg(m){if(PART!=="final"||!m||!m.id||seenMsg.has(m.id))return;if(Dat
   // the same ball sent again a moment later (older upper page) is ignored
   if(!String(m.id).includes("-")){if(m.src&&m.src===lastSrc&&Math.abs(m.at-lastAt)<150)return;lastSrc=m.src;lastAt=m.at}
   const now=Date.now();if(m.src){if(!srcLock||(m.src!==srcLock&&now-srcAt>15000))srcLock=m.src;if(m.src!==srcLock)return;srcAt=now}
-  queue.push({t:m.t,who:m.who,direct:true,gen:m.gen|0,ceil:!!m.ceil});count()}
+  queue.push({t:m.t,who:m.who,direct:true,gen:m.gen|0,ceil:m.ceil||0});count()}
 let srcLock="",srcAt=0;let lastSrc="",lastAt=0;
 /* if the FINAL link was added twice (two copies on screen), only ONE copy takes the balls */
 const LEADK="liveTools.tower."+(PART==="upper"?"upperLeader.":"finalLeader.")+SETNAME;
@@ -394,7 +400,9 @@ if(PART==="final"){
 }
 /* ===== 個人の天井：一人ずつ、ギフトで出た玉を数える（配信をまたいで残る）。
    天井の玉はどの段も当たりの穴にしか入らず、FINALの当たりは天井の玉しか入らない ===== */
-const ceilOn=()=>!!(S.ceil&&S.ceil.on&&(+S.ceil.n|0)>0);
+const ceilOn=()=>!!(S.ceil&&((S.ceil.on&&(+S.ceil.n|0)>0)||sceilOn()));
+const bigOn=()=>!!(S.ceil&&S.ceil.on&&(+S.ceil.n|0)>0);
+const sceilOn=()=>!!(S.ceil&&S.ceil.sOn&&(+S.ceil.sn|0)>0);
 const CKEY="towerRoulette.ceil.v1",CLEAD="liveTools.tower.ceilLeader."+SETNAME;
 let CC={};try{CC=JSON.parse(localStorage.getItem(CKEY)||"{}")||{}}catch(e){CC={}}if(!CC.__m)CC.__m={resetAt:0,ids:{}};
 const saveCC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CC))}catch(e){}};
@@ -407,12 +415,12 @@ function ceilLeader(){if(PART==="final")return false;try{const L=JSON.parse(loca
 if(PART!=="final"){const beat=()=>{if(document.hidden||window.__obsVis===false)return;try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");if(!L||L.id===INST||Date.now()-L.at>3000)localStorage.setItem(CLEAD,JSON.stringify({id:INST,at:Date.now()}))}catch(e){}};beat();setInterval(beat,1000);
   addEventListener("pagehide",()=>{try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");if(L&&L.id===INST)localStorage.removeItem(CLEAD)}catch(e){}})}
 let ceilBC=null;try{ceilBC=new BroadcastChannel("liveTools.towerCeil")}catch(e){}
-function ceilSend(who,c){const n=+S.ceil.n|0,m=c%n,pr={now:m,ceil:n,left:n-m};const msg={k:"draw",who,pr,lbl:"当たり",at:Date.now()};
+function ceilSend(who,c){const big=bigOn(),n=big?+S.ceil.n|0:+S.ceil.sn|0,m=c%n,pr={now:m,ceil:n,left:n-m};const msg={k:"draw",who,pr,lbl:big?"当たり":"小当たり",at:Date.now()};
   try{ceilBC&&ceilBC.postMessage(msg)}catch(e){}try{localStorage.setItem("liveTools.towerCeil.last",JSON.stringify(msg))}catch(e){}}
-function ceilCount(id,who,n,test){if(!ceilOn()||n<=0)return null;const N=+S.ceil.n|0,out=[];
-  if(test){for(let i=0;i<n;i++)out.push(false);return out}
+function ceilCount(id,who,n,test){if(!ceilOn()||n<=0)return null;const N=bigOn()?+S.ceil.n|0:0,M=sceilOn()?+S.ceil.sn|0:0,out=[];
+  if(test){for(let i=0;i<n;i++)out.push(0);return out}
   if(!ceilLeader()||!id)return null;
-  const e=CC[id]||{n:who,c:0};for(let i=0;i<n;i++){e.c=(e.c||0)+1;out.push(e.c%N===0)}e.n=who||e.n;e.t=Date.now();CC[id]=e;saveCC();
+  const e=CC[id]||{n:who,c:0};for(let i=0;i<n;i++){e.c=(e.c||0)+1;out.push(N&&e.c%N===0?1:M&&e.c%M===0?"s":0)}   // 当たりと重なったら当たりを優先e.n=who||e.n;e.t=Date.now();CC[id]=e;saveCC();
   ceilSend(who,e.c);ceilList&&ceilList();return out}
 const tower=new THREE.Group();scene.add(tower);
 let plates=[],pole=null,labels=[];
@@ -568,19 +576,21 @@ function launch(b,stage){
   const p=plates[stage];b.stage=stage;
   if(p&&b.pend==null){const nS=S.stages.length;if(p.si===nS-1&&nS>1)voice("final");else if(p.si===2)voice("third")}
   b.m.parent?.remove(b.m);p.g0.add(b.m);b.m.scale.setScalar(p.s);
-  const st=S.stages[p.si];b.want=ceilOn()&&b.ceil?"win":b.pend!=null?b.pend:pickResult(st,b.t,ceilOn()&&p.si===S.stages.length-1);if(ceilOn()&&!b.ceil&&p.si===S.stages.length-1&&b.want==="win")b.want="lose";b.fm=1;
+  const st=S.stages[p.si],FIN=p.si===S.stages.length-1,CO=ceilOn();
+  b.want=CO&&b.ceil?"win":CO&&b.sceil?(FIN?"small":"win"):b.pend!=null?b.pend:pickResult(st,b.t,CO&&FIN,CO&&FIN&&sceilOn());
+  if(CO&&FIN&&!b.ceil&&!b.sceil&&(b.want==="win"||(sceilOn()&&b.want==="small")))b.want="lose";b.fm=1;
   let th=throwState(p,stage);
   if(b.want!==null){
     // the result is decided first; then, out of sight, many ordinary throws are tried on a copy of the
     // plate and one that ends in a hole of that kind by plain physics is used. The ball itself is never
     // pushed, pulled or slowed: what viewers see is exactly an ordinary throw.
     let best=null,bt=1e9,alt=null,altR=null;
-    const tEnd=performance.now()+(b.ceil?120:25);   // at most ~25 ms of trying, so the ball comes out at once
+    const tEnd=performance.now()+(b.ceil||b.sceil?120:25);   // at most ~25 ms of trying, so the ball comes out at once
     for(let k=0;k<60&&(k<8||performance.now()<tEnd);k++){const r=predict(p,th.p,th.v,th.seed,1,null,b.want,14);
       if(r===b.want&&predict.t<bt){bt=predict.t;best=th;if(bt<8)break}
       if(!best&&!alt&&r!=null&&!p.holes.some(h=>h.kind===r&&holeBan(p,h,b))){alt=th;altR=r}
       th=throwState(p,stage)}
-    if(best)th=best;else if(alt&&!b.ceil){th=alt;b.want=altR}
+    if(best)th=best;else if(alt&&!b.ceil&&!b.sceil){th=alt;b.want=altR}
   }
   b.pend=null;b.wt=0;b.m.visible=true;
   b.p=th.p;b.v=th.v;b.rnd=rng(th.seed);b.tm=1;
@@ -598,8 +608,8 @@ function predict(p,pos,vel,seed,fm,from,want,maxT=30){
 const blankV=v=>v==null||v==="";
 function PV(st,k,t){if(k==="lprob")return "";   // スロットの穴は物理まかせ
   if(k==="prob"&&t==="gold"){const g=st.gprob;if(!blankV(g))return g}return st[k]}   // 当たりだけ金玉を別に決められる。小当たりは共通
-function pickResult(st,t,noWin){
-  const blank=blankV,P=k=>noWin&&k==="prob"?0:PV(st,k,t);if(blank(P("prob"))&&blank(P("sprob"))&&blank(P("lprob")))return null;   // 物理まかせ
+function pickResult(st,t,noWin,noSmall){
+  const blank=blankV,P=k=>noWin&&k==="prob"?0:noSmall&&k==="sprob"?0:PV(st,k,t);if(blank(P("prob"))&&blank(P("sprob"))&&blank(P("lprob")))return null;   // 物理まかせ
   const {hn,wn,sn,ln}=holeCounts(st);
   let pw=blank(P("prob"))?wn/hn*100:+P("prob"),ps=sn?(blank(P("sprob"))?sn/hn*100:+P("sprob")):0,pl=ln?(blank(P("lprob"))?ln/hn*100:+P("lprob")):0;
   pw=Math.max(0,Math.min(100,pw));ps=Math.max(0,Math.min(100-pw,ps));pl=Math.max(0,Math.min(100-pw-ps,pl));
@@ -608,15 +618,15 @@ function pickResult(st,t,noWin){
 const tagBox=$("tags");
 function newBall(item){
   const m=new THREE.Mesh(ballGeo,BALLM[item.t]||BALLM.silver);
-  const b={m,who:item.who||"",t:item.t,gen:item.gen|0};if(item.pend)b.pend=item.pend;if(item.ceil)b.ceil=true;
+  const b={m,who:item.who||"",t:item.t,gen:item.gen|0};if(item.pend)b.pend=item.pend;if(item.ceil==="s")b.sceil=true;else if(item.ceil)b.ceil=true;
   if(b.who){const el=document.createElement("div");const sp=document.createElement("span");sp.textContent=b.who;const ar=document.createElement("i");ar.textContent="▼";el.append(sp,ar);tagBox.append(el);b.tag=el}
   let pi=0;if(item.stage!=null){const k=plates.findIndex(p=>p.si===item.stage);pi=k<0?0:k}
   launch(b,pi);balls.push(b);if(!item.direct)S.count.ball++;count();
 }
 /* 玉を入れる：何段目から（FINALが別のリンクにあるときはFINALへ送る） */
 function addBalls(t,n,who,stage,cf){const fin=S.stages.length-1;let st=Math.max(0,Math.min(fin,stage|0));
-  if(!plates.some(p=>p.si===st)){if(PART==="upper"&&st===fin){for(let i=0;i<n;i++){S.count.ball++;sendToFinal({t,who,ceil:!!(cf&&cf[i])})}count();return}st=plates[0]?.si||0}
-  for(let i=0;i<Math.min(n,300);i++)queue.push({t,who,stage:st,ceil:!!(cf&&cf[i])});count()}
+  if(!plates.some(p=>p.si===st)){if(PART==="upper"&&st===fin){for(let i=0;i<n;i++){S.count.ball++;sendToFinal({t,who,ceil:!!cf&&cf[i]===1,sceil:!!cf&&cf[i]==="s"})}count();return}st=plates[0]?.si||0}
+  for(let i=0;i<Math.min(n,300);i++)queue.push({t,who,stage:st,ceil:cf?cf[i]:0});count()}
 /* 倍弾：当たりの穴に入ったら、同じ倍弾がもう1つ増えて一緒に次の段へ */
 function doubleUp(b){if(b.t!=="double"||(b.gen|0)>=6)return;b.gen=(b.gen|0)+1;const ns=b.stage+1;
   toast.t=0;toast("倍弾 ×2！","small");burst(b.m.getWorldPosition(new THREE.Vector3()),30,0xff3355);tones([660,880,1320],"square",.05,.2,.07,"d");
@@ -627,7 +637,11 @@ const H=1/240;   // fixed physics step (so the hidden trial throws match what re
 // one ball, one step. Returns the hole index when the ball starts to drop into a hole.
 /* kinds a stage's probability shuts out: 当たり確率 0 → 当たりの穴には絶対入らない（小当たりも同じ） */
 function holeBan(p,hl,b){const st=S.stages[p.si];if(!st)return false;
-  if(ceilOn()){if(b&&b.ceil)return hl.kind!=="win";if(p.si===S.stages.length-1&&hl.kind==="win")return true}const z=v=>v!==""&&v!=null&&+v===0,t=b&&b.t;
+  if(ceilOn()){const fin=p.si===S.stages.length-1;
+    if(b&&b.ceil)return hl.kind!=="win";
+    if(b&&b.sceil)return fin?hl.kind!=="small":hl.kind!=="win";
+    if(fin&&hl.kind==="win")return true;
+    if(fin&&sceilOn()&&hl.kind==="small")return true}const z=v=>v!==""&&v!=null&&+v===0,t=b&&b.t;
   return (hl.kind==="win"&&z(PV(st,"prob",t)))||(hl.kind==="small"&&z(PV(st,"sprob",t)))||(hl.kind==="slot"&&z(PV(st,"lprob",t)))}
 function ballStep(b,p,dt,sp,sim){
   const s=p.s,br=BR*s,g=G*s;
@@ -862,7 +876,7 @@ function gift(name,times,who,test,uid){
   const bm=boostMul(r.ball),n=Math.max(0,Math.round((r.n|0)*tm*bm)),st=Math.max(0,Math.min(S.stages.length-1,r.stage|0));
   const cf=ceilCount(uid||who,who,Math.min(n,300),test);
   addBalls(r.ball,n,who,st,cf);
-  log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${stName(st)}に${BALLS[r.ball]||"玉"}${n}個${bm>1?`（${bm}倍中）`:""}${cf&&cf.some(Boolean)?"　★天井！必ず当たります":""}`);
+  log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${stName(st)}に${BALLS[r.ball]||"玉"}${n}個${bm>1?`（${bm}倍中）`:""}${cf&&cf.includes(1)?"　★天井！必ず当たります":cf&&cf.includes("s")?"　★小当たりの天井！必ず小当たり":""}`);
 }
 /* いいね・フォロー・コメントで玉（白玉など） */
 const TRIGN={like:"いいね",follow:"フォロー",comment:"コメント"};
@@ -989,19 +1003,23 @@ $("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセッ�
   S.preset="";save();renderPre();$("psel").value="";$("pname").value="";$("pname").focus();pstat("初期設定に戻しました。好きに設定して、名前を入れて「この名前で保存」を押すとセットになります","ok")}}
 
 /* ---------- 個人の天井の設定画面 ---------- */
-{const on=$("ceOn"),nn=$("ceN"),pz=$("ceP");
- const fillCe=()=>{on.checked=!!S.ceil.on;if(document.activeElement!==nn)nn.value=S.ceil.n;if(document.activeElement!==pz)pz.value=S.ceil.prize||"";calcCe()};
- function calcCe(){const N=+S.ceil.n|0;if(!N){$("ceCalc").textContent="";return}
+{const on=$("ceOn"),nn=$("ceN"),pz=$("ceP"),son=$("ceSOn"),sn=$("ceSN"),sp=$("ceSP");
+ const fillCe=()=>{on.checked=!!S.ceil.on;if(document.activeElement!==nn)nn.value=S.ceil.n;if(document.activeElement!==pz)pz.value=S.ceil.prize||"";
+   son.checked=!!S.ceil.sOn;if(document.activeElement!==sn)sn.value=S.ceil.sn;if(document.activeElement!==sp)sp.value=S.ceil.sprize||"";calcCe();calcCe(true)};
+ son.onchange=()=>{S.ceil.sOn=son.checked;save();fillCe()};
+ sn.oninput=()=>{const v=Math.round(+sn.value);if(v>=1){S.ceil.sn=Math.min(100000,v);save();calcCe(true);ceilList()}};
+ sn.onblur=fillCe;sp.oninput=()=>{S.ceil.sprize=sp.value;save()};
+ function calcCe(sm){const N=sm?+S.ceil.sn|0:+S.ceil.n|0,out=$(sm?"ceSCalc":"ceCalc"),W=sm?"小当たり":"当たり";if(!N){out.textContent="";return}
    const rs=S.rules.filter(r=>r.type!=="boost"&&(r.n|0)>0).map(r=>{const f=window.LiveGifts&&LiveGifts.find(r.gift),c=f&&f.c?+f.c:0;return c?{l:r.label||r.gift,per:c/(r.n|0)}:null}).filter(Boolean);
-   if(!rs.length){$("ceCalc").textContent=`${N}個目で当たり。`;return}
+   if(!rs.length){out.textContent=`${N}個目で${W}。`;return}
    const lo=Math.min(...rs.map(x=>x.per)),coins=N*lo;
-   $("ceCalc").textContent=`${N}個目で当たり。いちばん安く玉が出るギフト（1個あたり約${lo.toFixed(lo<10?1:0)}コイン）だけで届かせると、約${Math.round(coins).toLocaleString("ja-JP")}コイン＝およそ${Math.round(coins*1.5).toLocaleString("ja-JP")}〜${Math.round(coins*2).toLocaleString("ja-JP")}円。景品はこの2割（1,000円未満なら200円）までが目安です（正しい扱いは専門家に確かめてください）。`}
+   out.textContent=`${N}個目で${W}。いちばん安く玉が出るギフト（1個あたり約${lo.toFixed(lo<10?1:0)}コイン）だけで届かせると、約${Math.round(coins).toLocaleString("ja-JP")}コイン＝およそ${Math.round(coins*1.5).toLocaleString("ja-JP")}〜${Math.round(coins*2).toLocaleString("ja-JP")}円。景品はこの2割（1,000円未満なら200円）までが目安です（正しい扱いは専門家に確かめてください）。`}
  on.onchange=()=>{S.ceil.on=on.checked;save();fillCe()};
  nn.oninput=()=>{const v=Math.round(+nn.value);if(v>=1){S.ceil.n=Math.min(100000,v);save();calcCe();ceilList()}};
  nn.onblur=fillCe;
  pz.oninput=()=>{S.ceil.prize=pz.value;save()};
  ceilList=()=>{const N=+S.ceil.n|0,ids=Object.keys(CC).filter(k=>k!=="__m").sort((a,b)=>(CC[b].t||0)-(CC[a].t||0)).slice(0,40);
-   $("ceList").innerHTML=ids.length?ids.map(id=>{const e=CC[id],m=N?e.c%N:0;return`<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #1c1a27"><span>${esc(e.n||id)}</span><span>${e.c}個（当たりまで あと${N?N-m:"-"}）</span><button class="btn sm" type="button" data-cr="${esc(id)}">0に戻す</button></div>`}).join(""):`<p class="note">まだ回数の記録はありません（配信画面で数えた分は、配信画面の中に残ります）。</p>`};
+   $("ceList").innerHTML=ids.length?ids.map(id=>{const e=CC[id],M=+S.ceil.sn|0,t=[];if(S.ceil.on&&N)t.push(`当たりまで あと${N-e.c%N}`);if(S.ceil.sOn&&M)t.push(`小当たりまで あと${M-e.c%M}`);return`<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #1c1a27"><span>${esc(e.n||id)}</span><span>${e.c}個${t.length?"（"+t.join("・")+"）":""}</span><button class="btn sm" type="button" data-cr="${esc(id)}">0に戻す</button></div>`}).join(""):`<p class="note">まだ回数の記録はありません（配信画面で数えた分は、配信画面の中に残ります）。</p>`};
  $("ceList").addEventListener("click",e=>{const b=e.target.closest("[data-cr]");if(!b)return;S.ceil.resetIds={...(S.ceil.resetIds||{}),[b.dataset.cr]:Date.now()};save();ceilResets();ceilList();$("ceSt").textContent="0に戻しました（配信画面にも伝わります）"});
  let arm=false;$("ceReset").onclick=()=>{if(!arm){arm=true;$("ceReset").textContent="本当に全員0に戻す";return}arm=false;$("ceReset").textContent="全員の回数を0に戻す";S.ceil.resetAt=Date.now();S.ceil.resetIds={};save();ceilResets();ceilList();$("ceSt").textContent="全員0に戻しました（配信画面にも伝わります）"};
  $("ceLink").onclick=async()=>{const u=new URL("omikuji.html",location.href);u.search="?part=ceil&src=tower&stream=1";const t=u.href;try{await navigator.clipboard.writeText(t);$("ceSt").textContent="コピーしました。OBSのブラウザに貼ってください"}catch(e){$("ceSt").textContent=t}};
