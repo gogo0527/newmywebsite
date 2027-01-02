@@ -1066,6 +1066,13 @@ addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="objec
 function modeUI(){const tt=S.mode==="tiktool";$("fUrl").classList.toggle("hide",tt);$("fUser").classList.toggle("hide",!tt);$("fKey").classList.toggle("hide",!tt)}
 $("openSet").onclick=()=>{renderSet();$("set").classList.add("on");$("closeSet").focus()};
 $("closeSet").onclick=()=>$("set").classList.remove("on");
+/* 個人の天井は設定画面の一番上にも置く（メイン画面にはそこへ行くボタン） */
+{const box=$("ceilBox"),sb=$("set").querySelector(".sbox"),hd=sb&&sb.querySelector(".shead");
+ if(box&&hd){const ph=document.createElement("section");ph.className="below";ph.style.marginTop="12px";ph.innerHTML='<h2>個人の天井（景品をつけるとき）</h2><div class="row2"><button class="btn gold" type="button" id="ceOpen">天井の設定を開く</button><span class="note" id="ceSum" style="margin:0"></span></div>';
+  box.parentNode.insertBefore(ph,box);hd.after(box);box.style.marginTop="14px";
+  const sum=()=>{const t=[];for(const k of Object.keys(CT)){if(bigOnT(k))t.push(`${CT[k]}の当たり ${S.ceil.types[k].n}個`);if(smallOnT(k))t.push(`${CT[k]}の小当たり ${S.ceil.types[k].sn}個`)}$("ceSum").textContent=t.length?"オン："+t.join("・"):"今はオフです"};
+  sum();box.addEventListener("input",sum);addEventListener("liveToolsLive",()=>setTimeout(sum,0));
+  $("ceOpen").onclick=()=>{$("openSet").click();$("set").scrollTop=0}}}
 $("set").addEventListener("click",e=>{if(e.target.id==="set")$("set").classList.remove("on")});
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("set").classList.remove("on");document.body.classList.remove("stream");requestAnimationFrame(fit)}});
 $("streamBtn").onclick=()=>{document.body.classList.add("stream");requestAnimationFrame(fit)};
