@@ -78,11 +78,22 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
 #gk .row{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center;perspective:700px;white-space:nowrap;font-family:"Dela Gothic One","Noto Sans JP",sans-serif;line-height:1}
 #gk .row.atsu{top:16%;font-size:clamp(60px,19vw,150px)}
 #gk .row.big{top:50%;transform:translateY(-50%);font-size:clamp(50px,15vw,124px)}
-#gk .ch{position:relative;display:inline-block;opacity:0;transform-style:preserve-3d;padding:0 .02em;color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.035em rgba(40,0,0,.9);paint-order:stroke fill}
-#gk .atsu .ch{background-image:linear-gradient(180deg,#fff 8%,#fff36a 30%,#ff9a1a 52%,#ff2a12 70%,#7a0000 96%);filter:drop-shadow(0 0 .12em #ff3b00) drop-shadow(0 0 .35em rgba(255,40,0,.8)) drop-shadow(0 .06em 0 #000)}
-#gk .big .ch{background-image:linear-gradient(180deg,#fffef0 8%,#ffe27a 32%,#d89412 55%,#fff0b0 78%,#a8640a 98%);filter:drop-shadow(0 0 .12em #ffd24a) drop-shadow(0 0 .4em rgba(255,190,40,.85)) drop-shadow(0 .06em 0 #000)}
-#gk .big.rb .ch{background-image:linear-gradient(90deg,#ff004c,#ff8a00,#ffe600,#2bff5e,#00d5ff,#5a5bff,#d400ff,#ff004c);background-size:300% 100%;animation-name:gkin,rbtext;animation-duration:var(--d,.55s),.5s;animation-timing-function:cubic-bezier(.15,1.3,.35,1),linear;animation-iteration-count:1,infinite;animation-fill-mode:forwards,none}
+#gk .ch{position:relative;display:inline-block;opacity:0;transform-style:preserve-3d;padding:0 .02em;color:transparent;-webkit-background-clip:text;background-clip:text}
+#gk .atsu .ch{background-image:linear-gradient(180deg,#fff 6%,#fff5b0 24%,#ffd23a 44%,#ff9a12 62%,#ffe27a 80%,#ff7a00 98%);filter:drop-shadow(0 0 .015em #4a0800) drop-shadow(0 0 .015em #4a0800) drop-shadow(0 0 .1em #ff5a00) drop-shadow(0 0 .4em rgba(255,60,0,.85)) drop-shadow(0 .07em 0 #000)}
+#gk .big .ch{background-image:linear-gradient(180deg,#fffef4 4%,#fff3b8 20%,#ffd84e 38%,#e9a21c 54%,#fff0a8 70%,#ffd24a 84%,#c07a08 100%);filter:drop-shadow(0 0 .015em #3a1e00) drop-shadow(0 0 .015em #3a1e00) drop-shadow(0 0 .08em #fff2b0) drop-shadow(0 0 .3em #ffc82a) drop-shadow(0 0 .8em rgba(255,170,20,.75)) drop-shadow(0 .07em 0 #2a1500)}
+#gk .big.rb .ch.in{background-image:linear-gradient(90deg,#ff004c,#ff8a00,#ffe600,#2bff5e,#00d5ff,#5a5bff,#d400ff,#ff004c);background-size:300% 100%;animation-name:gkin,rbtext;animation-duration:var(--d,.55s),.5s;animation-timing-function:cubic-bezier(.15,1.3,.35,1),linear;animation-iteration-count:1,infinite;animation-fill-mode:forwards,none}
 #gk .ch.in{animation:gkin var(--d,.55s) cubic-bezier(.15,1.3,.35,1) forwards}
+#gk .shn{position:absolute;top:0;bottom:0;width:22%;left:-30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);mix-blend-mode:overlay;animation:gkshn 1.1s ease-in-out infinite;pointer-events:none}
+@keyframes gkshn{0%{left:-30%}70%,100%{left:110%}}
+#gk .rays{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;margin:0;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,rgba(255,215,90,.32) 0deg 6deg,rgba(255,215,90,0) 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.8) 22%,transparent 60%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.8) 22%,transparent 60%);opacity:0;animation:gkrays 6s linear infinite,gkfade 3.6s ease forwards;mix-blend-mode:screen}
+#gk .rays.r2{background:repeating-conic-gradient(from 9deg,rgba(255,250,210,.25) 0deg 3deg,rgba(255,250,210,0) 3deg 22deg);animation:gkrays2 9s linear infinite,gkfade 3.6s ease forwards}
+@keyframes gkrays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes gkrays2{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes gkfade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#gk .gv{position:absolute;inset:0;box-shadow:inset 0 0 50px 12px rgba(255,200,60,.6),inset 0 0 140px 30px rgba(255,160,20,.22);animation:gkgv .5s ease-in-out infinite alternate,gkfade 3.6s ease forwards}
+@keyframes gkgv{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+#gk .sp{position:absolute;left:50%;top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;font-size:clamp(12px,2.6vw,24px);background:radial-gradient(circle,#fff 0%,#fff6c0 18%,rgba(255,210,70,.9) 30%,transparent 62%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:gksp var(--t,1s) cubic-bezier(.1,.8,.3,1) forwards}
+@keyframes gksp{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.2) rotate(360deg);opacity:0}}
 @keyframes gkin{0%{opacity:0;transform:translate3d(var(--dx,0),var(--dy,0),0) rotateY(var(--ry,900deg)) rotateX(var(--rx,0deg)) rotateZ(var(--rz,0deg)) scale(3.4);filter:blur(8px) brightness(3)}
   55%{opacity:1;transform:rotateY(-18deg) scale(.82);filter:blur(0) brightness(1.6)}78%{transform:rotateY(8deg) scale(1.14)}100%{opacity:1;transform:none}}
 #gk .row.hot{animation:gkhot .16s steps(2) infinite}
@@ -282,7 +293,8 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
     <h3>ギフトと玉</h3>
     <p class="hint">「ギフト名」はTikTokでのギフトの英語名（例：Rose、Lion）。連投されたら回数ぶん玉が増えます。</p>
     <div id="rules"></div>
-    <div class="row2"><button class="btn sm" id="addRule" type="button">＋ 玉を落とすギフトを追加</button><button class="btn sm" id="addBoost" type="button">＋ 効果のギフトを追加（○分間 玉が○倍）</button></div>
+    <div class="row2"><button class="btn sm" id="addRule" type="button">＋ 玉を落とすギフトを追加</button><button class="btn sm" id="addBoost" type="button">＋ 効果のギフトを追加（○分間 玉が○倍）</button><button class="btn sm" id="addFx" type="button">＋ 演出のギフトを追加（文字が飛び出す）</button></div>
+    <p class="hint">演出のギフトは、玉を落とさずに文字の演出だけ出します。景品はないので、「大当たり」など当たったと思われる言葉は避けて、「神ギフト！！」「ありがとう！」のような言葉にするのがおすすめです。</p>
     <p class="hint">「効果」にすると、そのギフトが来てから決めた時間のあいだ、選んだ玉が落ちる数が○倍になります（例：ギャラクシーで3分間 金の玉が2倍）。同じ効果がもう一度来たら時間がのびます。違う効果が重なったら倍率もかけ算で重なります。</p>
 
     <h3>いいね・フォロー・コメントで玉</h3>
@@ -913,16 +925,22 @@ function gkRow(text,cls,step,onDone){const g=$("gk");const row=document.createEl
     setTimeout(()=>{sp.classList.add("in");const rg=document.createElement("span");rg.className="ring";sp.appendChild(rg);setTimeout(()=>rg.remove(),700);
       gkFlash(cls==="atsu"?"red":"gold");
       if(cls==="atsu")tones([110+i*28,220+i*56],"square",.0,.18,.16);else tones([392+i*60],"triangle",0,.16,.1);
-      if(i===chars.length-1&&onDone)setTimeout(()=>onDone(row),380)},i*step)});
+      if(i===chars.length-1){setTimeout(()=>{const sh=document.createElement("span");sh.className="shn";row.appendChild(sh)},380);if(onDone)setTimeout(()=>onDone(row),380)}},i*step)});
   return row}
 function gkClear(cls){const g=$("gk");if(!g)return;g.querySelectorAll(".row"+(cls?"."+cls:"")).forEach(r=>{r.classList.add("out");setTimeout(()=>r.remove(),500)})}
 function gekiatsu(b){const msg=String(S.gkMsg??"ゲキアツ").trim();if(!msg||S.fxStyle==="classic")return;if(GK.atsu&&GK.atsu.isConnected)return;
   GK.atsu=gkRow(msg,"atsu",230,row=>{row.classList.add("hot");tower.userData.shake=Math.max(tower.userData.shake||0,.4)});
   clearTimeout(GK.t);GK.t=setTimeout(()=>{gkClear("atsu");GK.atsu=null},9000)}
-function bigFx(b){const g=$("gk");if(!g)return;clearTimeout(GK.t);gkClear("atsu");GK.atsu=null;
-  const row=gkRow(S.bigMsg||"大当たり！！！","big"+(document.getElementById("rainbow")?.classList.contains("on")?" rb":""),90,r=>{r.classList.remove("slam");void r.offsetWidth;r.classList.add("slam");gkFlash("gold");tower.userData.shake=1;
+function gkGold(g){for(const c of["rays","rays r2","gv"]){const d=document.createElement("div");d.className=c;g.prepend(d);setTimeout(()=>d.remove(),3700)}}
+function gkSparks(g,n){for(let i=0;i<n;i++){const d=document.createElement("span");d.className="sp";const a=Math.random()*Math.PI*2,r=(g.clientWidth||600)*(.25+Math.random()*.45);d.style.setProperty("--x",Math.round(Math.cos(a)*r)+"px");d.style.setProperty("--y",Math.round(Math.sin(a)*r)+"px");d.style.setProperty("--t",(.7+Math.random()*.7).toFixed(2)+"s");g.appendChild(d);setTimeout(()=>d.remove(),1600)}}
+let fxQueue=[],fxBusy=false;
+function fxNext(){if(fxBusy||!fxQueue.length)return;const it=fxQueue.shift();fxBusy=true;const pre=String(it.pre||"").trim();
+  const go=()=>{gkClear("atsu");bigFx({who:it.who},it.text,it.who?it.who+"さん ありがとう！":"");setTimeout(()=>{fxBusy=false;fxNext()},3900)};
+  if(pre){gkRow(pre,"atsu",200,row=>{row.classList.add("hot");setTimeout(go,650)})}else go()}
+function bigFx(b,text,whoLine){const g=$("gk");if(!g)return;clearTimeout(GK.t);gkClear("atsu");GK.atsu=null;gkGold(g);
+  const row=gkRow(text||S.bigMsg||"大当たり！！！","big"+(document.getElementById("rainbow")?.classList.contains("on")?" rb":""),90,r=>{r.classList.remove("slam");void r.offsetWidth;r.classList.add("slam");gkFlash("gold");gkSparks(g,36);tower.userData.shake=1;
     for(let i=0;i<46;i++){const c=document.createElement("span");c.className="cn";c.style.left=Math.round(Math.random()*100)+"%";c.style.setProperty("--x",Math.round((Math.random()-.5)*160)+"px");c.style.setProperty("--t",(1.4+Math.random()*1.4).toFixed(2)+"s");c.style.animationDelay=(Math.random()*.6).toFixed(2)+"s";g.appendChild(c);setTimeout(()=>c.remove(),3400)}});
-  let w=null;if(b&&b.who){w=document.createElement("div");w.className="who";w.textContent=b.who+"さん おめでとう！";g.appendChild(w);setTimeout(()=>w.classList.add("on"),700)}
+  let w=null;const wl=whoLine!==undefined?whoLine:(b&&b.who?b.who+"さん おめでとう！":"");if(wl){w=document.createElement("div");w.className="who";w.textContent=wl;g.appendChild(w);setTimeout(()=>w.classList.add("on"),700)}
   setTimeout(()=>{row.classList.add("out");w&&w.classList.remove("on");setTimeout(()=>{row.remove();w&&w.remove()},500)},3600)}
 function bigWin(b){
   rainbow();
@@ -952,6 +970,7 @@ function gift(name,times,who,test,uid){
   const r=S.rules.find(r=>(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(r.gift,name));
   if(!r){log(`${who?who+"さん：":""}${name}（設定にないギフト）`);return}
   const tm=Math.max(1,times|0);
+  if(r.type==="fx"){fxQueue.push({pre:r.fxPre??"",text:r.fxText||"神ギフト！！",who});fxNext();log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → 演出「${r.fxText||""}」`);return}
   if(r.type==="boost"){
     const mul=Math.max(1.5,Math.min(10,+r.mul||2)),ms=Math.max(.1,Math.min(60,+r.min||1))*60000*tm,id=r.gift.trim().toLowerCase()+"|"+r.ball+"|"+mul;
     const ex=boosts.find(x=>x.id===id&&x.until>Date.now());if(ex)ex.until+=ms;else boosts.push({id,ball:r.ball||"all",mul,from:Date.now(),until:Date.now()+ms});
@@ -987,7 +1006,7 @@ function renderTrig(){const box=$("trig");if(!box)return;box.innerHTML=Object.ke
 function stName(i){const n=S.stages.length;return i>=n-1?"FINAL":(i+1)+"段目"}
 const stageOpts=v=>S.stages.map((s,i)=>{const n=S.stages.length,fin=i===n-1,sel=fin?(v|0)>=n-1:i===(v|0);return`<option value="${fin?99:i}"${sel?" selected":""}>${i===S.stages.length-1?"FINAL":(i+1)+"段目"}（${esc(s.label)}）</option>`}).join("");
 function slotTest(){const i=S.stages.findIndex(st=>holeCounts(st).ln>0);if(i<0){log("スロットの穴がある段がありません（段の設定で「スロットの穴」を1以上に）");return}queue.push({t:"silver",who:"テスト",stage:i,pend:"slot"});count()}
-function renderTests(){$("trow").innerHTML=(S.stages.some(st=>(st.slot|0)>0)?'<button class="tbtn" type="button" data-slot="1"><b>スロット穴</b><span>スロットの穴に入れる</span></button>':"")+S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
+function renderTests(){$("trow").innerHTML=(S.stages.some(st=>(st.slot|0)>0)?'<button class="tbtn" type="button" data-slot="1"><b>スロット穴</b><span>スロットの穴に入れる</span></button>':"")+S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="fx"?`演出：${esc(r.fxText||"")}`:r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
 $("trow").addEventListener("click",e=>{if(e.target.closest("[data-slot]")){ac();slotTest();sendTest({slot:1});return}const tb=e.target.closest("[data-trig]");if(tb){ac();trigger(tb.dataset.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true);sendTest({trig:tb.dataset.trig});return}const b=e.target.closest("[data-i]");if(b){ac();if(PART==="final"&&!e.isTrusted)return;const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト",true);sendTest({gift:r.gift})}});
 // テストボタンを押したら、配信画面（OBS・LIVE Studio）でも同じ玉を落とす
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).then(ok=>{if(!ok)log("（配信画面へのテストは届けられませんでした：リアルタイム反映をオンにするか、チャムチャムサーバーを起動してください）")})}
@@ -997,8 +1016,10 @@ function renderSet(){window.__ceilNotes&&__ceilNotes();renderTrig();
   $("rules").innerHTML=S.rules.map((r,i)=>{const bo=r.type==="boost";return`<div class="rule${bo?" boost":""}" data-i="${i}">
     <div><label for="rg${i}">ギフト名</label><input id="rg${i}" data-k="gift" value="${esc(r.gift)}" spellcheck="false"></div>
     <div><label for="rl${i}">表示名</label><input id="rl${i}" data-k="label" value="${esc(r.label)}"></div>
-    <div><label for="rt${i}">何をする？</label><select id="rt${i}" data-k="type"><option value="ball"${bo?"":" selected"}>玉を落とす</option><option value="boost"${bo?" selected":""}>効果（玉が○倍）</option></select></div>
-    ${bo?`<div><label for="rb${i}">どの玉を</label><select id="rb${i}" data-k="ball">${opts(BOOSTBALL,r.ball||"all")}</select></div>
+    <div><label for="rt${i}">何をする？</label><select id="rt${i}" data-k="type"><option value="ball"${bo?"":" selected"}>玉を落とす</option><option value="boost"${bo?" selected":""}>効果（玉が○倍）</option><option value="fx"${r.type==="fx"?" selected":""}>演出だけ（文字が飛び出す）</option></select></div>
+    ${r.type==="fx"?`<div><label for="rp${i}">予告の文字（空なら無し）</label><input id="rp${i}" data-k="fxPre" value="${esc(r.fxPre??"")}"></div>
+    <div><label for="rf${i}">飛び出す文字</label><input id="rf${i}" data-k="fxText" value="${esc(r.fxText??"神ギフト！！")}"></div>`
+    :bo?`<div><label for="rb${i}">どの玉を</label><select id="rb${i}" data-k="ball">${opts(BOOSTBALL,r.ball||"all")}</select></div>
     <div><label for="rm${i}">何分間</label><input id="rm${i}" data-k="min" type="number" min="0.5" max="60" step="0.5" value="${+r.min||1}"></div>
     <div><label for="rx${i}">何倍</label><input id="rx${i}" data-k="mul" type="number" min="1.5" max="10" step="0.5" value="${+r.mul||2}"></div>`
     :`<div><label for="rb${i}">玉</label><select id="rb${i}" data-k="ball">${opts(BALL,r.ball)}</select></div>
@@ -1026,7 +1047,7 @@ $("trig").addEventListener("change",e=>{const row=e.target.closest("[data-t]"),k
   if(k==="on")t.on=v==="1";else if(k==="ball")t.ball=v;else if(k==="word")t.word=v.trim();else if(k==="stage")t.stage=+v|0;else if(k==="every")t.every=Math.max(1,Math.min(10000,+v||1));else if(k==="cool")t.cool=Math.max(0,Math.min(3600,+v||0));else if(k==="n")t.n=Math.max(1,Math.min(50,+v||1));
   save();renderTests()});
 $("rules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.rules[row.dataset.i];
-  if(k==="type"){o.type=e.target.value;if(o.type==="boost"){o.ball=o.ball||"all";o.min=o.min||3;o.mul=o.mul||2}else if(o.ball==="all")o.ball="silver";if(!o.n)o.n=1;save();renderSet();renderTests();return}
+  if(k==="type"){o.type=e.target.value;if(o.type==="fx"){o.fxText=o.fxText??"神ギフト！！";o.fxPre=o.fxPre??"ゲキアツ"}else if(o.type==="boost"){o.ball=o.ball||"all";o.min=o.min||3;o.mul=o.mul||2}else if(o.ball==="all")o.ball="silver";if(!o.n)o.n=1;save();renderSet();renderTests();return}
   o[k]=k==="n"?Math.max(1,Math.min(100,+e.target.value||1)):k==="stage"?(+e.target.value|0):k==="min"||k==="mul"?+e.target.value||"":e.target.value;save();renderTests()});
 $("rules").addEventListener("change",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k||k==="type")return;const o=S.rules[row.dataset.i];
   if(k==="min")o.min=Math.max(.5,Math.min(60,+e.target.value||1));else if(k==="mul")o.mul=Math.max(1.5,Math.min(10,+e.target.value||2));else if(k==="gift"||k==="label")o[k]=e.target.value.trim();
@@ -1047,6 +1068,7 @@ $("addStage").onclick=()=>setDiscs(S.stages.length);
 $("discs").onchange=e=>setDiscs(+e.target.value);
 $("split").onchange=e=>{S.split=e.target.value==="1";save();rebuild()};
 $("addRule").onclick=()=>{S.rules.push({gift:"",label:"新しいギフト",ball:"silver",n:1});save();renderSet();renderTests()};
+$("addFx")&&($("addFx").onclick=()=>{S.rules.push({gift:"",label:"演出ギフト",type:"fx",fxPre:"ゲキアツ",fxText:"神ギフト！！"});save();renderSet();renderTests()});
 $("addBoost").onclick=()=>{S.rules.push({gift:"",label:"効果ギフト",type:"boost",ball:"gold",min:3,mul:2});save();renderSet();renderTests()};
 for(const id of["spin","roll","glow"])$(id).onchange=e=>{S[id]=+e.target.value;save()};
 $("doki").onchange=e=>{S.doki=e.target.value==="1";save()};
@@ -1090,7 +1112,7 @@ $("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセッ�
 
 /* ---------- 個人の天井の設定画面 ---------- */
 {const YEN=1.5;   // 1コイン＝1.5円で計算（まとめ買いなどで安く買われることもあるので、おすすめは6倍）
- const perBall=t=>{let best=0;for(const r of S.rules){if(r.type==="boost"||r.ball!==t||!((r.n|0)>0))continue;const f=window.LiveGifts&&LiveGifts.find(r.gift),c=f&&f.c?+f.c:0;if(!c)continue;const y=c/(r.n|0)*YEN;if(!best||y<best)best=y}return best};
+ const perBall=t=>{let best=0;for(const r of S.rules){if(r.type==="boost"||r.type==="fx"||r.ball!==t||!((r.n|0)>0))continue;const f=window.LiveGifts&&LiveGifts.find(r.gift),c=f&&f.c?+f.c:0;if(!c)continue;const y=c/(r.n|0)*YEN;if(!best||y<best)best=y}return best};
  const need=(yen,mul,t)=>{const pb=perBall(t);if(!pb)return 0;if(yen<=200)return 1;return Math.ceil(yen*mul/pb)};
  const f=n=>Math.round(n).toLocaleString("ja-JP");
  function notes(){for(const t of Object.keys(CT))for(const pre of["","s"]){const el=document.querySelector(`[data-cnote="${t}|${pre}"]`);if(!el)continue;const C=S.ceil.types[t],on=pre?C.sOn:C.on,n=+(pre?C.sn:C.n)|0,yen=+(pre?C.syen:C.yen)||0,W=pre?"小当たり":"当たり",pb=perBall(t);
