@@ -255,7 +255,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
     <p class="note" style="color:#ffd36b;font-weight:700">景品（報酬）をつけていいのは、天井をオンにした色の当たり・小当たりだけです。白玉・倍弾・スロットには報酬をつけないでください。その色の当たりの天井がオフで小当たりだけオンのときは、その色の玉はFINALの当たりに入りません。</p>
     <p class="note">テストのボタンで落とした玉も、テスト用に別で数えます（本番の記録には入りません。ページを読み込み直すと0に戻ります）。天井を5くらいにして試すと確かめやすいです。</p>
     <p class="note">天井の表示は、おみくじの「天井の表示」リンクの最後に <b>&amp;src=tower</b> を足すと、こっちの回数が出ます。リンクは下のボタンでコピーできます。</p>
-    <div class="row2" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="ceLink">天井の表示のリンクを作る</button><button class="btn sm" type="button" id="ceReset">全員の回数を0に戻す</button><span class="status" id="ceSt"></span></div>
+    <div class="row2" style="gap:8px;flex-wrap:wrap"><label style="font-size:12px;color:var(--sub)">天井の表示に出すもの<br><select id="ceShow" style="min-height:40px;border-radius:10px;border:1px solid #362f48;background:#16131f;color:inherit;padding:0 8px"><option value="auto">自動（送った玉の色）</option><option value="gold|big">金玉の当たり</option><option value="gold|small">金玉の小当たり</option><option value="silver|big">銀玉の当たり</option><option value="silver|small">銀玉の小当たり</option></select></label><button class="btn sm" type="button" id="ceLink">天井の表示のリンクを作る</button><a class="btn sm" href="omikuji.html#tickCard" style="text-decoration:none;display:inline-flex;align-items:center">流れる文字の設定とリンク</a><button class="btn sm" type="button" id="ceReset">全員の回数を0に戻す</button><span class="status" id="ceSt"></span></div>
     <div id="ceList" style="margin-top:8px;font-size:14px"></div>
   </section>
   <section class="below" style="margin-top:12px">
@@ -518,23 +518,30 @@ const saveCC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CC))}catch(e){}};
 function ceilResets(){const c=S.ceil||{};let ch=false;if((c.resetAt||0)>(CC.__m.resetAt||0)){for(const k of Object.keys(CC))if(k!=="__m")delete CC[k];CC.__m.resetAt=c.resetAt;ch=true}
   for(const [id,t] of Object.entries(c.resetIds||{}))if(t>(CC.__m.ids[id]||0)){delete CC[id];CC.__m.ids[id]=t;ch=true}if(ch){saveCC();ceilList&&ceilList()}}
 let ceilList=null;const TCC={};
+// 設定（天井の数など）を変えたら、天井の表示もすぐ出し直す
+function ceilRefresh(){if(!ceilLeader())return;const ids=Object.keys(CC).filter(k=>k!=="__m").sort((a,b)=>(CC[b].t||0)-(CC[a].t||0));
+  if(ids.length){const e=CC[ids[0]];ceilSend(e.n,e,e.lt||"silver")}else if(TCC.lt)ceilSend("テスト",{s:TCC.silver|0,g:TCC.gold|0},TCC.lt)}
 ceilResets();
 // only ONE copy of the page counts (the app's preview copy would count every gift twice)
 function ceilLeader(){if(PART==="final")return false;try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");return !L||L.id===INST||Date.now()-L.at>3000}catch(e){return true}}
 if(PART!=="final"){const beat=()=>{if(document.hidden||window.__obsVis===false)return;try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");if(!L||L.id===INST||Date.now()-L.at>3000)localStorage.setItem(CLEAD,JSON.stringify({id:INST,at:Date.now()}))}catch(e){}};beat();setInterval(beat,1000);
   addEventListener("pagehide",()=>{try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");if(L&&L.id===INST)localStorage.removeItem(CLEAD)}catch(e){}})}
 let ceilBC=null;try{ceilBC=new BroadcastChannel("liveTools.towerCeil")}catch(e){}
-function ceilSend(who,c,t){const big=bigOnT(t),C=tc(t),n=big?+C.n|0:+C.sn|0;if(!n)return;const m=c%n,pr={now:m,ceil:n,left:n-m};
-  const msg={k:"draw",who,pr,lbl:(t==="gold"?"金の":"銀の")+(big?"当たり":"小当たり"),at:Date.now()};
+// 天井の表示に出すもの：auto＝その人が今送った玉の色（当たり優先）／決めたもの（例 gold|big）
+function ceilSend(who,cnt,t){let tt=t,kind;const sh=String(S.ceil.show||"auto");
+  if(sh!=="auto"){const [a,b2]=sh.split("|");tt=a;kind=b2}else kind=bigOnT(t)?"big":"small";
+  const on=kind==="big"?bigOnT(tt):smallOnT(tt),C=tc(tt);if(!on||!C)return;const n=kind==="big"?+C.n|0:+C.sn|0;if(!n)return;
+  const c=(cnt&&cnt[CTK[tt]])|0,m=c%n,pr={now:m,ceil:n,left:n-m};
+  const msg={k:"draw",who,pr,lbl:(tt==="gold"?"金の":"銀の")+(kind==="big"?"当たり":"小当たり"),at:Date.now()};
   try{ceilBC&&ceilBC.postMessage(msg)}catch(e){}try{localStorage.setItem("liveTools.towerCeil.last",JSON.stringify(msg))}catch(e){}}
 // each gift ball of silver / gold is counted for its own colour. 1 = 当たりの天井, "s" = 小当たりの天井 (当たりが優先)
 function ceilCount(id,who,n,test,t){if(!typeOn(t)||n<=0)return null;const C=tc(t),N=bigOnT(t)?+C.n|0:0,M=smallOnT(t)?+C.sn|0:0,out=[],k=CTK[t];
   if(test){   // テストは本番の記録に入れず、このページの中だけで数える（読み込み直すと0に戻る）
-    const e=TCC[t]=(TCC[t]|0);let c=e;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}TCC[t]=c;ceilSend("テスト",c,t);
+    const e=TCC[t]=(TCC[t]|0);let c=e;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}TCC[t]=c;TCC.lt=t;ceilSend("テスト",{s:TCC.silver|0,g:TCC.gold|0},t);
     const lim=[N&&`当たりまで${N-c%N}`,M&&`小当たりまで${M-c%M}`].filter(Boolean).join("・");log(`テストの${CT[t]}：${c}個目（${lim}）`);return out}
   if(!ceilLeader()||!id)return null;
-  const e=CC[id]||{n:who};let c=e[k]|0;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}e[k]=c;e.n=who||e.n;e.t=Date.now();CC[id]=e;saveCC();
-  ceilSend(who,c,t);ceilList&&ceilList();return out}
+  const e=CC[id]||{n:who};let c=e[k]|0;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}e[k]=c;e.n=who||e.n;e.t=Date.now();e.lt=t;CC[id]=e;saveCC();
+  ceilSend(who,e,t);ceilList&&ceilList();return out}
 const tower=new THREE.Group();scene.add(tower);
 let plates=[],pole=null,labels=[];
 const SP=.95; // vertical gap scale
@@ -1225,21 +1232,22 @@ $("pdel").onclick=()=>{const n=$("psel").value;if(!n){pstat("削除するセッ�
    el.innerHTML=`${CT[t]}の${W} ${f(yen)}円 → <b>最低ライン：${f(m5)}個</b>（${f(yen*5)}円分・5倍）／<b>おすすめ：${f(m6)}個以上</b>（${f(yen*6)}円分・6倍）。${st}`}
    $("ceCoin").textContent=`計算は1コイン＝${YEN}円、いちばん安くその色の玉が出るギフトで届かせた場合です。景品は払った額の2割まで（1,000円未満の買い物なら200円まで）という目安で出しています。正しい扱いは専門家に確かめてください。`}
  const box=$("ceilBox");
- const fillCe=()=>{for(const el of box.querySelectorAll("[data-ct]")){const C=S.ceil.types[el.dataset.ct],k=el.dataset.f;if(el.type==="checkbox")el.checked=!!C[k];else if(document.activeElement!==el)el.value=C[k]||(k==="yen"||k==="syen"?"":C[k])}notes()};
+ $("ceShow").onchange=e=>{S.ceil.show=e.target.value;save();ceilRefresh()};
+ const fillCe=()=>{$("ceShow").value=S.ceil.show||"auto";for(const el of box.querySelectorAll("[data-ct]")){const C=S.ceil.types[el.dataset.ct],k=el.dataset.f;if(el.type==="checkbox")el.checked=!!C[k];else if(document.activeElement!==el)el.value=C[k]||(k==="yen"||k==="syen"?"":C[k])}notes()};
  box.addEventListener("input",e=>{const el=e.target.closest("[data-ct]");if(!el)return;const C=S.ceil.types[el.dataset.ct],k=el.dataset.f;
    if(el.type==="checkbox")C[k]=el.checked;else{const v=Math.round(+el.value);if(k==="n"||k==="sn"){if(!(v>=1))return;C[k]=Math.min(10000000,v)}else C[k]=Math.max(0,v||0)}
-   save();notes();ceilList()});
+   save();notes();ceilList();ceilRefresh()});
  box.addEventListener("focusout",e=>{if(e.target.closest("[data-ct]"))fillCe()});
  ceilList=()=>{const ids=Object.keys(CC).filter(k=>k!=="__m").sort((a,b)=>(CC[b].t||0)-(CC[a].t||0)).slice(0,40);
    $("ceList").innerHTML=ids.length?ids.map(id=>{const e=CC[id],t=[];for(const k of Object.keys(CT)){const C=S.ceil.types[k],c=e[CTK[k]]|0;if(!c&&!typeOn(k))continue;let x=`${CT[k]}${c}個`;const a=[];if(bigOnT(k))a.push(`当たりまで${C.n-c%C.n}`);if(smallOnT(k))a.push(`小当たりまで${C.sn-c%C.sn}`);if(a.length)x+=`（${a.join("・")}）`;t.push(x)}
      return`<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #1c1a27"><span>${esc(e.n||id)}</span><span>${t.join("　")}</span><button class="btn sm" type="button" data-cr="${esc(id)}">0に戻す</button></div>`}).join(""):`<p class="note">まだ回数の記録はありません（配信画面で数えた分は、配信画面の中に残ります）。</p>`};
  $("ceList").addEventListener("click",e=>{const b=e.target.closest("[data-cr]");if(!b)return;S.ceil.resetIds={...(S.ceil.resetIds||{}),[b.dataset.cr]:Date.now()};save();ceilResets();ceilList();$("ceSt").textContent="0に戻しました（配信画面にも伝わります）"});
  let arm=false;$("ceReset").onclick=()=>{if(!arm){arm=true;$("ceReset").textContent="本当に全員0に戻す";return}arm=false;$("ceReset").textContent="全員の回数を0に戻す";S.ceil.resetAt=Date.now();S.ceil.resetIds={};save();ceilResets();ceilList();$("ceSt").textContent="全員0に戻しました（配信画面にも伝わります）"};
- $("ceLink").onclick=async()=>{const u=new URL("omikuji.html",location.href);u.search="?part=ceil&src=tower&stream=1";const t=u.href;try{await navigator.clipboard.writeText(t);$("ceSt").textContent="コピーしました。OBSのブラウザに貼ってください"}catch(e){$("ceSt").textContent=t}};
+ $("ceLink").onclick=async()=>{const u=new URL("omikuji.html",location.href);u.search="?part=ceil&src=tower&stream=1&look="+(S.ceil.look||"plain");const t=u.href;try{await navigator.clipboard.writeText(t);$("ceSt").textContent="コピーしました。OBSのブラウザに貼ってください"}catch(e){$("ceSt").textContent=t}};
  addEventListener("storage",e=>{if(e.key===CKEY){try{CC=JSON.parse(e.newValue||"{}")||{};if(!CC.__m)CC.__m={resetAt:0,ids:{}}}catch(x){}ceilList()}});
  window.__ceilNotes=notes;
  setTimeout(notes,1500);setTimeout(notes,5000);
- fillCe();ceilList();addEventListener("liveToolsLive",()=>setTimeout(()=>{ceilResets();fillCe()},0))}
+ fillCe();ceilList();addEventListener("liveToolsLive",()=>setTimeout(()=>{ceilResets();fillCe();ceilRefresh()},0))}
 // settings changed on the control page arrive here: apply only what changed, never drop the balls
 addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;
   const ch=GKEYS.filter(k=>k in o&&JSON.stringify(o[k])!==JSON.stringify(S[k]));if(!ch.length)return;

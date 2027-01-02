@@ -49,12 +49,13 @@ table.res td{padding:4px}
 table.res input{width:100%;min-height:40px;padding:0 8px;border-radius:9px;border:1px solid #362f48;background:#16131f;font-size:15px}
 .who{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid #1c1a27}
 /* ---- 天井オーバーレイ ---- */
-.ceil{display:inline-flex;flex-direction:column;gap:8px;padding:16px 22px;border-radius:20px;background:rgba(14,10,20,.82);border:3px solid #e8bb4f;box-shadow:0 8px 30px rgba(0,0,0,.45);color:#fff;font:900 30px/1.2 "Noto Sans JP",sans-serif;min-width:420px;transition:opacity .4s}
-.ceil .nm{font-size:26px;color:#ffe9a8}
-.ceil .ln{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.ceil .big{font:400 44px/1 "Dela Gothic One",sans-serif;color:#fff}
-.ceil .bar{height:14px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
-.ceil .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe08a,#e8913a);transition:width .5s}
+/* 天井の表示：目立ちすぎない、地味な見た目 */
+.ceil{display:inline-flex;flex-direction:column;gap:4px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.88);font:700 17px/1.25 "Noto Sans JP",sans-serif;min-width:240px;transition:opacity .4s}
+.ceil .nm{font-size:13px;font-weight:700;color:rgba(255,255,255,.7)}
+.ceil .ln{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;color:rgba(255,255,255,.75)}
+.ceil .big{font:700 19px/1 "Noto Sans JP",sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.ceil .bar{height:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:2px}
+.ceil .bar i{display:block;height:100%;background:rgba(255,255,255,.7);transition:width .5s}
 /* ---- 流れる文字 ---- */
 .tick{position:relative;overflow:hidden;white-space:nowrap;border-radius:14px;display:flex;align-items:center}
 .tick .tr{display:inline-flex;white-space:nowrap;will-change:transform;animation:tickmv linear infinite}
@@ -123,16 +124,16 @@ body.stream.part-ticker #pvTick .tick{height:100vh;border-radius:0}
       </div>
       <p class="hint" id="totalSec"></p>
     </section>
-    <section class="card">
-      <h2>天井の表示</h2>
+    <section class="card" id="ceilCard">
+      <h2>天井の表示（別のリンク）</h2>
       <div class="grid">
         <div class="f"><label for="ceilOf">どの運勢の天井を出すか</label><select id="ceilOf"></select></div>
         <div class="f"><label for="ceilHide">出しておく秒数（0＝ずっと）</label><input id="ceilHide" type="number" min="0" max="600" step="1"></div>
       </div>
-      <p class="hint">最後に引いた人の「〇〇まで あと何回」を出します。</p>
+      <p class="hint" id="ceilAnchor">最後に引いた人の「〇〇まで あと何回」を出します。下のリンクをOBSに入れてください。段々ルーレットの天井を出したいときは「段々ルーレット用」のリンクを使います。</p>
     </section>
-    <section class="card">
-      <h2>流れる文字</h2>
+    <section class="card" id="tickCard">
+      <h2>流れる文字（別のリンク）</h2>
       <div class="f"><label for="tickText">流す文字（改行で区切ると、順番に流れます）</label><textarea id="tickText"></textarea></div>
       <div class="grid" style="margin-top:8px">
         <div class="f"><label for="tickSpeed">速さ <b id="tickSpeedV"></b></label><input id="tickSpeed" type="range" min="1" max="10" step="1" style="accent-color:var(--gold)"></div>
@@ -141,7 +142,7 @@ body.stream.part-ticker #pvTick .tick{height:100vh;border-radius:0}
         <div class="f"><label for="tickFg">文字の色</label><input id="tickFg" type="color"></div>
         <div class="f"><label for="tickAlpha">背景の濃さ <b id="tickAlphaV"></b></label><input id="tickAlpha" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
       </div>
-      <p class="hint">OBSでは、横に細長く（例：幅1080・高さ90）入れてください。</p>
+      <p class="hint" id="tickAnchor">下のリンクをコピーして、OBSに「ブラウザ」で横に細長く（例：幅1080・高さ90）入れてください。文字を変えたら、リンクを作り直してOBSに貼り直すか、リアルタイム反映をオンにしてください。</p>
     </section>
     <section class="card">
       <h2>天井の記録</h2>
@@ -396,8 +397,9 @@ $("streamBtn").onclick=()=>document.body.classList.add("stream");
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
 const getL=()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o};
 if(window.LiveGifts&&LiveGifts.linkUI){const A=$("psave").parentElement;
-  LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=ticker",get:getL,title:"OBS用リンク：流れる文字",note:"横に細長く入れてください（例：幅1080・高さ90）。"});
-  LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=ceil",get:getL,title:"OBS用リンク：天井の表示",note:"おみくじ本体と同じOBSに入れてください（例：幅700・高さ220）。"});
+  LiveGifts.linkUI({anchor:$("tickAnchor"),file:"omikuji.html?part=ticker",get:getL,title:"OBS用リンク：流れる文字",note:"横に細長く入れてください（例：幅1080・高さ90）。"});
+  LiveGifts.linkUI({anchor:$("ceilAnchor"),file:"omikuji.html?part=ceil&src=tower",get:getL,title:"OBS用リンク：天井の表示（段々ルーレット用）",note:"段々ルーレットと同じOBSに入れてください（例：幅520・高さ110）。"});
+  LiveGifts.linkUI({anchor:$("ceilAnchor"),file:"omikuji.html?part=ceil",get:getL,title:"OBS用リンク：天井の表示",note:"おみくじ本体と同じOBSに入れてください（例：幅700・高さ220）。"});
   LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=main",get:getL,title:"OBS用リンク：おみくじ本体",note:"ギフトを数えるのはこの本体だけです。天井の記録もここに残ります。"})}
 addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();applyResets();tick();if(!STREAM){resRows();fill()}});
 
