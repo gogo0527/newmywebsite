@@ -355,6 +355,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
       <div class="field"><label for="roll">玉を投げ込む強さ</label><select id="roll"><option value="1">弱い</option><option value="2">普通</option><option value="3">強い（長く回る）</option></select></div>
       <div class="field"><label for="bigMsg">大当たりの文字</label><input id="bigMsg" type="text"></div>
       <div class="field"><label for="fxStyle">大当たりの演出</label><select id="fxStyle"><option value="flashy">派手（1文字ずつ回転して飛び出す）</option><option value="classic">今まで通り</option></select></div>
+      <div class="field"><label for="gkWhere">文字の演出を出す場所</label><select id="gkWhere"><option value="board">段々ルーレットの台の上</option><option value="full">全画面リンク（当たり演出）だけ</option><option value="both">両方</option></select></div>
       <div class="field"><label for="gkStyleBig">大当たりの文字の種類（Blenderの3D文字）</label><select id="gkStyleBig"></select></div>
       <div class="field"><label for="gkStyleAtsu">予告の文字の種類</label><select id="gkStyleAtsu"></select></div>
       <div class="field"><label for="gkMsg">FINALで当たりが決まった玉の予告（空にすると出しません）</label><input id="gkMsg" type="text" placeholder="例：ゲキアツ"></div>
@@ -398,7 +399,7 @@ const DEF={
     {label:"FINAL",holes:6,win:1,small:1,msg:"",smsg:"小当たり！"}
   ],
   trig:{like:{on:false,every:100,n:1,ball:"white",stage:0},follow:{on:false,n:1,ball:"white",stage:0},comment:{on:false,n:1,ball:"white",stage:0,word:"",cool:30}},
-  split:true,spin:2,roll:2,bigMsg:"大当たり！！！",fxStyle:"flashy",gkMsg:"ゲキアツ",gkStyleBig:"gold",gkStyleAtsu:"red",bg:"dark",glow:1,sound:"on",svol:45,
+  split:true,spin:2,roll:2,bigMsg:"大当たり！！！",fxStyle:"flashy",gkMsg:"ゲキアツ",gkStyleBig:"gold",gkStyleAtsu:"red",gkWhere:"board",bg:"dark",glow:1,sound:"on",svol:45,
   mode:"tikfinity",ws:"ws://localhost:21213/",user:"",key:"",auto:true,
   count:{big:0,small:0,ball:0,reach:[]},
   ceil:{types:{silver:{on:false,n:300,yen:0,sOn:false,sn:50,syen:0},gold:{on:false,n:300,yen:0,sOn:false,sn:50,syen:0}},resetAt:0,resetIds:{}}
@@ -703,7 +704,7 @@ function launch(b,stage){
       if(!best&&!alt&&r!=null&&!p.holes.some(h=>h.kind===r&&holeBan(p,h,b))){alt=th;altR=r}
       th=throwState(p,stage)}
     if(best)th=best;else if(alt&&!b.ceil&&!b.sceil){th=alt;b.want=altR}
-    if(FIN&&b.want==="win")setTimeout(()=>gekiatsu(b),250);
+    if(FIN&&b.want==="win")setTimeout(()=>gkAtsuCall(b),250);
   }
   b.pend=null;b.wt=0;b.m.visible=true;
   b.p=th.p;b.v=th.v;b.rnd=rng(th.seed);b.tm=1;
@@ -924,7 +925,7 @@ const HITURL=location.protocol==="http:"&&location.port==="8765"?"/hits":"http:/
 const rdHits=()=>{try{const v=JSON.parse(localStorage.getItem(HITK));return Array.isArray(v)?v:[]}catch(e){return[]}};
 /* 全画面の当たり演出（tower-fx.html）へ知らせる */
 let fxbc=null;try{fxbc=new BroadcastChannel("liveTools.fx")}catch(e){}
-function fxSend(kind,who,stage,msg){if(!(ISSTREAM||document.body.classList.contains("stream")))return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind,who:String(who||""),stage:String(stage||""),msg:String(msg||"")};
+function fxSend(kind,who,stage,msg,extra){if(!(ISSTREAM||document.body.classList.contains("stream")))return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind,who:String(who||""),stage:String(stage||""),msg:String(msg||""),...(extra||{})};
   try{fxbc&&fxbc.postMessage(o)}catch(e){}try{localStorage.setItem("liveTools.fx.last",JSON.stringify(o))}catch(e){}}
 function hitRec(kind,who,stage){if(!(ISSTREAM||document.body.classList.contains("stream")))return;
   const h={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:Date.now(),who:String(who||""),kind,stage:String(stage||"")};
@@ -1034,8 +1035,8 @@ function bigWin(b){
   rainbow();
   S.count.big++;count();burst(b.m.getWorldPosition(new THREE.Vector3()),90,0xffd27a);tower.userData.shake=1;
   if(S.fxStyle==="classic")tones([523,659,784,1047,1319,1568],"triangle",.085,.6,.13);
-  if(S.fxStyle==="classic"){const p=$("banner");p.innerHTML=esc(S.bigMsg||"大当たり！！");p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}else bigFx(b);
-  log("大当たり！");hitRec("big",b.who,S.stages[S.stages.length-1]?.label);fxSend("big",b.who,S.stages[S.stages.length-1]?.label,S.bigMsg||"大当たり！！");
+  if(S.fxStyle==="classic"||!gkLocal()){if(S.fxStyle==="classic"){const p=$("banner");p.innerHTML=esc(S.bigMsg||"大当たり！！");p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}}else bigFx(b);
+  log("大当たり！");hitRec("big",b.who,S.stages[S.stages.length-1]?.label);fxSend("big",b.who,S.stages[S.stages.length-1]?.label,S.bigMsg||"大当たり！！！",{style:S.gkStyleBig||"gold",fx:S.fxStyle||"flashy"});
 }
 function toast(t,cls){const e=$("toast");if(performance.now()-toast.t<500)return;toast.t=performance.now();e.textContent=t;e.className="toast"+(cls?" "+cls:"");e.classList.remove("go");void e.offsetWidth;e.classList.add("go")}
 toast.t=0;
@@ -1069,7 +1070,10 @@ function gift(name,times,who,test,uid){
   addBalls(r.ball,n,who,st,cf);if(r.fxOn)ruleFx(r,who);
   log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${stName(st)}に${BALLS[r.ball]||"玉"}${n}個${bm>1?`（${bm}倍中）`:""}${cf&&cf.includes(1)?`　★${CT[r.ball]||""}の天井！必ず当たります`:cf&&cf.includes("s")?`　★${CT[r.ball]||""}の小当たりの天井！必ず小当たり`:""}`);
 }
-function ruleFx(r,who){fxQueue.push({pre:r.fxPre??"",text:r.fxText||"神ギフト！！",who,style:r.fxStyle||"gold"});if(fxQueue.length>20)fxQueue.splice(0,fxQueue.length-20);fxNext()}
+const gkStream=()=>ISSTREAM||document.body.classList.contains("stream");
+const gkLocal=()=>!(gkStream()&&S.gkWhere==="full");   // 全画面リンクだけに出すときは、台の上には出さない（設定の画面では確かめられるように出す）
+function gkAtsuCall(b){const msg=String(S.gkMsg??"ゲキアツ").trim();if(msg&&S.fxStyle!=="classic")fxSend("atsu","","",msg,{style:S.gkStyleAtsu||"red"});if(gkLocal())gekiatsu(b)}
+function ruleFx(r,who){fxSend("gfx",who,"",r.fxText||"神ギフト！！",{pre:r.fxPre??"",style:r.fxStyle||"gold"});if(!gkLocal())return;fxQueue.push({pre:r.fxPre??"",text:r.fxText||"神ギフト！！",who,style:r.fxStyle||"gold"});if(fxQueue.length>20)fxQueue.splice(0,fxQueue.length-20);fxNext()}
 /* いいね・フォロー・コメントで玉（白玉など） */
 const TRIGN={like:"いいね",follow:"フォロー",comment:"コメント"};
 let likeAcc=0;const folSeen=new Set(),comAt=new Map();
@@ -1132,7 +1136,7 @@ function renderSet(){window.__ceilNotes&&__ceilNotes();renderTrig();
     <div><label for="sm${i}">${i===n-1?"（大当たりの文字は下で設定）":"当たりのときの文字"}</label><input id="sm${i}" data-k="msg" value="${esc(s.msg)}" ${i===n-1?"disabled":""}></div>
     <div><label for="sx${i}">小当たりのときの文字</label><input id="sx${i}" data-k="smsg" value="${esc(s.smsg??"小当たり！")}"></div>
     <div class="acts"><button class="btn sm" type="button" data-act="del" ${n<=2||i===n-1?"disabled":""}>削除</button></div></div>`).join("");
-  renderPre();$("svol").value=S.svol??45;$("svolV").textContent=S.svol??45;$("doki").value=S.doki===false?"0":"1";$("discs").value=String(S.stages.length-1);$("split").value=S.split?"1":"0";$("spin").value=S.spin;$("roll").value=S.roll;$("bigMsg").value=S.bigMsg;$("fxStyle").value=S.fxStyle||"flashy";$("gkStyleBig").innerHTML=opts(GKSTYLE,S.gkStyleBig||"gold");$("gkStyleAtsu").innerHTML=opts(GKSTYLE,S.gkStyleAtsu||"red");$("gkMsg").value=S.gkMsg??"ゲキアツ";$("bgSel").value=S.bg;$("glow").value=S.glow;$("sound").value=S.sound;
+  renderPre();$("svol").value=S.svol??45;$("svolV").textContent=S.svol??45;$("doki").value=S.doki===false?"0":"1";$("discs").value=String(S.stages.length-1);$("split").value=S.split?"1":"0";$("spin").value=S.spin;$("roll").value=S.roll;$("bigMsg").value=S.bigMsg;$("fxStyle").value=S.fxStyle||"flashy";$("gkStyleBig").innerHTML=opts(GKSTYLE,S.gkStyleBig||"gold");$("gkWhere").value=S.gkWhere||"board";$("gkStyleAtsu").innerHTML=opts(GKSTYLE,S.gkStyleAtsu||"red");$("gkMsg").value=S.gkMsg??"ゲキアツ";$("bgSel").value=S.bg;$("glow").value=S.glow;$("sound").value=S.sound;
   $("mode").value=S.mode;$("wsUrl").value=S.ws;$("ttUser").value=S.user;$("ttKey").value=S.key;$("auto").checked=!!S.auto;modeUI();
 }
 let bt=0;
@@ -1168,6 +1172,7 @@ for(const id of["spin","roll","glow"])$(id).onchange=e=>{S[id]=+e.target.value;s
 $("doki").onchange=e=>{S.doki=e.target.value==="1";save()};
 $("bigMsg").oninput=e=>{S.bigMsg=e.target.value;save()};
 $("fxStyle").onchange=e=>{S.fxStyle=e.target.value;save()};
+$("gkWhere").onchange=e=>{S.gkWhere=e.target.value;save()};
 $("gkStyleBig").onchange=e=>{S.gkStyleBig=e.target.value;save()};
 $("gkStyleAtsu").onchange=e=>{S.gkStyleAtsu=e.target.value;save()};
 $("gkMsg").oninput=e=>{S.gkMsg=e.target.value;save()};
@@ -1182,7 +1187,7 @@ $("auto").onchange=e=>{S.auto=e.target.checked;save()};
 $("resetCount").onclick=()=>{S.count={big:0,small:0,ball:0,reach:Array(S.stages.length).fill(0)};count();renderReach();save()};
 $("resetAll").onclick=()=>{const c=S.count;S={...structuredClone(DEF),count:c};S.count.reach=[];save();rebuild();renderSet();renderTests();applyBg()};
 /* ---------- presets ---------- */
-const PKEY="towerRoulette.presets",GKEYS=["rules","stages","split","spin","roll","bigMsg","fxStyle","gkMsg","gkStyleBig","gkStyleAtsu","bg","glow","sound","svol","doki","trig","ceil"];
+const PKEY="towerRoulette.presets",GKEYS=["rules","stages","split","spin","roll","bigMsg","fxStyle","gkMsg","gkStyleBig","gkStyleAtsu","gkWhere","bg","glow","sound","svol","doki","trig","ceil"];
 let PRE={};try{PRE=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
 const savePre=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PRE));return true}catch(e){return false}};
 function pstat(t,c){const e=$("pstat");e.textContent=t;e.className="status "+(c||"")}
