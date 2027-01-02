@@ -173,6 +173,7 @@ body.stream .stage{max-width:min(100vw,calc(100vh / 1.5));padding:0}
     </div>
     <p class="note" id="ceCoin"></p>
     <p class="note" style="color:#ffd36b;font-weight:700">景品（報酬）をつけていいのは、天井をオンにした色の当たり・小当たりだけです。白玉・倍弾・スロットには報酬をつけないでください。その色の当たりの天井がオフで小当たりだけオンのときは、その色の玉はFINALの当たりに入りません。</p>
+    <p class="note">テストのボタンで落とした玉も、テスト用に別で数えます（本番の記録には入りません。ページを読み込み直すと0に戻ります）。天井を5くらいにして試すと確かめやすいです。</p>
     <p class="note">天井の表示は、おみくじの「天井の表示」リンクの最後に <b>&amp;src=tower</b> を足すと、こっちの回数が出ます。リンクは下のボタンでコピーできます。</p>
     <div class="row2" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="ceLink">天井の表示のリンクを作る</button><button class="btn sm" type="button" id="ceReset">全員の回数を0に戻す</button><span class="status" id="ceSt"></span></div>
     <div id="ceList" style="margin-top:8px;font-size:14px"></div>
@@ -430,7 +431,7 @@ let CC={};try{CC=JSON.parse(localStorage.getItem(CKEY)||"{}")||{}}catch(e){CC={}
 const saveCC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CC))}catch(e){}};
 function ceilResets(){const c=S.ceil||{};let ch=false;if((c.resetAt||0)>(CC.__m.resetAt||0)){for(const k of Object.keys(CC))if(k!=="__m")delete CC[k];CC.__m.resetAt=c.resetAt;ch=true}
   for(const [id,t] of Object.entries(c.resetIds||{}))if(t>(CC.__m.ids[id]||0)){delete CC[id];CC.__m.ids[id]=t;ch=true}if(ch){saveCC();ceilList&&ceilList()}}
-let ceilList=null;
+let ceilList=null;const TCC={};
 ceilResets();
 // only ONE copy of the page counts (the app's preview copy would count every gift twice)
 function ceilLeader(){if(PART==="final")return false;try{const L=JSON.parse(localStorage.getItem(CLEAD)||"null");return !L||L.id===INST||Date.now()-L.at>3000}catch(e){return true}}
@@ -442,7 +443,9 @@ function ceilSend(who,c,t){const big=bigOnT(t),C=tc(t),n=big?+C.n|0:+C.sn|0;if(!
   try{ceilBC&&ceilBC.postMessage(msg)}catch(e){}try{localStorage.setItem("liveTools.towerCeil.last",JSON.stringify(msg))}catch(e){}}
 // each gift ball of silver / gold is counted for its own colour. 1 = 当たりの天井, "s" = 小当たりの天井 (当たりが優先)
 function ceilCount(id,who,n,test,t){if(!typeOn(t)||n<=0)return null;const C=tc(t),N=bigOnT(t)?+C.n|0:0,M=smallOnT(t)?+C.sn|0:0,out=[],k=CTK[t];
-  if(test){for(let i=0;i<n;i++)out.push(0);return out}
+  if(test){   // テストは本番の記録に入れず、このページの中だけで数える（読み込み直すと0に戻る）
+    const e=TCC[t]=(TCC[t]|0);let c=e;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}TCC[t]=c;ceilSend("テスト",c,t);
+    const lim=[N&&`当たりまで${N-c%N}`,M&&`小当たりまで${M-c%M}`].filter(Boolean).join("・");log(`テストの${CT[t]}：${c}個目（${lim}）`);return out}
   if(!ceilLeader()||!id)return null;
   const e=CC[id]||{n:who};let c=e[k]|0;for(let i=0;i<n;i++){c++;out.push(N&&c%N===0?1:M&&c%M===0?"s":0)}e[k]=c;e.n=who||e.n;e.t=Date.now();CC[id]=e;saveCC();
   ceilSend(who,c,t);ceilList&&ceilList();return out}
