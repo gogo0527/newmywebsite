@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="gifts.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おみくじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&family=Yuji+Syuku&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--line:#2b2638;--ink:#f4efe2;--sub:#a29cb0;--gold:#e8bb4f;--gold2:#fff0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1a1426,var(--bg) 70%);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.dg{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3d3550;background:#18141f;font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe08a,#c88a1c);color:#251600;border-color:#ffd76a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2333;background:linear-gradient(180deg,#151020,#08070c)}
+.top h1{margin:0;font-size:20px;line-height:1.1;color:var(--gold2);flex:1 1 auto}
+.top small{display:block;font:12px/1.4 "Noto Sans JP",sans-serif;color:var(--sub)}
+.top a.back{color:var(--sub);font-size:13px;text-decoration:none;padding:10px 4px}
+.conn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #3d3550;color:var(--sub)}
+.conn.ok{color:#6ff0a0;border-color:#2f6b47}
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;padding:14px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/20px 20px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pv{margin-top:12px;border-radius:14px;border:1px solid var(--line);background:repeating-conic-gradient(#1c1926 0 25%,#141220 0 50%) 0 0/20px 20px;padding:10px;overflow:hidden}
+.pv p{margin:0 0 6px;font-size:12px;color:var(--sub)}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0b13;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.f input,.f select,.f textarea{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #362f48;background:#16131f;font-size:16px}
+.f textarea{padding:8px 10px;min-height:80px;resize:vertical}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.warn{font-size:13px;font-weight:700;color:#ffd36b;margin:8px 0 0}
+.bad{color:#ff9aa8}.good{color:#6ff0a0}
+.status{font-size:13px;font-weight:700}.status.ok{color:#6ff0a0}.status.ng{color:#ff9aa8}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;color:#d9d3c2;max-height:160px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid #1c1a27}
+table.res{width:100%;border-collapse:collapse;font-size:14px}
+table.res th{font-size:12px;color:var(--sub);font-weight:400;text-align:left;padding:4px}
+table.res td{padding:4px}
+table.res input{width:100%;min-height:40px;padding:0 8px;border-radius:9px;border:1px solid #362f48;background:#16131f;font-size:15px}
+.who{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid #1c1a27}
+/* ---- 天井オーバーレイ ---- */
+.ceil{display:inline-flex;flex-direction:column;gap:8px;padding:16px 22px;border-radius:20px;background:rgba(14,10,20,.82);border:3px solid #e8bb4f;box-shadow:0 8px 30px rgba(0,0,0,.45);color:#fff;font:900 30px/1.2 "Noto Sans JP",sans-serif;min-width:420px;transition:opacity .4s}
+.ceil .nm{font-size:26px;color:#ffe9a8}
+.ceil .ln{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ceil .big{font:400 44px/1 "Dela Gothic One",sans-serif;color:#fff}
+.ceil .bar{height:14px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.ceil .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe08a,#e8913a);transition:width .5s}
+/* ---- 流れる文字 ---- */
+.tick{position:relative;overflow:hidden;white-space:nowrap;border-radius:14px;display:flex;align-items:center}
+.tick .tr{display:inline-flex;white-space:nowrap;will-change:transform;animation:tickmv linear infinite}
+.tick .tr span{padding-right:120px;flex:none;white-space:nowrap}
+.tick .tr{flex:none}
+@keyframes tickmv{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tick .tr{animation-duration:0s!important}}
+body.stream{background:transparent}
+body.stream .top,body.stream .side,body.stream .pv p{display:none}
+body.stream .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.stream .stage{position:fixed;inset:0;aspect-ratio:auto;border:0;border-radius:0;background:transparent}
+body.stream.part-ceil .stage,body.stream.part-ticker .stage{display:none}
+body.stream .pv{display:none;margin:0;border:0;background:transparent;padding:0}
+body.stream.part-ceil #pvCeil{display:block;position:fixed;left:0;top:0;padding:10px}
+body.stream.part-ticker #pvTick{display:block;position:fixed;inset:0;padding:0}
+body.stream.part-ticker #pvTick .tick{height:100vh;border-radius:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← 一覧</a>
+  <h1 class="dg">おみくじ<small>ギフトでおみくじが振られて、札がめくれて運勢が出ます。一人ずつ天井があって、天井まで来たら決まった運勢が必ず出ます</small></h1>
+  <span class="conn" id="connPill">未接続</span>
+  <button class="btn sm" id="streamBtn" type="button">配信モード</button>
+</header>
+<main class="wrap">
+  <div>
+    <div class="stage"><canvas id="cv" width="1080" height="1920" aria-label="おみくじ"></canvas></div>
+    <div class="pv" id="pvCeil"><p>天井の表示（別のリンクで配信に入れます）</p><div class="ceil" id="ceilBox"><span class="nm" id="ceilNm">まだ誰も引いていません</span><span class="ln"><span id="ceilLbl">大吉まで</span><span class="big" id="ceilNum">0 / 0</span></span><span class="bar"><i id="ceilBar" style="width:0%"></i></span></div></div>
+    <div class="pv" id="pvTick"><p>流れる文字（別のリンクで配信に入れます）</p><div class="tick" id="tickBox"><div class="tr" id="tickTr"></div></div></div>
+  </div>
+  <div class="side">
+    <section class="card">
+      <h2>テスト</h2>
+      <div class="row"><input id="tWho" value="テスト" aria-label="テストの名前" style="width:150px;min-height:44px;border-radius:10px;border:1px solid #362f48;background:#16131f;padding:0 10px"><button class="btn sm gold" id="tOne" type="button">1回引く</button><button class="btn sm" id="tFive" type="button">5回引く</button><button class="btn sm" id="tTop" type="button">天井の運勢を出す</button></div>
+      <p class="hint">テストで引いた回数は天井の記録に入りません。</p>
+    </section>
+    <section class="card">
+      <h2>ギフト</h2>
+      <div class="grid">
+        <div class="f"><label for="gift">おみくじを引けるギフト</label><input id="gift" data-k="gift" spellcheck="false" placeholder="例：Rose"></div>
+        <div class="f"><label for="per">1個で何回引けるか</label><input id="per" type="number" min="1" max="100" step="1"></div>
+      </div>
+      <p class="hint" id="coinNote"></p>
+    </section>
+    <section class="card">
+      <h2>運勢と天井</h2>
+      <table class="res"><thead><tr><th>運勢</th><th>天井（何回目で必ず出るか。0＝なし）</th><th>ふだんの出やすさ</th><th>景品の文字（上に出す）</th><th>景品の値段（円）</th></tr></thead><tbody id="resBody"></tbody></table>
+      <p class="hint">天井は一人ずつ数えます。たとえば大吉の天井が1000なら、その人の1000回目、2000回目…に必ず大吉が出ます。</p>
+      <p class="warn">景品の文字が入っている運勢は、天井のときだけ出ます（ふだんの出やすさは使いません）。運で景品が当たる形にしないためです。</p>
+      <div id="limitNote"></div>
+    </section>
+    <section class="card">
+      <h2>出し方・秒数</h2>
+      <div class="grid">
+        <div class="f"><label for="show">おみくじの箱</label><select id="show"><option value="gift">引かれたときだけ出す（ふだんは透明）</option><option value="always">ずっと出しておく</option></select></div>
+        <div class="f"><label for="tShake">振る秒数</label><input id="tShake" type="number" min="0.2" max="5" step="0.1"></div>
+        <div class="f"><label for="tFlip">札がめくれる秒数</label><input id="tFlip" type="number" min="0.1" max="3" step="0.05"></div>
+        <div class="f"><label for="tHold">結果を見せる秒数</label><input id="tHold" type="number" min="0.3" max="10" step="0.1"></div>
+        <div class="f"><label for="fast">たくさん来たとき</label><select id="fast"><option value="1">速くする</option><option value="0">速くしない</option></select></div>
+        <div class="f"><label for="who">引いた人の名前</label><select id="who"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="prog">札の下に天井までの回数</label><select id="prog"><option value="1">出す</option><option value="0">出さない</option></select></div>
+        <div class="f"><label for="note">箱の下の説明</label><input id="note"></div>
+        <div class="f"><label for="sound">効果音</label><select id="sound"><option value="on">オン</option><option value="off">オフ</option></select></div>
+        <div class="f"><label for="vol">効果音の大きさ <b id="volV"></b></label><input id="vol" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+      </div>
+      <p class="hint" id="totalSec"></p>
+    </section>
+    <section class="card">
+      <h2>天井の表示</h2>
+      <div class="grid">
+        <div class="f"><label for="ceilOf">どの運勢の天井を出すか</label><select id="ceilOf"></select></div>
+        <div class="f"><label for="ceilHide">出しておく秒数（0＝ずっと）</label><input id="ceilHide" type="number" min="0" max="600" step="1"></div>
+      </div>
+      <p class="hint">最後に引いた人の「〇〇まで あと何回」を出します。</p>
+    </section>
+    <section class="card">
+      <h2>流れる文字</h2>
+      <div class="f"><label for="tickText">流す文字（改行で区切ると、順番に流れます）</label><textarea id="tickText"></textarea></div>
+      <div class="grid" style="margin-top:8px">
+        <div class="f"><label for="tickSpeed">速さ <b id="tickSpeedV"></b></label><input id="tickSpeed" type="range" min="1" max="10" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="tickSize">文字の大きさ <b id="tickSizeV"></b></label><input id="tickSize" type="range" min="18" max="90" step="1" style="accent-color:var(--gold)"></div>
+        <div class="f"><label for="tickBg">背景の色</label><input id="tickBg" type="color"></div>
+        <div class="f"><label for="tickFg">文字の色</label><input id="tickFg" type="color"></div>
+        <div class="f"><label for="tickAlpha">背景の濃さ <b id="tickAlphaV"></b></label><input id="tickAlpha" type="range" min="0" max="100" step="1" style="accent-color:var(--gold)"></div>
+      </div>
+      <p class="hint">OBSでは、横に細長く（例：幅1080・高さ90）入れてください。</p>
+    </section>
+    <section class="card">
+      <h2>天井の記録</h2>
+      <p class="hint" style="margin-top:0">記録は配信画面（OBSに入れたおみくじ）の中に保存されて、配信を切っても次の配信に引き継がれます。ここに出るのは、このブラウザで数えた分です。</p>
+      <div id="whoList" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="resetAll" type="button">全員の記録を0に戻す</button><span class="status" id="resetSt"></span></div>
+    </section>
+    <section class="card">
+      <h2>TikTok LIVEとつなぐ</h2>
+      <div class="f"><label for="ws">TikFinityのアドレス</label><input id="ws" spellcheck="false"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm gold" id="wsBtn" type="button">接続する</button><label class="row" style="gap:6px;font-size:13px;color:var(--sub)"><input type="checkbox" id="auto"> 自動でつなぐ</label><span class="status" id="wsStat">未接続</span></div>
+    </section>
+    <section class="card">
+      <h2>配信に入れる</h2>
+      <div class="row"><button class="btn sm gold" id="psave" type="button">設定を保存</button><span class="status" id="pstat"></span></div>
+    </section>
+    <section class="card"><h2>引かれたおみくじ</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="omikuji.v1",KEYC="omikuji.counts.v1";
+const RES0=[
+  {n:"大吉",ceil:1000,w:0,prize:"ブロスタパス！",yen:2000},
+  {n:"中吉",ceil:0,w:10,prize:"",yen:0},
+  {n:"小吉",ceil:0,w:25,prize:"",yen:0},
+  {n:"吉",ceil:0,w:30,prize:"",yen:0},
+  {n:"末吉",ceil:0,w:35,prize:"",yen:0}];
+const DEF={gift:"",per:1,res:RES0,show:"gift",tShake:1.1,tFlip:.45,tHold:1.3,fast:"1",who:"1",prog:"1",
+  note:"これは運勢占いの演出です。賭博ではありません。景品のある運勢は、各自の天井のときだけ出ます。",sound:"on",vol:45,
+  ceilOf:0,ceilHide:0,tickText:"これは運勢占いの演出です。賭博ではありません。\n大吉は一人ずつの天井に届いたときだけ出ます。天井より前に大吉は出ません。\nおみくじの回数は配信をまたいで引き継がれます。",
+  tickSpeed:4,tickSize:40,tickBg:"#140d20",tickFg:"#fff0bf",tickAlpha:82,resetAt:0,resetIds:{},ws:"ws://localhost:21213/",auto:true};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+{const c=window.LiveGifts&&LiveGifts.cfgFromUrl();if(c){delete c.__t;Object.assign(S,c);save()}}
+if(!Array.isArray(S.res)||S.res.length!==5)S.res=JSON.parse(JSON.stringify(RES0));
+const SHARE=["gift","per","res","show","tShake","tFlip","tHold","fast","who","prog","note","sound","vol","ceilOf","ceilHide","tickText","tickSpeed","tickSize","tickBg","tickFg","tickAlpha","resetAt","resetIds"];
+const STREAM=/[?&]stream=1/.test(location.search);
+const PART=(location.search.match(/[?&]part=(main|ceil|ticker)/)||[,"main"])[1];
+if(STREAM){document.body.classList.add("stream");document.body.classList.add("part-"+PART)}
+const COUNTS_ON=PART==="main";   // only the main part counts gifts (the 天井/文字 links never do)
+
+/* ---------- 天井の記録（一人ずつ。配信を切っても残る） ---------- */
+let C={};try{C=JSON.parse(localStorage.getItem(KEYC)||"{}")||{}}catch(e){C={}}
+if(!C.__m)C.__m={resetAt:0,ids:{}};
+const saveC=()=>{try{localStorage.setItem(KEYC,JSON.stringify(C))}catch(e){}};
+function applyResets(){let ch=false;if((S.resetAt||0)>(C.__m.resetAt||0)){for(const k of Object.keys(C))if(k!=="__m")delete C[k];C.__m.resetAt=S.resetAt;ch=true}
+  for(const [id,t] of Object.entries(S.resetIds||{}))if(t>(C.__m.ids[id]||0)){delete C[id];C.__m.ids[id]=t;ch=true}
+  if(ch){saveC();bcast({k:"counts"})}}
+applyResets();
+
+/* ---------- 引き方（天井はきっちり。景品のある運勢は天井でだけ） ---------- */
+const clampN=(v,a,b,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+function decide(count){
+  const R=S.res;
+  for(let i=0;i<R.length;i++){const c=clampN(R[i].ceil,0,1e7,0);if(c>0&&count%c===0)return i}
+  const pool=[];let sum=0;
+  for(let i=0;i<R.length;i++){const r=R[i];if(String(r.prize||"").trim())continue;const w=Math.max(0,+r.w||0);if(w>0){pool.push([i,w]);sum+=w}}
+  if(!sum){for(let i=R.length-1;i>=0;i--)if(!String(R[i].prize||"").trim())return i;return R.length-1}
+  let x=Math.random()*sum;for(const [i,w] of pool){x-=w;if(x<0)return i}return pool[pool.length-1][0]}
+const ceilIdx=()=>{const i=clampN(S.ceilOf,0,4,0);return i};
+function progOf(count,i){const c=clampN(S.res[i].ceil,0,1e7,0);if(!c)return null;const m=count%c;return{now:m,ceil:c,left:c-m}}
+
+/* ---------- 描画 ---------- */
+const cv=$("cv"),g=cv.getContext("2d"),W=1080,H=1920;
+const BOX={x:540,y:640};
+let queue=[],cur=null,idleA=S.show==="always"?1:0,confetti=[],sparks=[];
+const tot=()=>(+S.tShake||1.1)+(+S.tFlip||.45)+(+S.tHold||1.3)+.35;
+function draw(who,id,test,forceTop){let count=0;if(!test&&!forceTop){const e=C[id]||{n:who,c:0};e.c=(e.c||0)+1;e.n=who||e.n;e.t=Date.now();C[id]=e;saveC();count=e.c;whoList()}queue.push({who,id,test,forceTop,count});if(queue.length>60)queue.splice(0,queue.length-60)}
+function start(it){let count=0,idx;
+  if(it.forceTop){const i=ceilIdx();idx=S.res[i].ceil>0?i:0;count=S.res[idx].ceil||0}
+  else if(it.test){count=(testN=(testN||0)+1);idx=decide(count)}
+  else{count=it.count;idx=decide(count)}
+  const sp=S.fast==="1"&&queue.length>2?Math.min(2.2,1+queue.length*.12):1;
+  cur={...it,count,idx,t:0,sp,phase:"in"};
+  const pi=ceilIdx(),pr=progOf(count,pi);
+  bcast({k:"draw",who:it.who,id:it.id,test:!!it.test,count,idx,pi,pr});showCeil({who:it.who,pi,pr});
+  log(`${it.who||"テスト"}さん：${count}回目 → ${S.res[idx].n}${S.res[idx].prize?"（"+S.res[idx].prize+"）":""}`);
+  rattle()}
+let testN=0;
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const easeOut=u=>1-Math.pow(1-u,3);
+function hexBox(shake,alpha){
+  if(alpha<=0)return;
+  g.save();g.globalAlpha=alpha;
+  const ang=-.42,amp=shake*46,ph=shake?Math.sin(performance.now()/42):0;
+  g.translate(BOX.x+Math.cos(ang)*amp*ph,BOX.y+Math.sin(ang)*amp*ph);g.rotate(.32+ph*shake*.09);
+  const rx=118,ry=40,h=430,top=-h/2;
+  const vx=k=>Math.cos(Math.PI/6+k*Math.PI/3)*rx,vy=k=>Math.sin(Math.PI/6+k*Math.PI/3)*ry;
+  // shadow
+  g.save();g.globalAlpha=alpha*.35;g.fillStyle="#000";g.beginPath();g.ellipse(0,h/2+38,rx*1.15,ry*.9,0,0,Math.PI*2);g.fill();g.restore();
+  // side faces (front three)
+  const faces=[[0,1],[5,0],[1,2]];
+  const cols=[["#d4202a","#8e0d14"],["#a8141c","#5c070c"],["#b8161f","#6a080e"]];
+  [[5,0],[0,1],[1,2]].forEach(([a,b],i)=>{const gr=g.createLinearGradient(vx(a),0,vx(b),0);const c=i===1?cols[0]:i===0?cols[1]:cols[2];gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);
+    g.fillStyle=gr;g.beginPath();g.moveTo(vx(a),top+vy(a));g.lineTo(vx(b),top+vy(b));g.lineTo(vx(b),top+h+vy(b));g.lineTo(vx(a),top+h+vy(a));g.closePath();g.fill();
+    g.strokeStyle="rgba(40,0,0,.7)";g.lineWidth=3;g.stroke()});
+  // gold bands
+  for(const yy of[top+30,top+h-46]){[[5,0],[0,1],[1,2]].forEach(([a,b])=>{const gr=g.createLinearGradient(0,yy,0,yy+18);gr.addColorStop(0,"#fff0b0");gr.addColorStop(.5,"#d99a22");gr.addColorStop(1,"#7a4c08");g.fillStyle=gr;
+    g.beginPath();g.moveTo(vx(a),yy+vy(a));g.lineTo(vx(b),yy+vy(b));g.lineTo(vx(b),yy+18+vy(b));g.lineTo(vx(a),yy+18+vy(a));g.closePath();g.fill()})}
+  // label on the front face
+  const fx=(vx(0)+vx(1))/2,fy=(vy(0)+vy(1))/2;
+  g.fillStyle="#fff7e6";g.beginPath();g.roundRect(fx-46,top+78+fy,92,h-170,8);g.fill();g.strokeStyle="#c49a3c";g.lineWidth=4;g.stroke();
+  g.fillStyle="#b3121b";g.textAlign="center";g.textBaseline="middle";g.font='400 62px "Yuji Syuku","Dela Gothic One",serif';
+  ["御","神","籤"].forEach((ch,k)=>g.fillText(ch,fx,top+140+fy+k*82));
+  // top face
+  g.fillStyle="#6e0a10";g.beginPath();for(let k=0;k<6;k++){const x=vx(k),y=top+vy(k);k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.fill();
+  g.strokeStyle="#e8bb4f";g.lineWidth=5;g.stroke();
+  g.fillStyle="#1a0204";g.beginPath();g.ellipse(0,top,22,9,0,0,Math.PI*2);g.fill();
+  // a stick coming out while shaking
+  if(shake){const out=Math.max(0,Math.sin(performance.now()/90))*28;g.fillStyle="#e9d6a8";g.fillRect(-7,top-out-40,14,48);g.fillStyle="#b3121b";g.fillRect(-7,top-out-40,14,10)}
+  g.restore()}
+function slip(u,res,who,pr,alpha){   // u 0..1 = how far it has turned over
+  if(alpha<=0)return;
+  const w=330,h=700,x=540,y=BOX.y+80;
+  const sc=u<.5?1-u*2:(u-.5)*2,front=u>=.5;
+  g.save();g.globalAlpha=alpha;g.translate(x,y-easeOut(Math.min(1,u*1.4))*40);
+  const lift=Math.sin(Math.min(1,u)*Math.PI)*.12;g.transform(Math.max(.02,sc),lift*(front?-1:1)*.3,0,1,0,0);
+  // paper
+  g.shadowColor="rgba(0,0,0,.45)";g.shadowBlur=30;g.shadowOffsetY=14;
+  g.fillStyle=front?"#fffaf0":"#c8141e";g.beginPath();g.roundRect(-w/2,-h/2,w,h,14);g.fill();g.shadowBlur=0;g.shadowOffsetY=0;
+  if(!front){g.strokeStyle="#ffd77a";g.lineWidth=6;g.strokeRect(-w/2+16,-h/2+16,w-32,h-32);g.fillStyle="#ffd77a";g.font='400 70px "Yuji Syuku",serif';g.textAlign="center";g.textBaseline="middle";["お","み","く","じ"].forEach((c,k)=>g.fillText(c,0,-h/2+150+k*110));g.restore();return}
+  const big=res.prize&&String(res.prize).trim();
+  g.strokeStyle=big?"#d9a521":"#c8141e";g.lineWidth=8;g.strokeRect(-w/2+14,-h/2+14,w-28,h-28);g.lineWidth=2;g.strokeRect(-w/2+26,-h/2+26,w-52,h-52);
+  g.fillStyle="#c8141e";g.textAlign="center";g.textBaseline="middle";g.font='900 34px "Noto Sans JP",sans-serif';g.fillText("運 勢",0,-h/2+72);
+  // result (vertical)
+  const chars=[...res.n];const fs=chars.length>2?150:190;g.font=`400 ${fs}px "Yuji Syuku","Dela Gothic One",serif`;
+  const top=-h/2+120,area=h-220,step=Math.min(fs*1.08,area/Math.max(1,chars.length));
+  chars.forEach((c,k)=>{const yy=top+area/2+(k-(chars.length-1)/2)*step;if(big){g.save();g.shadowColor="rgba(255,200,60,.9)";g.shadowBlur=26;g.fillStyle="#b8860b";g.fillText(c,0,yy);g.restore()}g.fillStyle=big?"#a0120f":"#1d1a16";g.fillText(c,0,yy)});
+  g.restore();
+  // around the slip: prize, name, progress
+  g.save();g.globalAlpha=alpha;g.textAlign="center";g.textBaseline="middle";
+  const top2=y-h/2-40;
+  if(big&&u>=.5){const t=String(res.prize);let f=84;g.font=`400 ${f}px "Dela Gothic One",sans-serif`;while(g.measureText(t).width>W-120&&f>40){f-=4;g.font=`400 ${f}px "Dela Gothic One",sans-serif`}
+    const pw=g.measureText(t).width+80;const gr=g.createLinearGradient(0,top2-130,0,top2-30);gr.addColorStop(0,"#5a0010");gr.addColorStop(1,"#1d0006");g.fillStyle=gr;g.beginPath();g.roundRect(540-pw/2,top2-140,pw,110,55);g.fill();g.lineWidth=6;g.strokeStyle="#ffd65a";g.stroke();
+    const tg=g.createLinearGradient(0,top2-130,0,top2-40);tg.addColorStop(0,"#fffbe6");tg.addColorStop(.5,"#ffd65a");tg.addColorStop(1,"#ff8a3d");g.fillStyle=tg;g.fillText(t,540,top2-84)}
+  if(S.who==="1"&&who&&u>=.5){g.font='900 56px "Noto Sans JP",sans-serif';g.lineWidth=12;g.strokeStyle="#160b1d";g.strokeText(who+"さん",540,y+h/2+60);g.fillStyle="#fff";g.fillText(who+"さん",540,y+h/2+60)}
+  if(S.prog==="1"&&pr&&u>=.5){const t=`${S.res[ceilIdx()].n}まで あと${pr.left}回（${pr.now} / ${pr.ceil}）`;g.font='900 40px "Noto Sans JP",sans-serif';g.lineWidth=10;g.strokeStyle="#160b1d";g.strokeText(t,540,y+h/2+130);g.fillStyle="#ffe9a8";g.fillText(t,540,y+h/2+130)}
+  g.restore()}
+function noteLine(alpha){if(!S.note||alpha<=0)return;g.save();g.globalAlpha=alpha*.95;g.textAlign="center";g.textBaseline="middle";let f=30;g.font=`700 ${f}px "Noto Sans JP",sans-serif`;
+  const lines=[];let line="";for(const ch of String(S.note)){if(g.measureText(line+ch).width>W-140){lines.push(line);line=ch}else line+=ch}if(line)lines.push(line);
+  const y0=BOX.y+330;const bh=lines.length*42+26;g.fillStyle="rgba(10,6,16,.72)";g.beginPath();g.roundRect(60,y0-20,W-120,bh,18);g.fill();
+  g.fillStyle="#fff0bf";lines.forEach((l,i)=>g.fillText(l,540,y0+6+i*42));g.restore()}
+let last=0;
+function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+  g.clearRect(0,0,W,H);
+  if(!cur&&queue.length&&PART==="main")start(queue.shift());
+  const always=S.show==="always";
+  if(cur){const c=cur;c.t+=dt*c.sp;const a=+S.tShake||1.1,b=+S.tFlip||.45,h=+S.tHold||1.3,fi=always?0:.18,fo=.3;
+    const inA=always?1:Math.min(1,c.t/fi);
+    let shake=0,u=0,slipA=0,boxA=inA;
+    if(c.t<a){shake=Math.min(1,c.t/.15)*(1-Math.max(0,(c.t-a+.2)/.2));if(Math.floor(c.t*11)!==c.lastR){c.lastR=Math.floor(c.t*11);rattle()}}
+    else if(c.t<a+b){u=ease((c.t-a)/b);slipA=1;if(!c.flipped){c.flipped=true;pera()}if(u>=.5&&!c.shown){c.shown=true;result(c.idx)}}
+    else if(c.t<a+b+h){u=1;slipA=1}
+    else{const k=Math.min(1,(c.t-a-b-h)/fo);u=1;slipA=1-k;boxA=always?1:1-k;if(k>=1){cur=null}}
+    if(slipA>0)boxA=always?Math.max(.35,1-slipA*.55):boxA*(1-slipA*.55);
+    hexBox(shake,boxA);noteLine(always?1:boxA);
+    if(cur){const pr=progOf(c.count,ceilIdx());slip(u,S.res[c.idx],c.test?(c.who||"テスト"):c.who,c.forceTop?null:pr,slipA)}
+  }else if(always){hexBox(0,1);noteLine(1)}
+  for(let i=confetti.length-1;i>=0;i--){const p=confetti[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.r+=p.vr;p.l-=dt*.4;if(p.l<=0||p.y>H+40){confetti.splice(i,1);continue}g.save();g.globalAlpha=Math.min(1,p.l*2);g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-11,-5,22,10);g.restore()}
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.l-=dt*1.4;if(p.l<=0){sparks.splice(i,1);continue}g.fillStyle=`rgba(255,220,110,${p.l})`;g.beginPath();g.arc(p.x,p.y,5+p.l*5,0,Math.PI*2);g.fill()}
+  requestAnimationFrame(frame)}
+function result(idx){const r=S.res[idx],big=!!String(r.prize||"").trim();
+  if(big||idx===0){const C2=["#ffd65a","#ff4f8b","#7ef0a8","#8ad8ff","#fff"];for(let i=0;i<(big?170:60);i++)confetti.push({x:540+(Math.random()-.5)*300,y:BOX.y,vx:(Math.random()-.5)*28,vy:-10-Math.random()*16,r:0,vr:(Math.random()-.5)*.4,l:1.6,c:C2[i%C2.length]})}
+  for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,s=6+Math.random()*12;sparks.push({x:540,y:BOX.y+80,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1})}
+  chime(big?3:idx<=1?2:idx>=4?0:1)}
+
+/* ---------- 音 ---------- */
+let AC=null;const ac=()=>{if(!AC)try{AC=new AudioContext()}catch(e){}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC};
+addEventListener("pointerdown",ac,{once:true});
+const vv=()=>Math.pow((+S.vol||0)/100,2);
+const okS=()=>S.sound==="on"&&ac()&&AC.state==="running"&&vv()>0;
+let NB=null;const noise=()=>{if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
+function burst(f,q,len,vol,when=0){const now=AC.currentTime+when,s=AC.createBufferSource(),b=AC.createBiquadFilter(),v=AC.createGain();s.buffer=noise();b.type="bandpass";b.frequency.value=f;b.Q.value=q;
+  v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(vol*vv(),now+.004);v.gain.exponentialRampToValueAtTime(.0001,now+len);s.connect(b).connect(v).connect(AC.destination);s.start(now);s.stop(now+len+.02)}
+function rattle(){if(!okS())return;burst(2600+Math.random()*1400,6,.05,.35);burst(1800+Math.random()*900,5,.04,.22,.03)}   // wooden sticks knocking in the box
+function pera(){if(!okS())return;const now=AC.currentTime,s=AC.createBufferSource(),b=AC.createBiquadFilter(),v=AC.createGain();s.buffer=noise();b.type="bandpass";b.Q.value=1.2;
+  b.frequency.setValueAtTime(900,now);b.frequency.exponentialRampToValueAtTime(4200,now+.16);v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(.32*vv(),now+.02);v.gain.exponentialRampToValueAtTime(.0001,now+.2);s.connect(b).connect(v).connect(AC.destination);s.start(now);s.stop(now+.22)}
+function tone(f,t,len,vol,type="sine"){const now=AC.currentTime+t,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(vol*vv(),now+.01);v.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(v).connect(AC.destination);o.start(now);o.stop(now+len+.05)}
+function chime(level){if(!okS())return;
+  if(level===3){[523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,i*.07,.7,.14,"triangle");tone(f*2,i*.07,.4,.04)});[1047,1319,1568,2093].forEach((f,i)=>tone(f,.5+i*.05,1.1,.08))}
+  else if(level===2){[659,880,1175].forEach((f,i)=>tone(f,i*.08,.6,.12,"triangle"))}
+  else if(level===1){[784,1047].forEach((f,i)=>tone(f,i*.09,.5,.1,"triangle"))}
+  else tone(523,0,.45,.08,"triangle")}
+
+/* ---------- 天井の表示（別のリンク） ---------- */
+let ceilT=null;
+function showCeil(d){if(!d)return;const r=S.res[d.pi]||S.res[0];$("ceilLbl").textContent=`${r.n}まで`;
+  if(!d.pr){$("ceilNm").textContent=(d.who||"テスト")+"さん";$("ceilNum").textContent="天井なし";$("ceilBar").style.width="0%"}
+  else{$("ceilNm").textContent=(d.who||"テスト")+"さん";$("ceilNum").textContent=`${d.pr.now} / ${d.pr.ceil}`;$("ceilBar").style.width=Math.round(d.pr.now/d.pr.ceil*100)+"%"}
+  const box=$("ceilBox");box.style.opacity=1;clearTimeout(ceilT);const s=+S.ceilHide||0;if(s>0&&STREAM)ceilT=setTimeout(()=>box.style.opacity=0,s*1000)}
+if(STREAM&&PART==="ceil"&&(+S.ceilHide||0)>0)$("ceilBox").style.opacity=0;
+{const ids=Object.keys(C).filter(k=>k!=="__m").sort((a,b)=>(C[b].t||0)-(C[a].t||0));if(ids.length&&!(STREAM&&(+S.ceilHide||0)>0)){const e=C[ids[0]];showCeil({who:e.n,pi:ceilIdx(),pr:progOf(e.c,ceilIdx())})}}
+
+/* ---------- 流れる文字（別のリンク） ---------- */
+function tick(){const box=$("tickBox"),tr=$("tickTr");const lines=String(S.tickText||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const html=lines.map(l=>`<span>${esc(l)}</span>`).join("");tr.innerHTML=html+html;
+  const a=Math.max(0,Math.min(100,+S.tickAlpha))/100,hex=String(S.tickBg||"#140d20");const r=parseInt(hex.slice(1,3),16)||0,gg=parseInt(hex.slice(3,5),16)||0,b=parseInt(hex.slice(5,7),16)||0;
+  box.style.background=`rgba(${r},${gg},${b},${a})`;box.style.color=S.tickFg||"#fff0bf";box.style.font=`900 ${+S.tickSize||40}px/1.3 "Noto Sans JP",sans-serif`;
+  if(!STREAM)box.style.height=Math.round((+S.tickSize||40)*1.9)+"px";
+  requestAnimationFrame(()=>{const w=tr.scrollWidth/2||1000;const pxs=40+(+S.tickSpeed||4)*28;tr.style.animationDuration=(w/pxs)+"s"})}
+
+/* ---------- 別のリンクどうしのやりとり ---------- */
+let BC=null;try{BC=new BroadcastChannel("liveTools.omikuji")}catch(e){}
+function bcast(m){m.at=Date.now();try{BC&&BC.postMessage(m)}catch(e){}try{localStorage.setItem("liveTools.omikuji.msg",JSON.stringify(m))}catch(e){}}
+function onMsg(m){if(!m)return;if(m.k==="draw"&&PART==="ceil")showCeil(m);if(m.k==="counts")whoList()}
+if(BC)BC.onmessage=e=>onMsg(e.data);
+addEventListener("storage",e=>{if(e.key==="liveTools.omikuji.msg"){try{onMsg(JSON.parse(e.newValue))}catch(x){}}if(e.key===KEYC){try{C=JSON.parse(e.newValue||"{}")||{};if(!C.__m)C.__m={resetAt:0,ids:{}}}catch(x){}whoList()}});
+
+/* ---------- 設定の画面 ---------- */
+function log(t){const li=document.createElement("li");li.textContent=t;$("feed").prepend(li);while($("feed").children.length>60)$("feed").lastChild.remove()}
+function resRows(){$("resBody").innerHTML=S.res.map((r,i)=>`<tr data-i="${i}"><td><input data-f="n" value="${esc(r.n)}" aria-label="運勢の名前"></td><td><input data-f="ceil" type="number" min="0" step="1" value="${+r.ceil||0}" aria-label="${esc(r.n)}の天井"></td><td><input data-f="w" type="number" min="0" step="1" value="${+r.w||0}" aria-label="${esc(r.n)}のふだんの出やすさ"${String(r.prize||"").trim()?" disabled":""}></td><td><input data-f="prize" value="${esc(r.prize||"")}" placeholder="なし" aria-label="${esc(r.n)}の景品"></td><td><input data-f="yen" type="number" min="0" step="1" value="${+r.yen||0}" aria-label="${esc(r.n)}の景品の値段"></td></tr>`).join("");
+  $("ceilOf").innerHTML=S.res.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join("");$("ceilOf").value=String(ceilIdx());limits()}
+$("resBody").addEventListener("input",e=>{const inp=e.target.closest("input");if(!inp)return;const i=+inp.closest("tr").dataset.i,f=inp.dataset.f;let v=inp.value;
+  if(f==="ceil")v=clampN(v,0,1e7,0);else if(f==="w"||f==="yen")v=Math.max(0,+v||0);S.res[i][f]=v;save();limits()});
+$("resBody").addEventListener("change",()=>resRows());
+const coinOf=()=>{const f=window.LiveGifts&&LiveGifts.find(S.gift);return f&&f.c?+f.c:0};
+function limits(){const c=coinOf(),per=Math.max(1,+S.per||1);$("coinNote").textContent=S.gift?(c?`このギフトは${c}コイン。1回引くのにおよそ${(c/per).toFixed(c/per<10?1:0)}コインです。`:"このギフトのコイン数がわかりません。"):"ギフトを選んでください。";
+  const out=[];S.res.forEach(r=>{if(!String(r.prize||"").trim())return;const ce=+r.ceil||0;if(!ce){out.push(`<p class="warn bad">「${esc(r.n)}」に景品がありますが、天井が0です。この運勢は一度も出ません。</p>`);return}
+    if(!c){out.push(`<p class="warn">「${esc(r.n)}」：ギフトを選ぶと、天井までにいくら使うかを計算します。</p>`);return}
+    const coins=ce*c/per,lo=Math.round(coins*1.5),hi=Math.round(coins*2),yen=+r.yen||0;
+    const lim=y=>y>=1000?y*.2:200,okLo=yen<=lim(lo);
+    out.push(`<p class="warn ${yen&&!okLo?"bad":yen?"good":""}">「${esc(r.n)}」の天井まで：約${Math.round(coins).toLocaleString("ja-JP")}コイン（およそ${lo.toLocaleString("ja-JP")}〜${hi.toLocaleString("ja-JP")}円）。${yen?(okLo?`景品${yen.toLocaleString("ja-JP")}円は、払う額の2割以内に収まっています（目安）。`:`景品${yen.toLocaleString("ja-JP")}円は、払う額の2割（約${Math.round(lim(lo)).toLocaleString("ja-JP")}円）を超えるかもしれません。天井を上げるか、景品を安くしてください（目安）。`):"景品の値段を入れると、上限の目安を確かめます。"}</p>`)});
+  out.push(`<p class="hint">上限の目安は、もれなくもらえる景品のルール（払う額の2割まで、1,000円未満なら200円まで）で計算しています。正しい扱いは専門家に確かめてください。</p>`);
+  $("limitNote").innerHTML=out.join("")}
+function whoList(){const ids=Object.keys(C).filter(k=>k!=="__m").sort((a,b)=>(C[b].t||0)-(C[a].t||0)).slice(0,50);const pi=ceilIdx();
+  $("whoList").innerHTML=ids.length?ids.map(id=>{const e=C[id],pr=progOf(e.c,pi);return`<div class="who"><span>${esc(e.n||id)}</span><span>${e.c}回${pr?`（${esc(S.res[pi].n)}まで あと${pr.left}）`:""}</span><button class="btn sm" type="button" data-rid="${esc(id)}">0に戻す</button></div>`}).join(""):`<p class="hint">まだ記録はありません。</p>`}
+$("whoList").addEventListener("click",e=>{const b=e.target.closest("[data-rid]");if(!b)return;const id=b.dataset.rid;S.resetIds={...(S.resetIds||{}),[id]:Date.now()};save();applyResets();whoList();$("resetSt").textContent="戻しました（配信画面にも伝わります）"});
+let arm=false;$("resetAll").onclick=()=>{if(!arm){arm=true;$("resetAll").textContent="本当に全員0に戻す";$("resetSt").textContent="もう一度押すと戻します";return}
+  arm=false;$("resetAll").textContent="全員の記録を0に戻す";S.resetAt=Date.now();S.resetIds={};save();applyResets();whoList();$("resetSt").textContent="全員0に戻しました（配信画面にも伝わります）"};
+const NUMF={per:[1,100,1],tShake:[.2,5,1.1],tFlip:[.1,3,.45],tHold:[.3,10,1.3],ceilHide:[0,600,0],tickSpeed:[1,10,4],tickSize:[18,90,40],tickAlpha:[0,100,82],vol:[0,100,45]};
+const FIELDS=["gift","per","show","tShake","tFlip","tHold","fast","who","prog","note","sound","vol","ceilOf","ceilHide","tickText","tickSpeed","tickSize","tickBg","tickFg","tickAlpha"];
+function fill(){for(const k of[...FIELDS,"ws"]){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??""}$("auto").checked=!!S.auto;
+  $("volV").textContent=S.vol;$("tickSpeedV").textContent=S.tickSpeed;$("tickSizeV").textContent=S.tickSize;$("tickAlphaV").textContent=S.tickAlpha;
+  $("totalSec").textContent=`1回の長さ：約${tot().toFixed(1)}秒（振る${(+S.tShake).toFixed(1)}秒＋めくる${(+S.tFlip).toFixed(2)}秒＋見せる${(+S.tHold).toFixed(1)}秒）`}
+for(const k of FIELDS){const e=$(k);if(!e)continue;e.addEventListener(e.tagName==="SELECT"||e.type==="color"?"change":"input",()=>{let v=e.value;
+  if(NUMF[k]){const [a,b,d]=NUMF[k];v=+v;v=isFinite(v)&&e.value!==""?Math.max(a,Math.min(b,v)):d}
+  if(k==="ceilOf")v=+v;S[k]=v;save();
+  if(k==="show")idleA=S.show==="always"?1:0;if(k.startsWith("tick"))tick();if(k==="gift"||k==="per")limits();if(k==="ceilOf")whoList();fill()})}
+$("ws").oninput=e=>{S.ws=e.target.value.trim();save()};
+$("auto").onchange=e=>{S.auto=e.target.checked;save()};
+$("tOne").onclick=()=>{ac();draw($("tWho").value||"テスト","__test",true)};
+$("tFive").onclick=()=>{ac();for(let i=0;i<5;i++)draw($("tWho").value||"テスト","__test",true)};
+$("tTop").onclick=()=>{ac();draw($("tWho").value||"テスト","__test",true,true)};
+$("psave").onclick=()=>{save();$("pstat").textContent="保存しました";$("pstat").className="status ok"};
+$("streamBtn").onclick=()=>document.body.classList.add("stream");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!STREAM)document.body.classList.remove("stream")});
+const getL=()=>{const o={};[...SHARE,"ws","auto"].forEach(k=>o[k]=S[k]);return o};
+if(window.LiveGifts&&LiveGifts.linkUI){const A=$("psave").parentElement;
+  LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=ticker",get:getL,title:"OBS用リンク：流れる文字",note:"横に細長く入れてください（例：幅1080・高さ90）。"});
+  LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=ceil",get:getL,title:"OBS用リンク：天井の表示",note:"おみくじ本体と同じOBSに入れてください（例：幅700・高さ220）。"});
+  LiveGifts.linkUI({anchor:A,file:"omikuji.html?part=main",get:getL,title:"OBS用リンク：おみくじ本体",note:"ギフトを数えるのはこの本体だけです。天井の記録もここに残ります。"})}
+addEventListener("liveToolsLive",ev=>{const o=ev.detail;if(!o||typeof o!=="object")return;for(const k of SHARE)if(k in o)S[k]=o[k];save();applyResets();tick();if(!STREAM){resRows();fill()}});
+
+/* ---------- TikTok LIVE (TikFinity) ---------- */
+let ws=null,want=false,retry=0;const combo=new Map();
+function stat(t,c){$("wsStat").textContent=t;$("wsStat").className="status "+(c||"");$("connPill").textContent=c==="ok"?"LIVE接続中":"未接続";$("connPill").className="conn "+(c==="ok"?"ok":"")}
+function isGift(name){if(!S.gift)return false;return window.LiveGifts&&LiveGifts.same?LiveGifts.same(S.gift,name):String(S.gift).trim().toLowerCase()===String(name).trim().toLowerCase()}
+function gifted(id,who,n){if(!COUNTS_ON)return;const k=Math.max(0,Math.min(500,(n|0)*Math.max(1,+S.per||1)));for(let i=0;i<k;i++)draw(who,id,false)}
+function connect(){try{ws=new WebSocket(S.ws)}catch(e){stat("アドレスが正しくありません","ng");return}stat("接続中…");
+  ws.onopen=()=>{retry=0;stat("接続しました","ok");$("wsBtn").textContent="切断する"};
+  ws.onclose=()=>{ws=null;$("wsBtn").textContent="接続する";if(want&&S.auto){stat("切れました。つなぎ直します…","ng");setTimeout(()=>{if(want&&!ws)connect()},Math.min(15000,2000*++retry))}else stat("未接続")};
+  ws.onerror=()=>stat("つながりませんでした。TikFinityが起動して配信につながっているか確認してください","ng");
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    for(const it of(Array.isArray(d)?d:[d])){const ev=String(it.event||it.type||"").toLowerCase(),x=it.data||it;
+      if(ev!=="gift"&&!(x&&x.giftName&&!ev))continue;
+      const name=x.giftName||x.gift?.name||"";if(!isGift(name))continue;
+      const id=String(x.uniqueId||x.userId||x.nickname||"?"),who=x.nickname||x.uniqueId||"",cnt=+(x.repeatCount||x.repeat_count||1)||1;
+      const streak=x.giftType===1||x.gift?.streakable,going=x.repeatEnd===false||x.repeatEnd===0;
+      const key=id+"|"+name+"|"+(x.groupId||"");
+      if(streak){const done=combo.get(key)||0;const add=Math.max(0,cnt-done);if(add)gifted(id,who,add);if(going)combo.set(key,Math.max(done,cnt));else combo.delete(key);continue}
+      gifted(id,who,cnt)}}}
+$("wsBtn").onclick=()=>{ac();if(ws){want=false;ws.close();return}want=true;connect()};
+
+resRows();fill();tick();whoList();requestAnimationFrame(frame);
+if(STREAM&&PART!=="main")queue.length=0;
+if(PART==="main"&&S.auto&&location.protocol==="file:"){want=true;connect()}
+</script>
+</body>
+</html>

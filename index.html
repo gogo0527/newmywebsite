@@ -159,6 +159,10 @@ a{color:inherit}
       <div class="pic" aria-hidden="true" style="background:#fffdf6;display:grid;place-items:center"><svg viewBox="0 0 120 90" width="62%" aria-hidden="true"><g stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M20 10V80M50 10V80M80 10V80M110 10V80M20 28H50M80 40H110M50 52H80M20 66H50"/></g><path d="M50 10V52H80V80" fill="none" stroke="#ff1f3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="body"><span class="tag">新しい</span><h2 class="dg">あみだくじ</h2><p>決めたギフトを送った人がコメントした番号からスタート。隠れた線がゆっくり見えて、赤い線でなぞっていく。本数・当たりの数・当たり確率を決められる（0%なら絶対当たらない）。</p><span class="open">開く →</span></div>
     </a>
+    <a class="tool" href="omikuji.html">
+      <div class="pic" aria-hidden="true" style="background:#170b12;display:grid;place-items:center"><div style="width:30%;height:74%;border-radius:6px;background:#fffaf0;border:4px solid #c8141e;display:grid;place-items:center;font:400 30px/1.1 'Yuji Syuku','Dela Gothic One',serif;color:#a0120f;writing-mode:vertical-rl;transform:rotate(-6deg)">大吉</div></div>
+      <div class="body"><span class="tag">新しい</span><h2 class="dg">おみくじ</h2><p>ギフトで六角形の箱が振られて、札がぺらっとめくれて運勢が出る。一人ずつ天井があって配信をまたいで引き継ぎ。天井の表示と、流れる文字のリンクつき。</p><span class="open">開く →</span></div>
+    </a>
     <a class="tool" href="money.html">
       <div class="pic" aria-hidden="true" style="background:#0c0a12;display:grid;place-items:center"><div style="width:46%;height:70%;border-radius:10px 10px 20px 20px;border:4px solid #f0b93a;background:linear-gradient(180deg,rgba(255,210,110,.08),rgba(255,196,70,.3));display:flex;flex-direction:column-reverse;padding:6px;gap:3px"><i style="height:12px;border-radius:3px;background:#d9d0a8"></i><i style="height:12px;border-radius:3px;background:#e9e2c0"></i><i style="height:12px;border-radius:3px;background:#d9d0a8;width:80%"></i></div></div>
       <div class="body"><span class="tag">新しい</span><h2 class="dg">札束オーバーレイ</h2><p>ギフトが来るたびに札束が黄金の透明なケースに飛び込んで、今いくら稼いだかの金額がどんどん増えていく。</p><span class="open">開く →</span></div>
@@ -211,6 +215,7 @@ const TOOLS=[
   {f:"pachinko.html",n:"ギフト玉落とし：パチンコ台",sub:"液晶・リーチ・確変・右打ち",key:"pachinko.v1",pk:"pachinko.presets"},
   {f:"pachinko.html?mode=simple",n:"ギフト玉落とし：かんたんパチンコ",sub:"同じ台で、リーチ1種類だけ",key:"pachinko.simple.v1",pk:"pachinko.simple.presets"},
   {f:"overlay.html",n:"ギフト早見表オーバーレイ",key:"giftOverlay.v1",pk:"giftOverlay.presets"},
+  {f:"omikuji.html",n:"おみくじ",sub:"ギフトで運勢。一人ずつの天井を配信をまたいで記録",key:"omikuji.v1",pk:"omikuji.presets"},
   {f:"money.html",n:"札束オーバーレイ",sub:"ギフトの合計金額が黄金のケースに貯まる",key:"moneyJar.v1",pk:"moneyJar.presets"},
   {f:"blocks.html",n:"ポコポコ採掘",key:"blocks.v1",pk:"blocks.presets"},
   {f:"slot.html",n:"スロット",key:"slot.v1",pk:"slot.presets"},
