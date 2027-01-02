@@ -183,7 +183,8 @@ const SHARE=["gift","per","res","show","tShake","tFlip","tHold","fast","who","pr
 const STREAM=/[?&]stream=1/.test(location.search);
 const PART=(location.search.match(/[?&]part=(main|ceil|ticker)/)||[,"main"])[1];
 if(STREAM){document.body.classList.add("stream");document.body.classList.add("part-"+PART)}
-const COUNTS_ON=PART==="main";   // only the main part counts gifts (the 天井/文字 links never do)
+const SRC=(location.search.match(/[?&]src=(tower)/)||[])[1]||"";
+const COUNTS_ON=PART==="main"&&!SRC;   // only the main part counts gifts (the 天井/文字 links never do)
 
 /* ---------- 天井の記録（一人ずつ。配信を切っても残る） ---------- */
 let C={};try{C=JSON.parse(localStorage.getItem(KEYC)||"{}")||{}}catch(e){C={}}
@@ -330,12 +331,15 @@ function chime(level){if(!okS())return;
 
 /* ---------- 天井の表示（別のリンク） ---------- */
 let ceilT=null;
-function showCeil(d){if(!d)return;const r=S.res[d.pi]||S.res[0];$("ceilLbl").textContent=`${r.n}まで`;
+function showCeil(d){if(!d)return;const r=S.res[d.pi]||S.res[0];$("ceilLbl").textContent=`${d.lbl||r.n}まで`;
   if(!d.pr){$("ceilNm").textContent=(d.who||"テスト")+"さん";$("ceilNum").textContent="天井なし";$("ceilBar").style.width="0%"}
   else{$("ceilNm").textContent=(d.who||"テスト")+"さん";$("ceilNum").textContent=`${d.pr.now} / ${d.pr.ceil}`;$("ceilBar").style.width=Math.round(d.pr.now/d.pr.ceil*100)+"%"}
   const box=$("ceilBox");box.style.opacity=1;clearTimeout(ceilT);const s=+S.ceilHide||0;if(s>0&&STREAM)ceilT=setTimeout(()=>box.style.opacity=0,s*1000)}
 if(STREAM&&PART==="ceil"&&(+S.ceilHide||0)>0)$("ceilBox").style.opacity=0;
-{const ids=Object.keys(C).filter(k=>k!=="__m").sort((a,b)=>(C[b].t||0)-(C[a].t||0));if(ids.length&&!(STREAM&&(+S.ceilHide||0)>0)){const e=C[ids[0]];showCeil({who:e.n,pi:ceilIdx(),pr:progOf(e.c,ceilIdx())})}}
+if(SRC==="tower"){let tb=null;try{tb=new BroadcastChannel("liveTools.towerCeil")}catch(e){}if(tb)tb.onmessage=e=>showCeil(e.data);
+  addEventListener("storage",e=>{if(e.key==="liveTools.towerCeil.last"){try{showCeil(JSON.parse(e.newValue))}catch(x){}}});
+  if(!(STREAM&&(+S.ceilHide||0)>0)){try{const m=JSON.parse(localStorage.getItem("liveTools.towerCeil.last")||"null");if(m)showCeil(m);else{$("ceilLbl").textContent="当たりまで"}}catch(e){}}}
+else{const ids=Object.keys(C).filter(k=>k!=="__m").sort((a,b)=>(C[b].t||0)-(C[a].t||0));if(ids.length&&!(STREAM&&(+S.ceilHide||0)>0)){const e=C[ids[0]];showCeil({who:e.n,pi:ceilIdx(),pr:progOf(e.c,ceilIdx())})}}
 
 /* ---------- 流れる文字（別のリンク） ---------- */
 function tick(){const box=$("tickBox"),tr=$("tickTr");const lines=String(S.tickText||"").split("\n").map(s=>s.trim()).filter(Boolean);
@@ -348,7 +352,7 @@ function tick(){const box=$("tickBox"),tr=$("tickTr");const lines=String(S.tickT
 /* ---------- 別のリンクどうしのやりとり ---------- */
 let BC=null;try{BC=new BroadcastChannel("liveTools.omikuji")}catch(e){}
 function bcast(m){m.at=Date.now();try{BC&&BC.postMessage(m)}catch(e){}try{localStorage.setItem("liveTools.omikuji.msg",JSON.stringify(m))}catch(e){}}
-function onMsg(m){if(!m)return;if(m.k==="draw"&&PART==="ceil")showCeil(m);if(m.k==="counts")whoList()}
+function onMsg(m){if(!m)return;if(m.k==="draw"&&PART==="ceil"&&!SRC)showCeil(m);if(m.k==="counts")whoList()}
 if(BC)BC.onmessage=e=>onMsg(e.data);
 addEventListener("storage",e=>{if(e.key==="liveTools.omikuji.msg"){try{onMsg(JSON.parse(e.newValue))}catch(x){}}if(e.key===KEYC){try{C=JSON.parse(e.newValue||"{}")||{};if(!C.__m)C.__m={resetAt:0,ids:{}}}catch(x){}whoList()}});
 
