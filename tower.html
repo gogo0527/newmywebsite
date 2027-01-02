@@ -984,17 +984,18 @@ function gift(name,times,who,test,uid){
   const r=S.rules.find(r=>(window.LiveGifts&&LiveGifts.same?LiveGifts.same:(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase())(r.gift,name));
   if(!r){log(`${who?who+"さん：":""}${name}（設定にないギフト）`);return}
   const tm=Math.max(1,times|0);
-  if(r.type==="fx"){fxQueue.push({pre:r.fxPre??"",text:r.fxText||"神ギフト！！",who,style:r.fxStyle||"gold"});fxNext();log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → 演出「${r.fxText||""}」`);return}
+  if(r.type==="fx"){ruleFx(r,who);log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → 演出「${r.fxText||""}」`);return}
   if(r.type==="boost"){
     const mul=Math.max(1.5,Math.min(10,+r.mul||2)),ms=Math.max(.1,Math.min(60,+r.min||1))*60000*tm,id=r.gift.trim().toLowerCase()+"|"+r.ball+"|"+mul;
     const ex=boosts.find(x=>x.id===id&&x.until>Date.now());if(ex)ex.until+=ms;else boosts.push({id,ball:r.ball||"all",mul,from:Date.now(),until:Date.now()+ms});
     renderBoosts();toast.t=0;toast(`${BOOSTBALL[r.ball]||"玉"} ${mul}倍！ ${+r.min||1}分間`);tones([523,784,1047],"square",.06,.25,.06);
-    log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${BOOSTBALL[r.ball]||"玉"}が${mul}倍（${(+r.min||1)*tm}分）`);return}
+    log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${BOOSTBALL[r.ball]||"玉"}が${mul}倍（${(+r.min||1)*tm}分）`);if(r.fxOn)ruleFx(r,who);return}
   const bm=boostMul(r.ball),n=Math.max(0,Math.round((r.n|0)*tm*bm)),st=Math.max(0,Math.min(S.stages.length-1,r.stage|0));
   const cf=ceilCount(uid||who,who,Math.min(n,300),test,r.ball);
-  addBalls(r.ball,n,who,st,cf);
+  addBalls(r.ball,n,who,st,cf);if(r.fxOn)ruleFx(r,who);
   log(`${who?who+"さん：":""}${r.label||r.gift}×${tm} → ${stName(st)}に${BALLS[r.ball]||"玉"}${n}個${bm>1?`（${bm}倍中）`:""}${cf&&cf.includes(1)?`　★${CT[r.ball]||""}の天井！必ず当たります`:cf&&cf.includes("s")?`　★${CT[r.ball]||""}の小当たりの天井！必ず小当たり`:""}`);
 }
+function ruleFx(r,who){fxQueue.push({pre:r.fxPre??"",text:r.fxText||"神ギフト！！",who,style:r.fxStyle||"gold"});if(fxQueue.length>20)fxQueue.splice(0,fxQueue.length-20);fxNext()}
 /* いいね・フォロー・コメントで玉（白玉など） */
 const TRIGN={like:"いいね",follow:"フォロー",comment:"コメント"};
 let likeAcc=0;const folSeen=new Set(),comAt=new Map();
@@ -1020,8 +1021,8 @@ function renderTrig(){const box=$("trig");if(!box)return;box.innerHTML=Object.ke
 function stName(i){const n=S.stages.length;return i>=n-1?"FINAL":(i+1)+"段目"}
 const stageOpts=v=>S.stages.map((s,i)=>{const n=S.stages.length,fin=i===n-1,sel=fin?(v|0)>=n-1:i===(v|0);return`<option value="${fin?99:i}"${sel?" selected":""}>${i===S.stages.length-1?"FINAL":(i+1)+"段目"}（${esc(s.label)}）</option>`}).join("");
 function slotTest(){const i=S.stages.findIndex(st=>holeCounts(st).ln>0);if(i<0){log("スロットの穴がある段がありません（段の設定で「スロットの穴」を1以上に）");return}queue.push({t:"silver",who:"テスト",stage:i,pend:"slot"});count()}
-function renderTests(){$("trow").innerHTML=(S.stages.some(st=>(st.slot|0)>0)?'<button class="tbtn" type="button" data-slot="1"><b>スロット穴</b><span>スロットの穴に入れる</span></button>':"")+S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="fx"?`演出：${esc(r.fxText||"")}`:r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
-$("trow").addEventListener("click",e=>{if(e.target.closest("[data-slot]")){ac();slotTest();sendTest({slot:1});return}const tb=e.target.closest("[data-trig]");if(tb){ac();trigger(tb.dataset.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true);sendTest({trig:tb.dataset.trig});return}const b=e.target.closest("[data-i]");if(b){ac();if(PART==="final"&&!e.isTrusted)return;const r=S.rules[b.dataset.i];gift(r.gift,1,"テスト",true);sendTest({gift:r.gift})}});
+function renderTests(){$("trow").innerHTML=(S.stages.some(st=>(st.slot|0)>0)?'<button class="tbtn" type="button" data-slot="1"><b>スロット穴</b><span>スロットの穴に入れる</span></button>':"")+S.rules.map((r,i)=>`<button class="tbtn" type="button" data-i="${i}"><b>${esc(r.label||r.gift)}</b><span>${r.type==="fx"?`演出：${esc(r.fxText||"")}`:r.fxOn?`${r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}`:`${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}＋演出`:r.type==="boost"?`${esc(BOOSTBALL[r.ball]||"玉")}×${+r.mul||2}・${+r.min||1}分`:`${esc(stName(r.stage|0))}・${esc(BALLS[r.ball]||"玉")}×${r.n|0}`}</span></button>`).join("")+trigTests()||'<span class="note">ギフトがありません。設定から追加してください。</span>'}
+$("trow").addEventListener("click",e=>{if(e.target.closest("[data-slot]")){ac();slotTest();sendTest({slot:1});return}const tb=e.target.closest("[data-trig]");if(tb){ac();trigger(tb.dataset.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true);sendTest({trig:tb.dataset.trig});return}const b=e.target.closest("[data-i]");if(b){ac();if(PART==="final"&&!e.isTrusted)return;const r=S.rules[b.dataset.i];if(r.type==="fx"&&!String(r.gift||"").trim()){ruleFx(r,"テスト");return}gift(r.gift,1,"テスト",true);sendTest({gift:r.gift})}});
 // テストボタンを押したら、配信画面（OBS・LIVE Studio）でも同じ玉を落とす
 function sendTest(t){if(ISSTREAM||!window.__ltSendTest)return;window.__ltSendTest(t).then(ok=>{if(!ok)log("（配信画面へのテストは届けられませんでした：リアルタイム反映をオンにするか、チャムチャムサーバーを起動してください）")})}
 addEventListener("liveToolsTest",e=>{const t=e.detail||{};if(t.slot){slotTest();return}if(t.gift)gift(t.gift,1,"テスト",true);else if(t.trig)trigger(t.trig,"テスト",{comment:S.trig.comment.word||"テスト"},true)});
@@ -1040,6 +1041,9 @@ function renderSet(){window.__ceilNotes&&__ceilNotes();renderTrig();
     :`<div><label for="rb${i}">玉</label><select id="rb${i}" data-k="ball">${opts(BALL,r.ball)}</select></div>
     <div><label for="rs${i}">何段目から</label><select id="rs${i}" data-k="stage">${stageOpts(r.stage)}</select></div>
     <div><label for="rn${i}">個数</label><input id="rn${i}" data-k="n" type="number" min="1" max="100" value="${r.n|0}"></div>`}
+    ${r.type!=="fx"?`<div><label for="ro${i}">演出も出す</label><select id="ro${i}" data-k="fxOn"><option value="0"${r.fxOn?"":" selected"}>出さない</option><option value="1"${r.fxOn?" selected":""}>出す（文字が飛び出す）</option></select></div>`+(r.fxOn?`<div><label for="rp${i}">予告の文字（空なら無し）</label><input id="rp${i}" data-k="fxPre" value="${esc(r.fxPre??"")}"></div>
+    <div><label for="rf${i}">飛び出す文字</label><input id="rf${i}" data-k="fxText" value="${esc(r.fxText??"神ギフト！！")}"></div>
+    <div><label for="ry${i}">文字の種類</label><select id="ry${i}" data-k="fxStyle">${opts(GKSTYLE,r.fxStyle||"gold")}</select></div>`:""):""}
     <div class="acts"><button class="btn sm" type="button" data-act="test">試す</button><button class="btn sm" type="button" data-act="del">削除</button></div></div>`}).join("");
   const n=S.stages.length;
   $("stages").innerHTML=S.stages.map((s,i)=>`<div class="rule stg" data-i="${i}">
@@ -1062,12 +1066,13 @@ $("trig").addEventListener("change",e=>{const row=e.target.closest("[data-t]"),k
   if(k==="on")t.on=v==="1";else if(k==="ball")t.ball=v;else if(k==="word")t.word=v.trim();else if(k==="stage")t.stage=+v|0;else if(k==="every")t.every=Math.max(1,Math.min(10000,+v||1));else if(k==="cool")t.cool=Math.max(0,Math.min(3600,+v||0));else if(k==="n")t.n=Math.max(1,Math.min(50,+v||1));
   save();renderTests()});
 $("rules").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.rules[row.dataset.i];
+  if(k==="fxOn"){o.fxOn=e.target.value==="1";if(o.fxOn){o.fxText=o.fxText??"神ギフト！！";o.fxPre=o.fxPre??"";o.fxStyle=o.fxStyle||"gold"}save();renderSet();renderTests();return}
   if(k==="type"){o.type=e.target.value;if(o.type==="fx"){o.fxText=o.fxText??"神ギフト！！";o.fxPre=o.fxPre??"ゲキアツ"}else if(o.type==="boost"){o.ball=o.ball||"all";o.min=o.min||3;o.mul=o.mul||2}else if(o.ball==="all")o.ball="silver";if(!o.n)o.n=1;save();renderSet();renderTests();return}
   o[k]=k==="n"?Math.max(1,Math.min(100,+e.target.value||1)):k==="stage"?(+e.target.value|0):k==="min"||k==="mul"?+e.target.value||"":e.target.value;save();renderTests()});
 $("rules").addEventListener("change",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k||k==="type")return;const o=S.rules[row.dataset.i];
   if(k==="min")o.min=Math.max(.5,Math.min(60,+e.target.value||1));else if(k==="mul")o.mul=Math.max(1.5,Math.min(10,+e.target.value||2));else if(k==="gift"||k==="label")o[k]=e.target.value.trim();
   save();renderTests()});
-$("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const i=+b.closest("[data-i]").dataset.i;if(b.dataset.act==="test"){ac();gift(S.rules[i].gift,1,"テスト",true);return}S.rules.splice(i,1);save();renderSet();renderTests()});
+$("rules").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const i=+b.closest("[data-i]").dataset.i;if(b.dataset.act==="test"){ac();$("set").classList.remove("on");const r=S.rules[i];if(r.type==="fx"&&!String(r.gift||"").trim()){ruleFx(r,"テスト");return}gift(r.gift,1,"テスト",true);sendTest({gift:r.gift});return}S.rules.splice(i,1);save();renderSet();renderTests()});
 $("stages").addEventListener("input",e=>{const row=e.target.closest("[data-i]"),k=e.target.dataset.k;if(!row||!k)return;const o=S.stages[row.dataset.i];
   if(k==="prob"||k==="sprob"||k==="lprob"||k==="gprob"||k==="gsprob"||k==="glprob"){const v=e.target.value.trim();o[k]=v===""?null:Math.max(0,Math.min(100,+v||0));save();return}
   if(k==="msg"||k==="smsg"||k==="label"){o[k]=e.target.value;save();if(k!=="label")return}
